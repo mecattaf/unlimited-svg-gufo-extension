@@ -24,7 +24,10 @@ the model's 1024 x 1024 frame of the padded square, as the PyTorch runs write it
 
 score: a run directory holds <id>/raw.txt and, for completion, either <id>/token_ids.json
 (PyTorch runs, the probe: EOS = last id equals its eos_token_id, default 1) or
-<id>/response.json (send: EOS = finish_reason "stop"). Each output is scored two ways
+<id>/response.json (send: EOS = finish_reason "stop"). Token counts include the
+end-of-sequence token in both cases: the server's usage.completion_tokens leaves it out
+(a 0.1.0 server returned the probe's text byte for byte with completion_tokens 801 where
+the probe wrote 802 ids), so one is added when finish_reason is "stop". Each output is scored two ways
 with the bench's renderer and metrics (resvg_py with Arimo/Tinos/Cousine, transparent
 areas on white; MSE and PSNR on RGB; SSIM on gray, skimage's when importable, else the
 bench's uniform 7x7 numpy twin):
@@ -274,9 +277,15 @@ def completion(run: Path) -> dict:
     if response_path.is_file():
         response = json.loads(response_path.read_text())
         usage = response.get("usage") or {}
-        return {"tokens": usage.get("completion_tokens"), "eos": response.get("finish_reason") == "stop",
-                "finish_reason": response.get("finish_reason"), "completion_from": "response.json",
-                "wall_seconds": response.get("wall_seconds")}
+        stop = response.get("finish_reason") == "stop"
+        tokens = usage.get("completion_tokens")
+        if tokens is not None and stop:
+            tokens += 1  # usage leaves the end-of-sequence token out; token_ids.json counts it
+        ttft = (usage.get("gufo") or {}).get("ttft_ms")
+        return {"tokens": tokens, "eos": stop, "finish_reason": response.get("finish_reason"),
+                "completion_from": "response.json", "wall_seconds": response.get("wall_seconds"),
+                "server_ttft_seconds": None if ttft is None else round(ttft / 1000, 4),
+                "server_decode_tps": usage.get("completion_tokens_per_second")}
     return {"tokens": None, "eos": False, "completion_from": None}
 
 
