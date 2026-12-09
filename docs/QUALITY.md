@@ -1,12 +1,158 @@
 # Quality
 
-What was measured for unlimited_svg 0.1.0, against what, and what was not.
+What was measured for unlimited_svg 0.2.0, against what, and what was not.
 Every number here comes from a retained run and is recorded in a file under
 [artifacts/](artifacts/); each section names its file. The runs themselves
 (probe dumps, logs, generated SVGs) stayed on the qualification machine; the
 artifacts name them by path relative to its scratch directory.
 
-In short:
+0.2.0 adds `--svg-precision fp32|bf16`. `fp32`, the default, computes the
+activations in FP32 from the BF16 weights; `bf16` is 0.1.0's path unchanged,
+the model card's BF16 arithmetic (its decoder bit-identical to PyTorch's, its
+vision tower within tolerance). Sections 1 to 4 below are 0.2.0's; the sections
+after [0.1.0 measurements](#010-measurements-the-bf16-path) are 0.1.0's and
+still describe the `bf16` path.
+
+In short: _(to be written by integration from the tables below)_
+
+## 1. The showcase rubric
+
+The rubric is the makers' showcase: twelve inputs from their public case
+gallery and the SVGs they published for them (neither is in this repository;
+the tools take their paths). An output is scored two ways with the bench's
+renderer and metrics (`tools/rubric.py score`): against the input image and
+against the render of the published SVG, both on the source image's area of
+the padded square. Before rendering, later duplicates of an `id` are renamed
+so that `url(#x)` means what a browser shows (without that, every portrait
+output scored 5.6 dB). Completion counts too: the output ends with the
+end-of-sequence token and parses as XML. Means are taken over the inputs where
+every column has a valid SVG. `tools/rubric_table.py` makes the tables.
+
+Columns: **published**, the makers' SVG against the input; **PyTorch BF16**,
+the model card's run (the bench reference); **PyTorch FP32**, the same with
+every weight widened to FP32 and autocast off
+(`tools/reference/reference_run.py --vision fp32 --decoder fp32`);
+**0.1.0**, the extension 0.1.0's retained free runs (probe, `prepared.png`,
+model canvas); **`bf16`** and **`fp32`**, this release through the HTTP
+server from the original files (`tools/rubric.py send`, model canvas,
+greedy, `max_tokens` 30000). Cells: PSNR against the input / against the
+published SVG (dB), then the token count; "no SVG" when the output does not
+end with the end-of-sequence token and parse. SSIM is in
+[rubric.json](artifacts/rubric.json).
+
+| Input | Tier | Published | PyTorch BF16 | PyTorch FP32 | 0.1.0 | `bf16` | `fp32` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| charts-19e595f4 | small | 22.02 | 18.75 / 19.00 (806) | 17.69 / 18.11 (758) | 15.55 / 15.58 (920) | | |
+| cad-9814b04d | small | 16.64 | 15.20 / 15.74 (775) | 16.73 / 17.57 (770) | 16.22 / 17.11 (802) | | |
+| architecture-6e8bdc68 | small | 19.86 | 16.17 / 15.73 (868) | 20.25 / 19.32 (870) | 15.56 / 14.87 (875) | | |
+| charts-19b91e6d | small | 28.17 | 19.52 / 19.28 (642) | 23.19 / 22.94 (652) | 18.78 / 18.55 (685) | | |
+| charts-010e8a68 | medium | 18.00 | 16.14 / 16.57 (1397) | 17.57 / 19.10 (1525) | 16.80 / 17.34 (1460) | | |
+| architecture-bc5b09f1 | medium | 17.56 | 11.82 / 11.30 (2486) | 14.41 / 13.71 (1961) | 15.13 / 14.01 (2187) | | |
+| science-364cf011 | medium | 18.52 | 13.86 / 13.44 (3088) | 14.67 / 14.36 (3215) | 15.98 / 15.59 (3243) | | |
+| cad-212c653c | medium | 22.41 | 16.83 / 17.22 (3091) | 18.27 / 18.97 (3152) | 17.33 / 17.78 (3246) | | |
+| calligraphy-b2036e4c | hard | 25.66 | 20.37 / 19.60 (8484) | 21.15 / 20.19 (8077) | 20.81 / 19.96 (8618) | | |
+| people-e9843df0 | hard | 20.20 | 20.15 / 22.88 (10969) | 19.78 / 23.64 (11048) | 20.12 / 23.49 (10521) | | |
+| scenes-b889a604 | hard | 17.72 | 17.00 / 18.54 (9883) | 17.57 / 19.04 (9040) | 17.83 / 19.35 (10761) | | |
+| nature-1056d11e | hard | 17.16 | no SVG (30000) | no SVG (20000, the cap of that run) | no SVG (30000) | | |
+
+| Mean | Inputs | PyTorch BF16 | PyTorch FP32 | 0.1.0 | `bf16` | `fp32` |
+| --- | --- | --- | --- | --- | --- | --- |
+| short eight | 8 | 16.04 / 16.04 | 17.85 / 18.01 | 16.42 / 16.35 | | |
+| the 11 with a valid SVG in every filled column | 11 | 16.89 / 17.21 | 18.30 / 18.81 | 17.28 / 17.60 | | |
+
+Noise. Runs that are equally valid renderings of one BF16 arithmetic differ
+per input by an RMS of 1.59 dB against the input and 1.69 dB against
+the published SVG (the card's run, the same with PyTorch's MATH attention backend in the vision tower, and 0.1.0, on the short eight); a difference of two
+8-input means therefore has a standard error of about 0.56 and
+0.60 dB. The paired differences, mean ± standard error over the inputs
+valid in both:
+
+| Against PyTorch BF16 | n | PSNR vs input | PSNR vs published |
+| --- | --- | --- | --- |
+| PyTorch FP32, short eight | 8 | +1.81 ± 0.58 | +1.98 ± 0.52 |
+| PyTorch FP32, the 11 inputs with a valid SVG | 11 | +1.41 ± 0.47 | +1.60 ± 0.42 |
+| 0.1.0, short eight | 8 | +0.38 ± 0.70 | +0.32 ± 0.69 |
+| 0.1.0, the 11 inputs with a valid SVG | 11 | +0.39 ± 0.50 | +0.39 ± 0.50 |
+| `bf16` | | | |
+| `fp32` | | | |
+
+## 2. Gates for `fp32`
+
+| Gate | Requirement | Result |
+| --- | --- | --- |
+| D decoder, FP32 PyTorch embeddings injected (`cad-9814b04d`) | every stage within 1e-4 relative L2 of the FP32 PyTorch run; router ids identical; teacher-forced >= 99.9 %; free run identical or first differing at a logit margin below 1e-4 | |
+| V vision (`cad-9814b04d`) | `sam_out`, `clip_out`, `projected`, `image_rows` within 1e-3 relative L2 of the FP32 PyTorch tower (target 1e-5), median row error likewise | |
+| R rubric, short eight | 8/8 valid; mean PSNR against the input and against the published SVG each >= 1.0 dB above 0.1.0's and no more than 0.7 dB below PyTorch FP32's | |
+| P token parity | per input: identical to PyTorch FP32, or first divergence and its margin (any margin above 1e-3 is a bug) | |
+| S speed and memory | decode rate not below 0.1.0's at 2k and 8k tokens, >= 0.9 of it at 16k and 31.5k; first token and peak memory reported | |
+| G6 determinism | identical ids on two runs, both modes | |
+
+The FP32 PyTorch reference of D and V is one capture of `cad-9814b04d`
+([reference-fp32.json](artifacts/reference-fp32.json)).
+
+| Gate R | PSNR vs input | PSNR vs published | Valid |
+| --- | --- | --- | --- |
+| 0.1.0 (retained, scored by `tools/rubric.py`) | 16.42 | 16.35 | 8/8 |
+| PyTorch FP32 | 17.85 | 18.01 | 8/8 |
+| `fp32` through the server | | | |
+| requirement for `fp32` | >= 17.42 (0.1.0 + 1.0; PyTorch FP32 - 0.7 is 17.15) | >= 17.35 (0.1.0 + 1.0; PyTorch FP32 - 0.7 is 17.31) | 8/8 |
+
+Means over the short eight (`charts-19e595f4`, `cad-9814b04d`,
+`architecture-6e8bdc68`, `charts-19b91e6d`, `charts-010e8a68`,
+`architecture-bc5b09f1`, `science-364cf011`, `cad-212c653c`).
+
+| Gate P, input | Tokens `fp32` / PyTorch FP32 | Identical | First divergence | Margin there |
+| --- | --- | --- | --- | --- |
+| _(one row per input where PyTorch FP32 finishes)_ | | | | |
+
+| Gate S | 2k | 8k | 16k | 31.5k | First token | Peak memory |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0.1.0 | 93.3 tok/s | 61.3 tok/s | 41.5 tok/s | 25.6 tok/s | 2.04 s | 11.64 GB |
+| `bf16` | | | | | | |
+| `fp32` | | | | | | |
+
+The 0.1.0 row is 0.1.0's `t11` and `t12` measurements
+([Speed and memory](#speed-and-memory)).
+
+## 3. Long inputs and generation settings
+
+The four long inputs (`calligraphy-b2036e4c`, `people-e9843df0`,
+`scenes-b889a604`, `nature-1056d11e`) are reported with completion, greedy
+and in the sampling setting chosen from the measurement below (plan N6). The
+makers' demo samples at temperature 0.5; their model card advises 0.5 to 0.8
+for photos.
+
+| Input | `fp32` greedy | `fp32` sampled (setting, seeds) | PyTorch FP32 greedy | PyTorch BF16 greedy |
+| --- | --- | --- | --- | --- |
+| calligraphy-b2036e4c | | | 21.15 / 20.19 (8077) | 20.37 / 19.60 (8484) |
+| people-e9843df0 | | | 19.78 / 23.64 (11048) | 20.15 / 22.88 (10969) |
+| scenes-b889a604 | | | 17.57 / 19.04 (9040) | 17.00 / 18.54 (9883) |
+| nature-1056d11e | | | no SVG (20000, the cap of that run) | no SVG (30000) |
+
+Sampling measurement (twelve inputs, greedy against temperature 0.5 with three
+seeds, `fp32`): _(integration)_. Loop guard (`--svg-loop-guard`): fires on
+_(integration)_ of the retained outputs that finish by themselves.
+
+## 4. JPEG inputs
+
+The five JPEG inputs sent as the original file and as the prepared PNG
+(plan N7):
+
+| Input | Original JPEG | Prepared PNG |
+| --- | --- | --- |
+| charts-19e595f4 | | |
+| calligraphy-b2036e4c | | |
+| nature-1056d11e | | |
+| people-e9843df0 | | |
+| scenes-b889a604 | | |
+
+## 0.1.0 measurements (the `bf16` path)
+
+What follows was measured for 0.1.0 and is unchanged. Its end-to-end scores
+were computed before the duplicated-id rename: `people-e9843df0` there scores
+5.6 dB for both runtimes, against about 20 dB with the rename (section 1).
+
+In short, for 0.1.0:
 
 - The decoder is bit-identical to the PyTorch reference when it is given the
   reference's own image embeddings: every layer, every routing decision, the
@@ -23,7 +169,7 @@ In short:
   [Sensitivity to the attention kernel](#sensitivity-to-the-attention-kernel)).
   Under their original wording both failed.
 
-## Setup
+### Setup
 
 [environment.json](artifacts/environment.json),
 [tests.json](artifacts/tests.json),
@@ -53,7 +199,7 @@ commit `5aacab5`; later commits changed tools, documents and artifacts only.
 - The release commit itself was installed from its public URL, built and
   served; see [Installation](#installation).
 
-## Gates
+### Gates
 
 | Gate | Requirement | Result |
 | --- | --- | --- |
@@ -77,7 +223,7 @@ The reference is deterministic on this machine: a second capture of
 `cad-9814b04d` reproduced every tensor and all 775 ids
 ([tests.json](artifacts/tests.json), `t5_reference_self`).
 
-## Per-stage parity
+### Per-stage parity
 
 `cad-9814b04d`, our probe from the same `prepared.png` against the reference's
 captured tensors. Relative L2 is `||ours - reference|| / ||reference||` over
@@ -116,7 +262,7 @@ and FP32 weights of the 11 MoE layers, the final norm, and the logits of
 steps 0 to 7 (129,280 of 129,280 each). The arithmetic behind this, rounding
 point by rounding point, is in [MODEL-CONTRACTS.md](MODEL-CONTRACTS.md).
 
-## Sensitivity to the attention kernel
+### Sensitivity to the attention kernel
 
 The vision tower is not bit-identical to PyTorch on ROCm. PyTorch's vision
 attention here runs AOTriton's fused kernel; this extension computes the same
@@ -208,7 +354,7 @@ Attention through AOTriton (the route of
 would make the whole pipeline token-identical to PyTorch on ROCm. It is not
 in 0.1.0: it adds AOTriton to the build.
 
-## End to end, free-running (G5)
+### End to end, free-running (G5)
 
 Greedy, `--max-tokens 30000`, the model's own canvas, the bench's
 `prepared.png` as input; raster PSNR and SSIM of the rendered SVG against the
@@ -245,7 +391,7 @@ reference.
 The bench scorer and `tools/score_svg.py` agree on `cad-212c653c` (shared
 prefix 188, 17.327 dB).
 
-## Serving over HTTP
+### Serving over HTTP
 
 `gufo serve llm` with the module installed offline from the staged tree,
 `tools/serving_check.py` ([serving-check.json](artifacts/serving-check.json)):
@@ -269,7 +415,7 @@ prefix 188, 17.327 dB).
 byte for byte, for [tests/fixtures/sample-diagram.png](../tests/fixtures/sample-diagram.png)
 (800x500, drawn by `tools/reference/make_sample.py`).
 
-## Installation
+### Installation
 
 [install-verification.json](artifacts/install-verification.json): the
 commit recorded there was installed with
@@ -279,7 +425,7 @@ switched off (`unshare -rn`); the model was installed and verified with
 `gufo model install` and `gufo model verify`; and the installed module served
 the smoke checks, with the same reply as above for the sample diagram.
 
-## Speed and memory
+### Speed and memory
 
 Back to back on the same inputs, per input: ours, the reference, ours, ours;
 ours is the median of three ([bench-summary.json](artifacts/bench-summary.json),
@@ -307,7 +453,7 @@ peak device memory (amdgpu fdinfo, GTT plus VRAM, sampled every 5 s) was
 11.64 GB (10.84 GiB). The resource claim printed at load is 11.03 GB, so the
 peak is 1.055 times the claim.
 
-## Build and unit tests
+### Build and unit tests
 
 [tests.json](artifacts/tests.json):
 
@@ -324,7 +470,7 @@ Configure rejects a bounded `api_version`, a newer API floor, a conditional
 registration target and an unknown capability
 ([configure-negative.json](artifacts/configure-negative.json)).
 
-## Limits, failed and skipped items
+### Limits, failed and skipped items
 
 - **Failed, then restated:** G2 and G4 under their original thresholds (see
   above).
