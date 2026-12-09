@@ -15,13 +15,13 @@
   "x1/c/runs"
  ],
  "summary": {
-  "files": 155,
-  "files_under_named_roots": 118,
+  "files": 156,
+  "files_under_named_roots": 119,
   "finished_by_eos": 143,
   "finished_by_eos_under_named_roots": 114,
   "fires_on_finished": 0,
   "longest_finished_tokens": 12605,
-  "unfinished": 12,
+  "unfinished": 13,
   "fires_on_unfinished": 4
  },
  "notes": {
@@ -29,7 +29,8 @@
   "x1/c/runs/nat-f32-eff/nature-1056d11e/token_ids.json": "PyTorch FP32 nature run cut at its 20,000-token cap, still drawing (no period <= 399 over its last 512 tokens): the guard does not fire",
   "x1/c/runs/v32-math/cad-212c653c/token_ids.json": "PyTorch FP32-vision (MATH attention) variant that loops to the 30,000 cap: the guard ends it at 2,448",
   "8-token runs": "stage-capture runs of 0.1.0 (t6-*, moecap-ref) generate 4 or 8 tokens by design",
-  "not covered": "scout C sampling runs on the photos and the nat-d32 run were not finished when this replay ran; rerun the command on them"
+  "not covered": "scout C sampling runs on the photos had not been written when this replay ran; rerun the command on them",
+  "x1/c/runs/nat-d32/nature-1056d11e/token_ids.json": "PyTorch FP32-decoder nature run cut at its 20,000-token cap (finished 18:5x UTC, replayed afterwards): the guard does not fire"
  },
  "cycles_decoded": {
   "bench/reference/nature-1056d11e": " 611 1 611 1 ...",
@@ -1062,6 +1063,14 @@
    "file": "x1/c/runs/m32/science-364cf011/token_ids.json",
    "tokens": 3167,
    "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "x1/c/runs/nat-d32/nature-1056d11e/token_ids.json",
+   "tokens": 20000,
+   "ends_with_eos": false,
    "fires_at": null,
    "period": null,
    "root_named_by_plan": true

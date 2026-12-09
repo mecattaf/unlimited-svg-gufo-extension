@@ -29,8 +29,8 @@ Notation: **[bf16]** a value rounded to BF16, round to nearest even;
 | Request | exactly one `user` message with exactly one image part; text, after trimming ASCII whitespace, empty, `SVG:`, `<image>SVG:` or `<image> SVG:`; no `tools` |
 | Prompt | always the fixed 1060 ids `[0] + [128815]*1057 + [125430, 28]`; no tokenizer runs on user text |
 | Rejected | no image, more than one image, a system or assistant message, other text, `tools`: `std::invalid_argument` (HTTP 4xx); `Tokenize` throws |
-| Sampling | provider default greedy (temperature 0, top_k 0, top_p 1, min_p 0, repeat penalty 1); request `temperature`, `top_p`, `seed` honoured by Gufo's sampler |
-| Stop | EOS id 1, not emitted as text; otherwise the client's `max_tokens` or the context end |
+| Sampling | provider defaults (`SamplingDefaults`, every control set): temperature `kDefaultTemperature` (0, greedy), top_k 0, top_p 1, min_p 0, repeat penalty 1; Gufo resolves a request's fields over them, so a temperature-only request keeps top_k 0, top_p 1, min_p 0. Every control Gufo parses (`temperature`, `top_k`, `top_p`, `min_p`, `min_keep`, `seed`, `repeat_penalty`, `repeat_last_n`, `frequency_penalty`, `presence_penalty`, `logprobs`) is applied by Gufo's sampler on the host path; the device argmax is used only when the sampler says an unmodified argmax is exact. Fields Gufo does not parse (vLLM's `repetition_penalty`, `no_repeat_ngram_size`, `min_tokens`, ...) never reach the runner |
+| Stop | EOS id 1, not emitted as text; with `--svg-loop-guard on`, before a selection when the generated tokens end in a loop (`generation.hpp`: last 256 repeat with period <= 8, checked when the count is a multiple of 16), reported as a plain stop; not with `stop_at_eos` off; otherwise the client's `max_tokens` or the context end |
 | Context | native 32768; `--context N` for 1061 <= N <= 32768 |
 | Output | `--svg-canvas source` (default): the model's text with the root `<svg>` tag rewritten to the source size (below); `--svg-canvas model`: the model's raw text, unmodified. Pieces are raw bytes; while the root tag is undecided the runner holds them (`HeldText`) |
 
@@ -109,6 +109,11 @@ source pixel.
 - The reference skips the vision path when the normalised image sums to
   exactly zero; this extension does not replicate that.
 - JPEG decoding differs from Pillow's (IDCT and chroma upsampling rounding).
+- WebP: Gufo's decoder drops alpha without compositing and ignores the EXIF
+  orientation, where the reference composites on white and applies
+  `exif_transpose`; `PrepareImage` refuses a WebP that declares alpha (the
+  VP8L alpha bit, else the VP8X alpha flag or an ALPH chunk, as libwebp's
+  `WebPGetFeatures`) or whose EXIF chunk has an orientation from 2 to 8.
 
 ## Findings
 

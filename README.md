@@ -98,10 +98,25 @@ base64 -w0 drawing.png | jq -Rs '. as $png | {
   flattens PNG transparency on white, resizes the long side to 2048 with
   Pillow's bicubic and pads to 2048x2048 with gray 127, exactly as the model
   was trained. An already padded 2048x2048 PNG passes through unchanged.
+  A WebP that has an alpha channel or an EXIF orientation is refused with an
+  error that says so (Gufo's WebP decoder would drop the alpha and ignore the
+  orientation); send such an image as PNG.
 - **Send `max_tokens`.** Without it Gufo generates until the end-of-sequence
   token or the context (32768) is full. The model card uses 30000.
-- **Greedy by default** (temperature 0). A request's `temperature`, `top_p`
-  and `seed` are honoured.
+- **Greedy by default** (temperature 0). A request may set `temperature`,
+  `top_p`, `top_k`, `min_p`, `seed`, and penalties under Gufo's names
+  (`repeat_penalty`, `repeat_last_n`, `frequency_penalty`,
+  `presence_penalty`); a request that sets only `temperature` keeps top_k 0,
+  top_p 1 and min_p 0. Gufo's server ignores fields it does not know before
+  the extension sees the request, so vLLM's `repetition_penalty` has no
+  effect: use `repeat_penalty`.
+- **`--svg-loop-guard on`** ends a generation whose last 256 tokens repeat
+  with a period of at most 8 tokens (Limn's detector, checked every 16
+  tokens), instead of letting it run to `max_tokens`. It only stops: no token
+  is changed, and the reply ends with `finish_reason` `stop` like any other,
+  so a client cannot tell it from the end-of-sequence token except by the
+  unclosed SVG; the server log says `[unlimited-svg] loop guard: ...`. Off by
+  default.
 - **Output is in the input image's own size.** The model always draws on a
   1024x1024 canvas, the padded 2048 square at half scale. By default the
   extension rewrites only the root `<svg>` tag: `viewBox` becomes the image's
@@ -153,11 +168,14 @@ the image, runs the vision tower once per image, and runs the decoder.
   image box are clipped by the new viewport, not removed. A root `viewBox`
   scales uniformly, so a non-square box can be off by up to half a source
   pixel.
-- No SVG validation or repair, and no loop detection: dense images can repeat
-  until the token limit, as in every runtime of this model.
+- No SVG validation or repair: dense images and photos can repeat until the
+  token limit, as in every runtime of this model. `--svg-loop-guard on` stops
+  the tight repeats early, but the SVG it returns is not closed.
 - Linux and gfx1151 only; no other GPU, no NPU, no quantized weights.
-- Transparent WebP is not supported (Gufo's decoder drops WebP alpha), and a
-  transparent PNG that also carries an `eXIf` chunk is rejected.
+- WebP with an alpha channel or an EXIF orientation other than 1 is refused
+  (Gufo's decoder drops WebP alpha and ignores its orientation), as is a
+  transparent PNG that also carries an `eXIf` chunk. The alpha test reads what
+  the file declares, so a WebP with an all-opaque alpha channel is refused too.
 - JPEG decoding is not bit-identical to Pillow's.
 - The vision tower is not bit-identical to PyTorch on ROCm. Free running, the
   drawing differs from PyTorch's on some inputs, sometimes for the worse and
