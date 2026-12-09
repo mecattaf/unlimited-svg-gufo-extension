@@ -7,30 +7,38 @@ decoder), on the GPU of AMD Strix Halo. It serves the original BF16 weights
 through Gufo's OpenAI-compatible chat endpoint: send one image, get the
 model's SVG text back.
 
-> **Status.** TODO(release): what is validated, on which Gufo commit and
-> GPU, and what is not. Tested on Linux x86-64 with gfx1151 (Strix Halo)
-> only. The decoder reproduces the reference's arithmetic; the vision tower is
-> not bit-identical to the PyTorch reference and is gated by stage error and
-> token agreement ([docs/QUALITY.md](docs/QUALITY.md)).
+> **Status.** Version 0.1.0, validated on 2026-12-09 against the upstream
+> PyTorch model on the same machine: Linux x86-64, gfx1151 (Strix Halo),
+> Gufo 0.41.0 (`06aea4c`, extension API 0.3.76). The decoder is
+> bit-identical to the reference when given the reference's image
+> embeddings. The vision tower is tolerance-checked, not bit-identical, so
+> end-to-end drawings differ from PyTorch's on some inputs; the mean raster
+> scores are level. No other GPU, operating system or Gufo release was tested
+> ([docs/QUALITY.md](docs/QUALITY.md)).
 
 ## Results
 
-| Measure | This extension | PyTorch reference, same host |
+| Measure | This extension | PyTorch reference, same machine |
 | --- | --- | --- |
-| Decode rate, 775-token output | TODO(release) | TODO(release) |
-| Decode rate, about 3k tokens | TODO(release) | TODO(release) |
-| Decode rate, about 8.5k tokens | TODO(release) | TODO(release) |
-| Time to first token, warm | TODO(release) | TODO(release) |
-| Teacher-forced next-token agreement (8 cases) | TODO(release) | (reference ids) |
-| Raster PSNR / SSIM, mean of 12 cases | TODO(release) | TODO(release) |
-| Device memory, one session, context 32768 | TODO(release) | |
+| Decode rate, `cad-9814b04d` (802 / 775 tokens) | 102.95 tok/s | 77.78 tok/s |
+| Decode rate, `cad-212c653c` (3246 / 3091 tokens) | 93.57 tok/s | 74.70 tok/s |
+| Decode rate, `calligraphy-b2036e4c` (8348 / 8484 tokens) | 76.91 tok/s | 61.30 tok/s |
+| Time to first token, `cad-9814b04d` (image decode, preprocessing, vision, prefill) | 2.04 s | 2.85 s |
+| Decoder alone, reference embeddings injected | all stages bit-identical; 775 of 775 tokens and EOS | |
+| Teacher-forced agreement with the reference's ids, mean of 8 inputs | 95.68 % | 96.10 % with its attention on PyTorch's MATH backend |
+| Raster PSNR / SSIM against the input, mean of 11 inputs | 15.96 dB / 0.801 | 15.57 dB / 0.793 |
+| Peak device memory, one session, 31,708 tokens at context 32768 | 11.64 GB | |
+
+Decode rates are tokens per second after the first, ours the median of three
+runs back to back with one reference run. The 12th input repeats until the
+30,000-token limit in both runtimes and has no score.
 
 Method, per-stage parity and every raw number: [docs/QUALITY.md](docs/QUALITY.md)
 and [docs/artifacts/](docs/artifacts/).
 
 ## Install
 
-With Gufo 0.41.0 or newer:
+With Gufo 0.41.0, the release it was tested on:
 
 ```sh
 gufo extension install https://github.com/mecattaf/unlimited-svg-gufo-extension@v0.1.0
@@ -39,6 +47,12 @@ gufo extension install https://github.com/mecattaf/unlimited-svg-gufo-extension@
 To build it into Gufo instead, follow Gufo's
 [build guide](https://github.com/gufo-org/gufo/blob/main/docs/install.md) and
 pass `-DGUFO_EXTENSION_DIRS=/absolute/path/to/unlimited-svg-gufo-extension`.
+Gufo also documents
+[pinning modules with Nix](https://github.com/gufo-org/gufo/blob/main/docs/extensions.md#pinning-modules-with-nix);
+that form was not tried with this extension.
+
+The module builds in seconds on the machine above; the build needs no
+network ([install-verification.json](docs/artifacts/install-verification.json)).
 
 ### Build requirements
 
@@ -107,9 +121,15 @@ base64 -w0 drawing.png | jq -Rs '. as $png | {
 `--context N` accepts 1061 to 32768; `--sessions N` gives each session its own
 KV state, and execution is serialized.
 
+[docs/example/sample-diagram.svg](docs/example/sample-diagram.svg) is the
+reply, byte for byte, for the synthetic
+[tests/fixtures/sample-diagram.png](tests/fixtures/sample-diagram.png).
+
 ## How it works
 
-TODO(release): a short description, after the implementation is final.
+The extension is C++ and HIP over Gufo's public extension API. Gufo does
+the serving, scheduling, sampling and prompt caching; the extension prepares
+the image, runs the vision tower once per image, and runs the decoder.
 
 - **Preprocessing** on the host, byte-identical to Pillow for PNG input.
 - **Vision**: SAM ViT-B at 2048x2048 and CLIP-L on SAM features, as hipBLASLt
@@ -139,10 +159,16 @@ TODO(release): a short description, after the implementation is final.
 - Transparent WebP is not supported (Gufo's decoder drops WebP alpha), and a
   transparent PNG that also carries an `eXIf` chunk is rejected.
 - JPEG decoding is not bit-identical to Pillow's.
+- The vision tower is not bit-identical to PyTorch on ROCm. Free running, the
+  drawing differs from PyTorch's on some inputs, sometimes for the worse and
+  sometimes for the better, about as much as PyTorch's own drawing changes
+  when only its attention backend changes; the mean raster scores are level
+  (PSNR 15.96 against 15.57 dB, SSIM 0.801 against 0.793 over 11 inputs).
 - No fast decode kernels, HIP graph replay or batched decoding across sessions
-  yet.
-- TODO(release): measured limits (time to first token relative to the
-  reference, memory).
+  yet. The decode rate falls with the context: 93.3 tok/s around 2k tokens,
+  41.5 at 16k, 25.6 at 31.5k.
+- One session generating 31,708 tokens at context 32768 peaked at 11.64 GB of
+  device memory, 1.055 times the resource claim the module reports at load.
 
 ## Gufo compatibility
 
@@ -165,6 +191,7 @@ Known to build:
 
 | Gufo | Commit | API | Date |
 | --- | --- | --- | --- |
+| 0.41.0 | `06aea4c2a05a199eb053e10a14ec6ee4b858673f` | 0.3.76 | 2026-12-09: built, tested and served ([QUALITY.md](docs/QUALITY.md)) |
 
 Check these headers when updating Gufo.
 
@@ -173,9 +200,38 @@ Check these headers when updating Gufo.
 The tests are declared in `extension.json` and build with a Gufo checkout
 (the extension SDK builds no tests).
 
-TODO(release): the exact build and `ctest` commands that were run, and the
-tools under `tools/` (`runner_probe`, `compare_stages.py`, `score_svg.py`,
-`serving_check.py`).
+The tests for 0.1.0 were built in a Gufo source tree at the tested commit,
+inside its `checked` development shell, and run like this:
+
+```sh
+nix develop github:gufo-org/gufo/06aea4c2a05a199eb053e10a14ec6ee4b858673f#checked
+cmake -S <gufo checkout> -B build $cmakeFlags \
+  "-DCMAKE_HIP_STANDARD_LIBRARIES=-lstdc++ -lm" \
+  -DGUFO_EXTENSION_DIRS=/absolute/path/to/unlimited-svg-gufo-extension
+cmake --build build --target unlimited_svg_runner_probe \
+  unlimited_svg_model_contract_test unlimited_svg_prompt_test ...  # every target in extension.json
+GUFO_UNLIMITED_SVG_MODEL=<model directory> ctest --test-dir build -L unlimited_svg -L cpu
+GUFO_UNLIMITED_SVG_MODEL=<model directory> ctest --test-dir build -L unlimited_svg -L gpu
+```
+
+The `checked` derivation's configure step also points Cargo at its vendored
+crates, and the test binaries ran with its patched ROCm runtime first on
+`LD_LIBRARY_PATH`.
+
+The development tools compare with the upstream PyTorch model:
+
+- `unlimited_svg_runner_probe` (built with the tests) generates for one image,
+  teacher-forces a reference's ids, injects reference embeddings and dumps
+  every stage;
+- `tools/reference/reference_run.py` runs the upstream model from a
+  hash-checked local snapshot and captures the reference's tensors;
+- `tools/compare_stages.py` and `tools/token_parity.py` check gates G2 to G4,
+  `tools/score_svg.py` scores drawings (G5);
+- `tools/serving_check.py` checks a running or launched `gufo serve` over HTTP
+  on the loopback interface.
+
+[docs/RELEASING.md](docs/RELEASING.md) has the reference-side commands and
+[docs/QUALITY.md](docs/QUALITY.md) the results.
 
 Tests that need the model read its directory from `GUFO_UNLIMITED_SVG_MODEL`
 and are skipped without it. GPU tests carry the `gpu` label.

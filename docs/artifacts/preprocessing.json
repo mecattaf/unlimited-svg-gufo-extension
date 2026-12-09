@@ -1,0 +1,307 @@
+{
+ "schema": "unlimited_svg.preprocessing.v1",
+ "gate": "G1 preprocessing (plan 3.10)",
+ "date": "2026-12-09",
+ "what": "The extension's prepared 2048x2048 RGB bytes against the reference's prepared.png (Pillow) for the 12 bench inputs, given the original file and given prepared.png itself. The content box is the image's place on the 2048 canvas (x, y, width, height), the box the output canvas uses.",
+ "requirement": "PNG inputs: identical bytes from the original file; every input: identical bytes when given prepared.png",
+ "source": "logs/t3-g1-1.log, runs/prep/compare.json, runs/prep-identity/compare.json (paths relative to the integration scratch directory)",
+ "summary": {
+  "png_inputs": 7,
+  "png_identical": 7,
+  "jpeg_inputs": 5,
+  "jpeg_max_difference": 4,
+  "prepared_png_identical": 12,
+  "inputs": 12
+ },
+ "result": "pass",
+ "cases": {
+  "architecture-6e8bdc68": {
+   "format": "png",
+   "source_size": [
+    566,
+    451
+   ],
+   "content_box": [
+    0,
+    208,
+    2048,
+    1632
+   ],
+   "from_original": {
+    "differing_bytes": 0,
+    "of_bytes": 12582912,
+    "max_difference": 0
+   },
+   "from_prepared_png": {
+    "differing_bytes": 0,
+    "of_bytes": 12582912,
+    "max_difference": 0
+   },
+   "content_box_equals_svg_canvas_twin": true
+  },
+  "architecture-bc5b09f1": {
+   "format": "png",
+   "source_size": [
+    962,
+    295
+   ],
+   "content_box": [
+    0,
+    710,
+    2048,
+    628
+   ],
+   "from_original": {
+    "differing_bytes": 0,
+    "of_bytes": 12582912,
+    "max_difference": 0
+   },
+   "from_prepared_png": {
+    "differing_bytes": 0,
+    "of_bytes": 12582912,
+    "max_difference": 0
+   },
+   "content_box_equals_svg_canvas_twin": true
+  },
+  "cad-212c653c": {
+   "format": "png",
+   "source_size": [
+    2000,
+    1415
+   ],
+   "content_box": [
+    0,
+    300,
+    2048,
+    1449
+   ],
+   "from_original": {
+    "differing_bytes": 0,
+    "of_bytes": 12582912,
+    "max_difference": 0
+   },
+   "from_prepared_png": {
+    "differing_bytes": 0,
+    "of_bytes": 12582912,
+    "max_difference": 0
+   },
+   "content_box_equals_svg_canvas_twin": true
+  },
+  "cad-9814b04d": {
+   "format": "png",
+   "source_size": [
+    480,
+    307
+   ],
+   "content_box": [
+    0,
+    369,
+    2048,
+    1310
+   ],
+   "from_original": {
+    "differing_bytes": 0,
+    "of_bytes": 12582912,
+    "max_difference": 0
+   },
+   "from_prepared_png": {
+    "differing_bytes": 0,
+    "of_bytes": 12582912,
+    "max_difference": 0
+   },
+   "content_box_equals_svg_canvas_twin": true
+  },
+  "calligraphy-b2036e4c": {
+   "format": "jpg",
+   "source_size": [
+    859,
+    3400
+   ],
+   "content_box": [
+    766,
+    0,
+    517,
+    2048
+   ],
+   "from_original": {
+    "differing_bytes": 18329,
+    "of_bytes": 12582912,
+    "max_difference": 2
+   },
+   "from_prepared_png": {
+    "differing_bytes": 0,
+    "of_bytes": 12582912,
+    "max_difference": 0
+   },
+   "content_box_equals_svg_canvas_twin": true
+  },
+  "charts-010e8a68": {
+   "format": "png",
+   "source_size": [
+    710,
+    524
+   ],
+   "content_box": [
+    0,
+    268,
+    2048,
+    1511
+   ],
+   "from_original": {
+    "differing_bytes": 0,
+    "of_bytes": 12582912,
+    "max_difference": 0
+   },
+   "from_prepared_png": {
+    "differing_bytes": 0,
+    "of_bytes": 12582912,
+    "max_difference": 0
+   },
+   "content_box_equals_svg_canvas_twin": true
+  },
+  "charts-19b91e6d": {
+   "format": "png",
+   "source_size": [
+    1302,
+    858
+   ],
+   "content_box": [
+    0,
+    349,
+    2048,
+    1350
+   ],
+   "from_original": {
+    "differing_bytes": 0,
+    "of_bytes": 12582912,
+    "max_difference": 0
+   },
+   "from_prepared_png": {
+    "differing_bytes": 0,
+    "of_bytes": 12582912,
+    "max_difference": 0
+   },
+   "content_box_equals_svg_canvas_twin": true
+  },
+  "charts-19e595f4": {
+   "format": "jpg",
+   "source_size": [
+    848,
+    306
+   ],
+   "content_box": [
+    0,
+    654,
+    2048,
+    739
+   ],
+   "from_original": {
+    "differing_bytes": 10233,
+    "of_bytes": 12582912,
+    "max_difference": 2
+   },
+   "from_prepared_png": {
+    "differing_bytes": 0,
+    "of_bytes": 12582912,
+    "max_difference": 0
+   },
+   "content_box_equals_svg_canvas_twin": true
+  },
+  "nature-1056d11e": {
+   "format": "jpg",
+   "source_size": [
+    1536,
+    1024
+   ],
+   "content_box": [
+    0,
+    342,
+    2048,
+    1365
+   ],
+   "from_original": {
+    "differing_bytes": 1591577,
+    "of_bytes": 12582912,
+    "max_difference": 4
+   },
+   "from_prepared_png": {
+    "differing_bytes": 0,
+    "of_bytes": 12582912,
+    "max_difference": 0
+   },
+   "content_box_equals_svg_canvas_twin": true
+  },
+  "people-e9843df0": {
+   "format": "jpg",
+   "source_size": [
+    1011,
+    1080
+   ],
+   "content_box": [
+    66,
+    0,
+    1917,
+    2048
+   ],
+   "from_original": {
+    "differing_bytes": 379778,
+    "of_bytes": 12582912,
+    "max_difference": 4
+   },
+   "from_prepared_png": {
+    "differing_bytes": 0,
+    "of_bytes": 12582912,
+    "max_difference": 0
+   },
+   "content_box_equals_svg_canvas_twin": true
+  },
+  "scenes-b889a604": {
+   "format": "jpg",
+   "source_size": [
+    1448,
+    938
+   ],
+   "content_box": [
+    0,
+    360,
+    2048,
+    1327
+   ],
+   "from_original": {
+    "differing_bytes": 120911,
+    "of_bytes": 12582912,
+    "max_difference": 4
+   },
+   "from_prepared_png": {
+    "differing_bytes": 0,
+    "of_bytes": 12582912,
+    "max_difference": 0
+   },
+   "content_box_equals_svg_canvas_twin": true
+  },
+  "science-364cf011": {
+   "format": "png",
+   "source_size": [
+    520,
+    329
+   ],
+   "content_box": [
+    0,
+    376,
+    2048,
+    1296
+   ],
+   "from_original": {
+    "differing_bytes": 0,
+    "of_bytes": 12582912,
+    "max_difference": 0
+   },
+   "from_prepared_png": {
+    "differing_bytes": 0,
+    "of_bytes": 12582912,
+    "max_difference": 0
+   },
+   "content_box_equals_svg_canvas_twin": true
+  }
+ }
+}

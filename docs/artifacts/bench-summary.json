@@ -1,6 +1,6 @@
 {
  "date": "2026-12-09",
- "host": "strix-coordinator (gfx1151)",
+ "host": "qualification host (gfx1151)",
  "commit": "553a2e9",
  "t9": {
   "probe": "unlimited_svg_runner_probe --image reference/<id>/prepared.png --max-tokens 30000 (model canvas)",
@@ -292,7 +292,7 @@
   "score_cross_check": {
    "case": "cad-212c653c",
    "bench_score_py": {
-    "ref": "/var/tmp/gufo-unlimited-svg/bench/reference/cad-212c653c",
+    "ref": "<scratch>/bench/reference/cad-212c653c",
     "reference": {
      "new_tokens": 3091,
      "ends_with_eos": true,
@@ -363,7 +363,7 @@
     "psnr_db": 17.327
    }
   },
-  "note": "generated SVGs and text stay in runs/t9 on strix-coordinator (derived from unlicensed bench images; not committed)"
+  "note": "generated SVGs and text stay in runs/t9 on the qualification host (derived from unlicensed bench images; not committed)"
  },
  "t11": {
   "command": "probe --image tests/fixtures/sample-diagram.png --context 32768 --max-tokens 31708 --ignore-eos",

@@ -109,8 +109,8 @@ source pixel.
 
 ## Findings
 
-Integration round 1 (2026-12-09, strix-coordinator, cad-9814b04d, reference
-embeddings injected unless stated).
+Integration round 1 (2026-12-09, the gfx1151 qualification machine,
+cad-9814b04d, reference embeddings injected unless stated).
 
 - **hipBLASLt problem shapes decide the bits.** hipBLASLt's BF16 GEMMs on
   gfx1151 do not sum exactly (an exact cancellation leaves about one FP32 ulp

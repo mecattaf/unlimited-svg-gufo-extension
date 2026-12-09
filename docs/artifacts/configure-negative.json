@@ -37,5 +37,5 @@
       "log": "logs/t1-N4-1.log"
     }
   ],
-  "log_root": "/var/tmp/gufo-unlimited-svg on strix-coordinator"
+  "log_root": "<scratch>, the integration scratch directory on the qualification host"
 }

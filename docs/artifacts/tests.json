@@ -1,0 +1,101 @@
+{
+ "schema": "unlimited_svg.tests.v1",
+ "date": "2026-12-09",
+ "gufo": "0.41.0 (06aea4c2a05a199eb053e10a14ec6ee4b858673f), extension API 0.3.76",
+ "sources": "t2_tests_in_tree, t3_cpu and t4_gpu: build 13, the sources of commit 5aacab5; no file under src/, tests/, tools/runner_probe.cpp, extension.json or extension.cmake changed after 5aacab5. t2_module_sdk: the sources of commit 2512929 (integration round 1); the module build of the release commit itself is recorded in install-verification.json.",
+ "paths": "logs are relative to the integration scratch directory on the compute host",
+ "t2_module_sdk": {
+  "log": "logs/t2-module-2.log",
+  "compiler_warnings": 0,
+  "in_this_extension": 0,
+  "linked": true,
+  "form": "Gufo 0.41.0 SDK, the form `gufo extension install` builds"
+ },
+ "t2_tests_in_tree": {
+  "log": "logs/t2-intree-build-13.log",
+  "compiler_warnings": 2,
+  "in_this_extension": 0,
+  "form": "Gufo 0.41.0 source tree with -DGUFO_EXTENSION_DIRS (the SDK forces BUILD_TESTING off)",
+  "note": "the compiler warnings in this log are in Gufo's own files"
+ },
+ "t3_cpu": {
+  "log": "logs/t3-ctest-3.log",
+  "tests": {
+   "unlimited_svg.detokenizer": "Passed",
+   "unlimited_svg.position_tables": "Passed",
+   "unlimited_svg.svg_canvas": "Passed",
+   "unlimited_svg.model_contract": "Passed",
+   "unlimited_svg.image": "Passed",
+   "unlimited_svg.prompt": "Passed",
+   "unlimited_svg.launch_geometry": "Passed"
+  },
+  "passed": 7,
+  "total": 7,
+  "summary_line": "100% tests passed out of 7"
+ },
+ "t4_gpu": {
+  "log": "logs/t4-9.log",
+  "tests": {
+   "unlimited_svg.native_ops": "Passed",
+   "unlimited_svg.session": "Passed",
+   "unlimited_svg.vision_ops": "Passed",
+   "unlimited_svg.text_ops": "Passed"
+  },
+  "passed": 4,
+  "total": 4,
+  "summary_line": "100% tests passed out of 4",
+  "gpu_step": [
+   {
+    "label": "t4",
+    "time": "2026-12-09T15:40:11Z",
+    "busy_percent": 0,
+    "load1": 0.89,
+    "waited_seconds": 30,
+    "render_node_holders": [],
+    "log": "t4-9.log",
+    "phase": "start"
+   },
+   {
+    "label": "t4",
+    "time": "2026-12-09T15:40:11Z",
+    "busy_percent": 0,
+    "load1": 0.89,
+    "waited_seconds": 30,
+    "render_node_holders": [],
+    "log": "t4-9.log",
+    "phase": "end",
+    "status": 0,
+    "duration_seconds": 1
+   }
+  ]
+ },
+ "clang_format": {
+  "log": "logs/clang-format-2.log",
+  "result": "rc=0",
+  "what": "clang-format 21.1.8 --dry-run --Werror over the C++ and HIP files of src, tests and tools"
+ },
+ "lint": {
+  "log": "logs/lint-i1-1.log",
+  "result": "rc=0",
+  "what": "tools/dev/check.sh lint"
+ },
+ "g3b_decoder_free_run": {
+  "case": "cad-9814b04d",
+  "source": "runs/t7-free/token_ids.json against bench/reference/cad-9814b04d/token_ids.json (logs/t7-free-4.log); build 10, the sources of commit 3e60427 (no decoder change after it)",
+  "ours_ids": 775,
+  "reference_ids": 775,
+  "identical": true,
+  "shared_prefix": 775,
+  "reference_new_tokens": 775,
+  "reference_ends_with_eos": true,
+  "ours_ends_with_eos": true,
+  "result": "pass",
+  "note": "token_ids.json holds the generated ids; the end-of-sequence id is not part of either list"
+ },
+ "t5_reference_self": {
+  "log": "logs/t5-compare-2.log",
+  "result": "result: pass",
+  "identical_entries": 51,
+  "other_lines": 0
+ }
+}

@@ -1,6 +1,6 @@
 {
   "date": "2026-12-09",
-  "host": "strix-coordinator",
+  "host": "qualification host (Strix Halo, gfx1151)",
   "gufo": {
     "version": "0.41.0",
     "commit": "06aea4c2a05a199eb053e10a14ec6ee4b858673f",
@@ -31,5 +31,5 @@
   "free_space": {
     "/nix": "306G"
   },
-  "log": "/var/tmp/gufo-unlimited-svg/logs/t0-1.log"
+  "log": "<scratch>/logs/t0-1.log"
 }

@@ -1,37 +1,355 @@
 # Quality
 
-Skeleton written by the scaffold. The release package fills every
-`TODO(release)` from retained runs only; every number traces to a file under
-[artifacts/](artifacts/).
+What was measured for unlimited_svg 0.1.0, against what, and what was not.
+Every number here comes from a retained run and is recorded in a file under
+[artifacts/](artifacts/); each section names its file. The runs themselves
+(probe dumps, logs, generated SVGs) stayed on the qualification machine; the
+artifacts name them by path relative to its scratch directory.
+
+In short:
+
+- The decoder is bit-identical to the PyTorch reference when it is given the
+  reference's own image embeddings: every layer, every routing decision, the
+  logits, and the 775 generated tokens with the end-of-sequence token.
+- The vision tower is tolerance-checked, not bit-identical. The reference's
+  attention kernel (AOTriton, PyTorch's default on this GPU) is not
+  reproduced; ours computes the same attention with different rounding.
+- End to end, free-running drawings therefore differ from PyTorch's on some
+  inputs, sometimes for the worse and sometimes for the better. They differ
+  about as much as PyTorch's own drawings change when only its attention
+  backend changes. The mean raster scores are level: PSNR 15.96 against
+  15.57 dB and SSIM 0.801 against 0.793 over 11 inputs.
+- Gates G2 and G4 were restated after measurement (see
+  [Sensitivity to the attention kernel](#sensitivity-to-the-attention-kernel)).
+  Under their original wording both failed.
 
 ## Setup
 
-TODO(release): Gufo version and commit, SDK build id, GPU, ROCm, model
-revision, reference revision (transformers 4.46.3, torch 2.13.0+rocm10.1.0),
-load average and GPU state at each run.
+[environment.json](artifacts/environment.json),
+[tests.json](artifacts/tests.json),
+[install-verification.json](artifacts/install-verification.json).
+
+| Item | Value |
+| --- | --- |
+| Gufo | 0.41.0, commit `06aea4c2a05a199eb053e10a14ec6ee4b858673f`, extension API 0.3.76; SDK build id `34d29fdc…48ae0` (CMake 4.4.4, Ninja, GCC 16.2.0, ROCm 10.1) |
+| Machine | Linux 7.3.4, x86-64, AMD Strix Halo GPU gfx1151 (PCI 1002:1586) |
+| Model | `baidu/Unlimited-SVG` at `b639846504cd82058351bd2db65da17c4a848b6c`, the original BF16 safetensors; five files checked against [model-sha256.txt](artifacts/model-sha256.txt) |
+| Reference | the upstream Python at the same revision, transformers 4.46.3, torch 2.13.0+rocm10.1.0, Pillow 12.3.0, on the same GPU; decoder attention eager, everything under `torch.autocast("cuda", bfloat16)`; vision attention is PyTorch's default `scaled_dot_product_attention`, which here is AOTriton's efficient attention |
+| Inputs | 12 images from the makers' public case gallery (4 small, 4 medium, 4 hard). They have no stated licence, so they are not in this repository; the artifacts name them by id |
+| GPU state | every GPU step waited for `gpu_busy_percent` under 20 on three samples (`tools/dev/gpu_step.sh`); 1-minute load average 0.46 to 1.85 during the benchmarks |
+
+Which build ran what. No file under `src/`, `tests/`,
+`tools/runner_probe.cpp`, `extension.json` or `extension.cmake` changed after
+commit `5aacab5`; later commits changed tools, documents and artifacts only.
+
+- The CPU and GPU unit tests and the vision stage dump ran on the sources of
+  `5aacab5`.
+- The end-to-end runs (teacher-forced, free-running, HTTP, long generation,
+  benchmarks) ran on the sources of `553a2e9`. The only change from there to
+  `5aacab5` is formatting (clang-format). The vision stage dump and the
+  generated ids of `5aacab5` are bit-identical to those of `553a2e9`.
+- The decoder-only runs ran on the sources of `3e60427`; the decoder has not
+  changed since.
+- The release commit itself was installed from its public URL, built and
+  served; see [Installation](#installation).
 
 ## Gates
 
 | Gate | Requirement | Result |
 | --- | --- | --- |
-| G1 preprocessing | prepared pixels identical to the reference's for PNG inputs | TODO(release) |
-| G2 vision stages (`cad-9814b04d`) | pixels and position tables exact; `sam_out` relative L2 <= 2e-2; `clip_out`, `projected`, `image_rows`: median per-row relative error <= 2e-2 **and** relative L2 <= 7e-2, reported next to the reference's MATH-backend figures ([vision-floor.json](artifacts/vision-floor.json)). Restated 2026-12-09 (plan amendment A3); the original gate, relative L2 <= 2e-2 per stage and hard at 5e-2, failed on `clip_out`, `projected` and `image_rows` | TODO(release) |
-| G3 decoder, reference embeddings injected | bit-identical layers (target); relative L2 <= 1e-3, router ids >= 99.9 %, first 8 argmax ids, teacher-forced >= 99.0 % | TODO(release) |
-| G3b decoder free-running, reference embeddings injected | all ids and EOS identical (target); first divergence a tie-level event | TODO(release) |
-| G4 end to end, teacher-forced | mean over the eight cases >= 94.0 %; each case no more than 2.0 points below the reference's own MATH-backend agreement on that case ([vision-floor.json](artifacts/vision-floor.json)); step 0 argmax 127993. Restated 2026-12-09 (plan amendment A3); the original gate, >= 94.0 % per case, failed on `charts-19b91e6d` | TODO(release) |
-| G5 end to end, free-running greedy | EOS and XML validity where the reference has them; PSNR and SSIM means within 1 dB and 0.02 | TODO(release) |
-| G6 determinism | identical ids on two runs | TODO(release) |
+| G1 preprocessing | prepared pixels identical to the reference's for PNG inputs; identical for every input given the reference's own `prepared.png` | **pass.** 7 of 7 PNG inputs identical; 12 of 12 identical from `prepared.png`. The 5 JPEG inputs differ by at most 4 levels (Gufo's JPEG decoder is not Pillow's) |
+| G2 vision stages (`cad-9814b04d`) | pixels and position tables exact; `sam_out` relative L2 <= 2e-2; `clip_out`, `projected`, `image_rows`: median per-row relative error <= 2e-2 **and** relative L2 <= 7e-2, reported next to the reference's MATH-backend figures ([vision-floor.json](artifacts/vision-floor.json)). Restated 2026-12-09 (plan amendment A3); the original gate, relative L2 <= 2e-2 per stage and hard at 5e-2, failed on `clip_out`, `projected` and `image_rows` | **pass as restated.** Pixels and both position tables exact. `sam_out` 0.0070; `clip_out` 0.0627 (median row 0.0107); `projected` and `image_rows` 0.0554 (0.0085). Table below |
+| G3 decoder, reference embeddings injected | bit-identical layers (target); relative L2 <= 1e-3, router ids >= 99.9 %, first 8 argmax ids, teacher-forced >= 99.0 % | **pass, target met.** Every compared stage bit-identical; router ids and weights identical in all 11 MoE layers; argmax of steps 0 to 7 equal; teacher-forced 775 of 775 |
+| G3b decoder free-running, reference embeddings injected | all ids and EOS identical (target); first divergence a tie-level event | **pass, target met.** 775 of 775 ids and the end-of-sequence token identical |
+| G4 end to end, teacher-forced | mean over the eight cases >= 94.0 %; each case no more than 2.0 points below the reference's own MATH-backend agreement on that case ([vision-floor.json](artifacts/vision-floor.json)); step 0 argmax 127993. Restated 2026-12-09 (plan amendment A3); the original gate, >= 94.0 % per case, failed on `charts-19b91e6d` | **pass as restated.** Mean 95.68 % (the reference with MATH attention: 96.10 %); worst case 1.38 points below the reference's own figure; first token 127993 in all 8. Table below |
+| G5 end to end, free-running greedy | EOS and XML validity where the reference has them; PSNR and SSIM means within 1 dB and 0.02 | **pass.** EOS and valid XML in all 11 cases where the reference has them; means PSNR 15.96 against 15.57 dB, SSIM 0.801 against 0.793. One case is more than 3 dB worse, explained below |
+| G6 determinism | identical ids on two runs | **pass.** `cad-9814b04d` twice, identical ids |
+
+Sources: G1 [preprocessing.json](artifacts/preprocessing.json); G2
+[stage-parity-vision.json](artifacts/stage-parity-vision.json); G3
+[stage-parity-decoder.json](artifacts/stage-parity-decoder.json) and
+[token-parity.json](artifacts/token-parity.json) (`decoder_only`); G3b
+[tests.json](artifacts/tests.json) (`g3b_decoder_free_run`); G4
+[token-parity.json](artifacts/token-parity.json); G5 and G6
+[bench-summary.json](artifacts/bench-summary.json).
+
+The reference is deterministic on this machine: a second capture of
+`cad-9814b04d` reproduced every tensor and all 775 ids
+([tests.json](artifacts/tests.json), `t5_reference_self`).
 
 ## Per-stage parity
 
-TODO(release): one row per stage with relative L2 error and identical
-fraction against the reference, stated as not bit-identical where it is not.
+`cad-9814b04d`, our probe from the same `prepared.png` against the reference's
+captured tensors. Relative L2 is `||ours - reference|| / ||reference||` over
+the tensor; "identical" is the fraction of bit-identical values.
+
+End to end from the pixels ([stage-parity-vision.json](artifacts/stage-parity-vision.json)):
+
+| Stage | Identical | Relative L2 |
+| --- | --- | --- |
+| pixels (normalised, BF16) | 100 % | 0 |
+| SAM and CLIP position tables | 100 % | 0 |
+| SAM patch embedding | 86.6 % | 0.0014 |
+| SAM block 0 | 46.4 % | 0.0051 |
+| SAM block 2 (global attention) | 20.3 % | 0.0103 |
+| SAM block 11 | 29.5 % | 0.0075 |
+| SAM neck | 0.003 % | 0.0108 |
+| `sam_out` | 25.8 % | 0.0070 |
+| CLIP layer 0 | 0.07 % | 0.0073 |
+| CLIP layer 15 | 0.002 % | 0.0170 |
+| CLIP layer 16 | 0.002 % | 0.0309 |
+| CLIP layer 23 = `clip_out` | 0.001 % | 0.0627 |
+| `projected` | 18.0 % | 0.0554 |
+| `image_rows` | 20.5 % | 0.0554 |
+| decoder input embeddings | 20.8 % | 0.0554 |
+
+The vision tower is not bit-identical. After the patch embedding, the error
+stays between 0.005 and 0.011 through the SAM blocks and CLIP layers 0 to 13,
+then grows as a few tokens drift apart (next section). The decoder sees those embeddings, so its own stages
+differ from the reference's from layer 0 on in this run.
+
+Decoder alone, with the reference's own input embeddings injected
+([stage-parity-decoder.json](artifacts/stage-parity-decoder.json)): all 48
+compared entries are bit-identical. They are the input embeddings, layer 0
+and 1 attention and MLP outputs, the outputs of all 12 layers, the router ids
+and FP32 weights of the 11 MoE layers, the final norm, and the logits of
+steps 0 to 7 (129,280 of 129,280 each). The arithmetic behind this, rounding
+point by rounding point, is in [MODEL-CONTRACTS.md](MODEL-CONTRACTS.md).
+
+## Sensitivity to the attention kernel
+
+The vision tower is not bit-identical to PyTorch on ROCm. PyTorch's vision
+attention here runs AOTriton's fused kernel; this extension computes the same
+attention with hipBLASLt GEMMs and an FP32 softmax, so its rounding differs.
+To judge how much that matters, the reference itself was rerun with only its
+vision attention changed, to PyTorch's own MATH backend (nothing else
+changed; with the backend left alone the same harness agrees at every
+position). The tools are under `tools/reference/`, the commands in
+[RELEASING.md](RELEASING.md#the-reference-floor-of-gates-g2-and-g4), and the
+figures in [vision-floor.json](artifacts/vision-floor.json).
+
+**Stages.** On `cad-9814b04d`, against the reference's AOTriton capture:
+
+| Stage | Ours: relative L2 | Ours: median row error | Reference, MATH attention: relative L2 | Reference, MATH attention: median row error |
+| --- | --- | --- | --- | --- |
+| `sam_out` | 0.0070 | 0.0064 | 0.0066 | 0.0061 |
+| `clip_out` | 0.0627 | 0.0107 | 0.0431 | 0.0101 |
+| `projected` | 0.0554 | 0.0085 | not measured | not measured |
+| `image_rows` | 0.0554 | 0.0085 | not measured | not measured |
+
+The relative L2 of `clip_out` is carried by a few tokens that drift apart
+under any perturbation: in ours, the top 1 % of rows (11 of 1025) carry 82 %
+of the squared error, and two rows (924 and 554) are completely different
+vectors (row errors 1.06 and 0.97), while the median row is at 0.0107.
+Six attention arithmetics measured on the same tower, from the same pixels,
+give `clip_out` between 0.041 and 0.063:
+
+| Attention arithmetic in SAM and CLIP | `sam_out` | `clip_out` |
+| --- | --- | --- |
+| flash-style emulation of AOTriton (blocks of 32 keys) | 0.0063 | 0.0410 |
+| PyTorch MATH backend | 0.0066 | 0.0431 |
+| this extension's arithmetic, emulated in PyTorch | 0.0067 | 0.0501 |
+| upstream CLIP fed this extension's `sam_out` | 0.0070 | 0.0574 |
+| all-FP32 attention | 0.0066 | 0.0614 |
+| this extension | 0.0070 | 0.0627 |
+
+Layer by layer, with the reference's own input to each layer, our attention
+arithmetic emulated in PyTorch differs from the capture by 0.00066 to 0.0032;
+PyTorch's MATH backend differs from its default by 0.00056 to 0.0027.
+
+**Teacher-forced agreement.** The next-token argmax at every position of the
+reference's own generated ids, on the eight small and medium inputs:
+
+| Input | Reference, MATH attention | This extension | Difference (points) |
+| --- | --- | --- | --- |
+| charts-19e595f4 | 786/806 (97.52 %) | 782/806 (97.02 %) | -0.50 |
+| architecture-6e8bdc68 | 850/868 (97.93 %) | 838/868 (96.54 %) | -1.38 |
+| cad-9814b04d | 746/775 (96.26 %) | 744/775 (96.00 %) | -0.26 |
+| charts-19b91e6d | 575/642 (89.56 %) | 569/642 (88.63 %) | -0.93 |
+| charts-010e8a68 | 1351/1397 (96.71 %) | 1357/1397 (97.14 %) | +0.43 |
+| architecture-bc5b09f1 | 2416/2486 (97.18 %) | 2415/2486 (97.14 %) | -0.04 |
+| science-364cf011 | 2990/3088 (96.83 %) | 2970/3088 (96.18 %) | -0.65 |
+| cad-212c653c | 2993/3091 (96.83 %) | 2991/3091 (96.76 %) | -0.06 |
+| mean | 96.10 % | 95.68 % | |
+
+Controls on `charts-19b91e6d`: the reference with its attention unchanged
+agrees at 642 of 642; with this extension's attention arithmetic emulated
+inside it, at 577 of 642. On `cad-9814b04d` the emulation gives 741 of 775.
+
+**Free running.** On `charts-19e595f4`, scored like G5:
+
+| Run | Tokens | PSNR | SSIM | Shared prefix with the reference |
+| --- | --- | --- | --- | --- |
+| reference, AOTriton (the reference) | 806 | 18.75 dB | 0.910 | |
+| reference, MATH attention | 766 | 16.08 dB | 0.883 | 141 |
+| this extension | 920 | 15.55 dB | 0.876 | 139 |
+
+Changing only the attention backend, PyTorch draws this input visibly
+differently and 2.67 dB lower; ours lands next to that run. On other inputs
+the difference goes the other way (below).
+
+**The gates.** G2 and G4 were first set before any measurement: relative L2
+<= 2e-2 per stage and hard at 5e-2, and >= 94.0 % teacher-forced agreement
+per case (taken from another port's report of BF16 self-disagreement). Both
+failed:
+`clip_out` 0.0627, `projected` and `image_rows` 0.0554 are above 5e-2, and
+`charts-19b91e6d` agrees at 88.63 %. The reference itself does not meet
+those thresholds against itself when only its attention kernel changes
+(`clip_out` 0.0431 is above 2e-2; `charts-19b91e6d` 89.56 %). So the gates
+were restated against that spread: the median row error, which the few
+drifting tokens do not dominate, at 2e-2 with relative L2 at 7e-2; and a
+mean of 94.0 % with each case no more than 2.0 points below the reference's
+own MATH figure. The tools that check them (`tools/compare_stages.py`,
+`tools/token_parity.py`) implement the restated gates and record the original
+result. The old thresholds were not relaxed any further than that.
+
+Attention through AOTriton (the route of
+[granite-gufo-extension](https://github.com/mecattaf/granite-gufo-extension))
+would make the whole pipeline token-identical to PyTorch on ROCm. It is not
+in 0.1.0: it adds AOTriton to the build.
+
+## End to end, free-running (G5)
+
+Greedy, `--max-tokens 30000`, the model's own canvas, the bench's
+`prepared.png` as input; raster PSNR and SSIM of the rendered SVG against the
+input's content box, as the bench's scorer computes them
+([bench-summary.json](artifacts/bench-summary.json)):
+
+| Input | Tier | Tokens (ours / reference) | Shared prefix | PSNR ours / reference (dB) | SSIM ours / reference |
+| --- | --- | --- | --- | --- | --- |
+| charts-19e595f4 | small | 920 / 806 | 139 | 15.55 / 18.75 (-3.20) | 0.876 / 0.910 |
+| cad-9814b04d | small | 802 / 775 | 146 | 16.22 / 15.20 (+1.02) | 0.893 / 0.886 |
+| architecture-6e8bdc68 | small | 875 / 868 | 39 | 15.56 / 16.17 (-0.62) | 0.789 / 0.819 |
+| charts-19b91e6d | small | 685 / 642 | 92 | 18.78 / 19.53 (-0.75) | 0.957 / 0.964 |
+| charts-010e8a68 | medium | 1460 / 1397 | 114 | 16.80 / 16.14 (+0.66) | 0.868 / 0.849 |
+| architecture-bc5b09f1 | medium | 2187 / 2486 | 38 | 15.13 / 11.82 (+3.31) | 0.822 / 0.764 |
+| science-364cf011 | medium | 3243 / 3088 | 98 | 15.94 / 13.85 (+2.09) | 0.794 / 0.787 |
+| cad-212c653c | medium | 3246 / 3091 | 188 | 17.33 / 16.83 (+0.50) | 0.907 / 0.904 |
+| calligraphy-b2036e4c | hard | 8618 / 8484 | 56 | 20.81 / 20.37 (+0.44) | 0.891 / 0.883 |
+| nature-1056d11e | hard | 30000 / 30000 | 52 | no valid SVG in either run | |
+| people-e9843df0 | hard | 10521 / 10969 | 107 | 5.65 / 5.63 (+0.02) | 0.486 / 0.438 |
+| scenes-b889a604 | hard | 10761 / 9883 | 46 | 17.83 / 17.00 (+0.83) | 0.532 / 0.522 |
+| mean of 11 | | | | 15.96 / 15.57 | 0.801 / 0.793 |
+
+Every run ends with the end-of-sequence token and valid XML wherever the
+reference's does. `nature-1056d11e` repeats until the 30,000-token limit in
+both runtimes, a property of the model on this photo.
+
+`charts-19e595f4` is 3.20 dB worse than the reference, the one case beyond
+G5's 3 dB note. It first differs at token 139, on one digit of a path
+coordinate, and the chart is drawn differently from there. This is the case where PyTorch's own
+drawing loses 2.67 dB with MATH attention (previous section). The largest
+difference the other way is `architecture-bc5b09f1`, 3.31 dB better than the
+reference.
+
+The bench scorer and `tools/score_svg.py` agree on `cad-212c653c` (shared
+prefix 188, 17.327 dB).
+
+## Serving over HTTP
+
+`gufo serve llm` with the module installed offline from the staged tree,
+`tools/serving_check.py` ([serving-check.json](artifacts/serving-check.json)):
+
+- Default canvas (`source`), context 8192, two sessions: 20 of 20 checks pass.
+  They cover readiness; a basic request whose content equals the probe's text
+  mapped by `tools/reference/svg_canvas.py`; the accepted prompt texts; a
+  repeat; streaming with byte-identical content; `max_tokens`; a transparent
+  PNG; seven rejected requests, each with HTTP 400 (no image, two images, a
+  system message, other text, `tools`, an undecodable image, `/v1/completions`);
+  two sessions at once; cancellation; a sampled request with a seed, twice
+  with the same reply; a bench input, compared with the probe's text; and a
+  reply cut inside the root tag.
+- `--svg-canvas model`: 5 of 5 pass, and the text equals the probe's raw text.
+- `--svg-canvas nonsense`: the server stops before it is ready, with
+  `unlimited-svg: --svg-canvas must be source or model`.
+- `--context 2048`: a long input stops at the context with
+  `finish_reason: length` (988 tokens) and the server stays ready.
+
+[docs/example/sample-diagram.svg](example/sample-diagram.svg) is the reply,
+byte for byte, for [tests/fixtures/sample-diagram.png](../tests/fixtures/sample-diagram.png)
+(800x500, drawn by `tools/reference/make_sample.py`).
+
+## Installation
+
+[install-verification.json](artifacts/install-verification.json): the
+commit recorded there was installed with
+`gufo extension install https://github.com/mecattaf/unlimited-svg-gufo-extension@<commit>`
+into an empty store; installed again from a fresh clone with the network
+switched off (`unshare -rn`); the model was installed and verified with
+`gufo model install` and `gufo model verify`; and the installed module served
+the smoke checks, with the same reply as above for the sample diagram.
 
 ## Speed and memory
 
-TODO(release): decode rates, time to first token, load time and device
-memory, each back to back with the reference.
+Back to back on the same inputs, per input: ours, the reference, ours, ours;
+ours is the median of three ([bench-summary.json](artifacts/bench-summary.json),
+`t12`). Decode rate is tokens per second after the first token.
+
+| Input | Tokens (ours / reference) | Decode, ours | Decode, reference | Ratio | First token, ours / reference |
+| --- | --- | --- | --- | --- | --- |
+| cad-9814b04d | 802 / 775 | 102.95 tok/s | 77.78 tok/s | 1.32 | 2.04 / 2.85 s |
+| cad-212c653c | 3246 / 3091 | 93.57 tok/s | 74.70 tok/s | 1.25 | 2.06 / 2.81 s |
+| calligraphy-b2036e4c | 8348 / 8484 | 76.91 tok/s | 61.30 tok/s | 1.25 | 2.05 / 2.78 s |
+
+- These runs read the original image files, so the JPEG input
+  `calligraphy-b2036e4c` gives a different output here (8348 tokens) than
+  from `prepared.png` in G5 (8618).
+- Model load: 4.5 s for ours, 6.5 to 6.6 s for the reference.
+- The reference figures are one run per input.
+- Over HTTP, a 469-token reply for the sample diagram took 6.55 s with 2.07 s
+  to the first token, at 104.8 tok/s.
+
+Long generation (`t11`): the sample diagram with `--context 32768` and
+`--ignore-eos` generated 31,708 tokens without error. The decode rate falls
+with the context, with no step change: 93.3 tok/s around 2k tokens, 61.3 at
+8k, 41.5 at 16k and 25.6 at 31.5k; 41.35 tok/s on average. The process's own
+peak device memory (amdgpu fdinfo, GTT plus VRAM, sampled every 5 s) was
+11.64 GB (10.84 GiB). The resource claim printed at load is 11.03 GB, so the
+peak is 1.055 times the claim.
+
+## Build and unit tests
+
+[tests.json](artifacts/tests.json):
+
+- The module builds from the Gufo 0.41.0 SDK with no compiler warnings.
+- The test targets build in a Gufo 0.41.0 source tree with no warnings in
+  this extension's files.
+- `ctest -L unlimited_svg -L cpu`: 7 of 7 pass, none skipped (the model
+  directory was set).
+- `ctest -L unlimited_svg -L gpu`: 4 of 4 pass.
+- `clang-format` 21.1.8 `--dry-run --Werror` and `tools/dev/check.sh lint`
+  pass.
+
+Configure rejects a bounded `api_version`, a newer API floor, a conditional
+registration target and an unknown capability
+([configure-negative.json](artifacts/configure-negative.json)).
 
 ## Limits, failed and skipped items
 
-TODO(release)
+- **Failed, then restated:** G2 and G4 under their original thresholds (see
+  above).
+- **Not measured:** the reference's MATH-backend figures for `projected` and
+  `image_rows` (the tool stops at `clip_out`).
+- **Reproduced once:** the committed floor tools were rerun on the GPU and
+  gave the retained figures exactly, but the teacher-forced tool only on
+  `charts-19b91e6d`. The other seven cases rest on the same tool's scratch
+  original. Its `--free` mode was not rerun from the committed copy.
+- **Not measured:** how close the source-canvas output looks to the makers'
+  published SVGs (A2's report-only comparison). The canvas arithmetic is
+  checked against the makers' own wrapper in
+  [MODEL-CONTRACTS.md](MODEL-CONTRACTS.md#output-canvas).
+- **Tolerance in a unit test:** hipBLASLt's BF16 GEMMs on gfx1151 do not sum
+  exactly where terms cancel. `native_ops_test` therefore checks
+  `BatchedScores` against a bound, 2^-20 of the summed term magnitudes, and
+  chooses `LinearBias` and `BatchedApply` inputs whose sums are exact. The
+  frozen attention fixture from PyTorch is still compared bit for bit.
+- JPEG decoding is not bit-identical to Pillow's (at most 4 levels on the
+  five bench JPEGs).
+- Dense photos can repeat until the token limit, as in the reference.
+- One machine type (gfx1151) and one Gufo release (0.41.0) were tested. The
+  speed figures are from one session of measurements; the reference's are
+  one run per input.
+- The vision tower's attention is not a fused kernel. Time to first token is
+  still below the reference's on this machine (2.04 s against 2.85 s).
+- Possible later work, not in 0.1.0: AOTriton attention for bit-identical
+  vision; faster decode kernels; HIP graph replay.

@@ -3213,7 +3213,7 @@
    "status": "compared"
   }
  ],
- "floor": "repo/docs/artifacts/vision-floor.json",
+ "floor": "docs/artifacts/vision-floor.json",
  "gates": [
   {
    "gate": "pixels exact",

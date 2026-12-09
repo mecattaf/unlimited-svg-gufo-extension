@@ -1,6 +1,6 @@
 {
  "date": "2026-12-09",
- "host": "strix-coordinator (gfx1151)",
+ "host": "qualification host (gfx1151)",
  "gufo": "0.41.0 (/nix/store/5gqb652kxmykq15nz050rpbhpxkidm40-gufo-0.41.0)",
  "commit": "553a2e9 (staged tree; installed offline with unshare -rn, module sha256 99a720de9857...)",
  "launches": {
@@ -324,7 +324,7 @@
     },
     {
      "name": "extra",
-     "request": "/var/tmp/gufo-unlimited-svg/bench/reference/cad-9814b04d/prepared.png, compared with /var/tmp/gufo-unlimited-svg/runs/t10/expected/cad-source.txt",
+     "request": "<scratch>/bench/reference/cad-9814b04d/prepared.png, compared with <scratch>/runs/t10/expected/cad-source.txt",
      "http_status": 200,
      "pass": true,
      "seconds": 9.719,
@@ -351,7 +351,7 @@
     },
     {
      "name": "canvas",
-     "request": "basic's content compared with /var/tmp/gufo-unlimited-svg/runs/t10/expected/diagram-source.txt",
+     "request": "basic's content compared with <scratch>/runs/t10/expected/diagram-source.txt",
      "http_status": null,
      "pass": true,
      "seconds": 0.0,
@@ -361,7 +361,7 @@
     },
     {
      "name": "canvas_cut",
-     "request": "diagram, max_tokens 8, compared with /var/tmp/gufo-unlimited-svg/runs/t10/probe-diagram/raw.txt",
+     "request": "diagram, max_tokens 8, compared with <scratch>/runs/t10/probe-diagram/raw.txt",
      "http_status": 200,
      "pass": true,
      "seconds": 0.103,
@@ -390,13 +390,13 @@
    ],
    "gufo_bin": "/nix/store/5gqb652kxmykq15nz050rpbhpxkidm40-gufo-0.41.0/bin/gufo",
    "gufo_bin_sha256": "1284049eb0fddec0a388d1d9aa5db189fd59944da08c79d02d20f3097e0ffc03",
-   "model": "/mnt/library/weights/unlimited-svg-bf16",
+   "model": "<weights>",
    "command": [
     "/nix/store/5gqb652kxmykq15nz050rpbhpxkidm40-gufo-0.41.0/bin/gufo",
     "serve",
     "llm",
     "--model",
-    "/mnt/library/weights/unlimited-svg-bf16",
+    "<weights>",
     "--served-model-name",
     "unlimited-svg",
     "--host",
@@ -497,7 +497,7 @@
     },
     {
      "name": "extra",
-     "request": "/var/tmp/gufo-unlimited-svg/bench/reference/cad-9814b04d/prepared.png, compared with /var/tmp/gufo-unlimited-svg/runs/t9/cad-9814b04d/raw.txt",
+     "request": "<scratch>/bench/reference/cad-9814b04d/prepared.png, compared with <scratch>/runs/t9/cad-9814b04d/raw.txt",
      "http_status": 200,
      "pass": true,
      "seconds": 9.721,
@@ -524,7 +524,7 @@
     },
     {
      "name": "canvas",
-     "request": "basic's content compared with /var/tmp/gufo-unlimited-svg/runs/t10/probe-diagram/raw.txt",
+     "request": "basic's content compared with <scratch>/runs/t10/probe-diagram/raw.txt",
      "http_status": null,
      "pass": true,
      "seconds": 0.0,
@@ -535,13 +535,13 @@
    ],
    "gufo_bin": "/nix/store/5gqb652kxmykq15nz050rpbhpxkidm40-gufo-0.41.0/bin/gufo",
    "gufo_bin_sha256": "1284049eb0fddec0a388d1d9aa5db189fd59944da08c79d02d20f3097e0ffc03",
-   "model": "/mnt/library/weights/unlimited-svg-bf16",
+   "model": "<weights>",
    "command": [
     "/nix/store/5gqb652kxmykq15nz050rpbhpxkidm40-gufo-0.41.0/bin/gufo",
     "serve",
     "llm",
     "--model",
-    "/mnt/library/weights/unlimited-svg-bf16",
+    "<weights>",
     "--served-model-name",
     "unlimited-svg",
     "--host",
@@ -580,18 +580,18 @@
      "seconds": 0.502,
      "reason": "ok",
      "server_exit_status": 1,
-     "log_tail": "2026-12-09 15:38:17 [INFO] [gpu] event=queue_budget kind=llm observed=0 budget=8 expected_max=3 cap=2\n2026-12-09 15:38:17 [INFO] [loader] event=load_started kind=text artifact=/mnt/library/weights/unlimited-svg-bf16 rss_mib=136 host_available_mib=124987\nError loading model '/mnt/library/weights/unlimited-svg-bf16': unlimited-svg: --svg-canvas must be source or model\n2026-12-09 15:38:17 [ERROR] [loader] event=load_failed kind=text rss_mib=143 host_available_mib=124976 gpu_device_free_mib=124537 gpu_device_total_mib=131072 gtt_used_mib=24 gtt_total_mib=126976\n"
+     "log_tail": "2026-12-09 15:38:17 [INFO] [gpu] event=queue_budget kind=llm observed=0 budget=8 expected_max=3 cap=2\n2026-12-09 15:38:17 [INFO] [loader] event=load_started kind=text artifact=<weights> rss_mib=136 host_available_mib=124987\nError loading model '<weights>': unlimited-svg: --svg-canvas must be source or model\n2026-12-09 15:38:17 [ERROR] [loader] event=load_failed kind=text rss_mib=143 host_available_mib=124976 gpu_device_free_mib=124537 gpu_device_total_mib=131072 gtt_used_mib=24 gtt_total_mib=126976\n"
     }
    ],
    "gufo_bin": "/nix/store/5gqb652kxmykq15nz050rpbhpxkidm40-gufo-0.41.0/bin/gufo",
    "gufo_bin_sha256": "1284049eb0fddec0a388d1d9aa5db189fd59944da08c79d02d20f3097e0ffc03",
-   "model": "/mnt/library/weights/unlimited-svg-bf16",
+   "model": "<weights>",
    "command": [
     "/nix/store/5gqb652kxmykq15nz050rpbhpxkidm40-gufo-0.41.0/bin/gufo",
     "serve",
     "llm",
     "--model",
-    "/mnt/library/weights/unlimited-svg-bf16",
+    "<weights>",
     "--served-model-name",
     "unlimited-svg",
     "--host",
@@ -666,13 +666,13 @@
    ],
    "gufo_bin": "/nix/store/5gqb652kxmykq15nz050rpbhpxkidm40-gufo-0.41.0/bin/gufo",
    "gufo_bin_sha256": "1284049eb0fddec0a388d1d9aa5db189fd59944da08c79d02d20f3097e0ffc03",
-   "model": "/mnt/library/weights/unlimited-svg-bf16",
+   "model": "<weights>",
    "command": [
     "/nix/store/5gqb652kxmykq15nz050rpbhpxkidm40-gufo-0.41.0/bin/gufo",
     "serve",
     "llm",
     "--model",
-    "/mnt/library/weights/unlimited-svg-bf16",
+    "<weights>",
     "--served-model-name",
     "unlimited-svg",
     "--host",

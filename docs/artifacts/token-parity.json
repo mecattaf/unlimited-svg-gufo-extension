@@ -5,7 +5,7 @@
  "tested": "T8: runs/t8b (logs/t8-<case>-2.log, logs/chain-r2e-1.out), build 12 = the sources of commit 553a2e9. before_quick_gelu_fix: runs/t8a (logs/t8-<case>-1.log, logs/chain-r2d-1.out). T7 decoder only: runs/t7-tf (logs/t7-tf-4.log), build 10 = the sources of commit 3e60427. Paths are relative to the integration scratch directory on the compute host; this file was written by tools/token_parity.py (logs/token-parity-2.log).",
  "runs": "runs/t8b",
  "reference": "bench/reference",
- "floor": "repo/docs/artifacts/vision-floor.json",
+ "floor": "docs/artifacts/vision-floor.json",
  "requirement": {
   "mean_at_least": 0.94,
   "each_case_at_least_reference_math_minus": 0.02,
