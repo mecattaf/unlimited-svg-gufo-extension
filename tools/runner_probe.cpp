@@ -49,6 +49,7 @@
 
 #include "unlimited_svg/bf16.hpp"
 #include "unlimited_svg/detokenizer.hpp"
+#include "unlimited_svg/generation.hpp"
 #include "unlimited_svg/image.hpp"
 #include "unlimited_svg/model_config.hpp"
 #include "unlimited_svg/model_files.hpp"
@@ -79,7 +80,7 @@ constexpr std::string_view kUsage =
     "    [--context N=32768] [--max-tokens N=30000] [--temperature T=0]\n"
     "    [--seed S=0] [--dump-stages] [--inject-embeds FILE.npy]\n"
     "    [--teacher-forced TOKENS.json] [--ignore-eos] [--prepare-only]\n"
-    "    [--svg-canvas source|model=model]\n"
+    "    [--svg-canvas source|model=model] [--svg-loop-guard on|off]\n"
     "Exactly one of --image and --inject-embeds; --prepare-only needs only\n"
     "--image and --out.\n";
 
@@ -98,6 +99,8 @@ struct Options {
   // step reads raw text; with --svg-canvas the published reply is also
   // written to reply.txt.
   std::optional<std::string> svg_canvas;
+  // Plan 10 N6: passed to the runner as given; absent, the runner's default.
+  std::optional<std::string> loop_guard;
   bool UsesDirect() const {
     return dump || !inject.empty() || !teacher.empty();
   }
@@ -146,6 +149,9 @@ Options ParseOptions(int argc, char** argv) {
     } else if (flag == "--svg-canvas") {
       (void)u::ParseCanvasMode(value);
       options.svg_canvas = value;
+    } else if (flag == "--svg-loop-guard") {
+      (void)u::ParseLoopGuardOption(&value);
+      options.loop_guard = value;
     } else if (flag == "--context") {
       options.context = ParseSize(flag, value);
     } else if (flag == "--max-tokens") {
@@ -182,6 +188,8 @@ Options ParseOptions(int argc, char** argv) {
     throw UsageError("--max-tokens must be at least 1");
   if (options.svg_canvas && options.UsesDirect())
     throw UsageError("--svg-canvas applies to plain generation only");
+  if (options.loop_guard && options.UsesDirect())
+    throw UsageError("--svg-loop-guard applies to plain generation only");
   return options;
 }
 
@@ -578,6 +586,8 @@ void RunRunner(const Options& options) {
   runner_options.speculative.backend = e::TextSpeculativeBackend::kDisabled;
   runner_options.provider_options["--svg-canvas"] =
       options.svg_canvas.value_or("model");
+  if (options.loop_guard)
+    runner_options.provider_options["--svg-loop-guard"] = *options.loop_guard;
   std::string error;
   const auto runner = u::CreateRunner(runner_options, &error);
   if (!runner)
@@ -626,8 +636,17 @@ void RunRunner(const Options& options) {
   s::SamplerState sampler(Sampling(options), prepared->tokens);
   std::vector<Token> ids;
   std::string reply;
+  // The runner reports a loop-guard stop as a plain stop; the probe tells it
+  // from EOS with the same decision over the same tokens, and writes no EOS.
+  const bool loop_guard = u::ParseLoopGuardOption(
+      options.loop_guard ? &*options.loop_guard : nullptr);
+  bool loop_guard_stop = false;
   while (ids.size() < options.max_tokens) {
     const auto selection = runner->SelectNext(*state, sampler);
+    if (selection.stop && loop_guard && u::LoopGuardFires(ids)) {
+      loop_guard_stop = true;
+      break;
+    }
     timing.OnToken(Clock::now());
     ids.push_back(selection.token);
     reply += selection.piece;
@@ -651,6 +670,8 @@ void RunRunner(const Options& options) {
   }
   auto report = timing.Json();
   report["mode"] = "runner";
+  report["loop_guard"] = loop_guard;
+  report["loop_guard_stop"] = loop_guard_stop;
   report["prefill_includes_vision"] = true;
   report["context"] = Count(options.context);
   report["resource_claim"] = claim_json;

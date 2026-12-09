@@ -43,6 +43,13 @@
       "commands": ["serve"],
       "providers": ["unlimited-svg"],
       "help": "Canvas of the returned SVG: source (default) maps the drawing back to the input image's own size; model returns the model's 1024x1024 canvas unchanged"
+    },
+    {
+      "name": "--svg-loop-guard",
+      "type": "string",
+      "commands": ["serve"],
+      "providers": ["unlimited-svg"],
+      "help": "on or off: end a generation whose last 256 tokens repeat with a period of at most 8 tokens (checked every 16 tokens). It only stops; the reply then ends like any other, with finish_reason stop"
     }
   ],
   "targets": {
@@ -55,6 +62,7 @@
     "unlimited_svg_position_tables_test": {"requires": ["linux", "testing"], "role": "test"},
     "unlimited_svg_launch_geometry_test": {"requires": ["linux", "testing"], "role": "test"},
     "unlimited_svg_svg_canvas_test": {"requires": ["linux", "testing"], "role": "test"},
+    "unlimited_svg_generation_test": {"requires": ["linux", "testing"], "role": "test"},
     "unlimited_svg_native_ops_test": {"requires": ["hip", "linux", "testing"], "role": "test"},
     "unlimited_svg_session_test": {"requires": ["hip", "linux", "testing"], "role": "test"},
     "unlimited_svg_vision_ops_test": {"requires": ["hip", "linux", "testing"], "role": "test"},
@@ -69,6 +77,7 @@
     {"target": "unlimited_svg_position_tables_test", "ctest": "unlimited_svg\\.position_tables"},
     {"target": "unlimited_svg_launch_geometry_test", "ctest": "unlimited_svg\\.launch_geometry"},
     {"target": "unlimited_svg_svg_canvas_test", "ctest": "unlimited_svg\\.svg_canvas"},
+    {"target": "unlimited_svg_generation_test", "ctest": "unlimited_svg\\.generation"},
     {"target": "unlimited_svg_native_ops_test", "ctest": "unlimited_svg\\.native_ops"},
     {"target": "unlimited_svg_session_test", "ctest": "unlimited_svg\\.session"},
     {"target": "unlimited_svg_vision_ops_test", "ctest": "unlimited_svg\\.vision_ops"},

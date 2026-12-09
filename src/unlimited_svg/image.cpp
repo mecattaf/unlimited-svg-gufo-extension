@@ -20,6 +20,7 @@
 #include <gufo/ext/crypto.hpp>
 #include <gufo/ext/image.hpp>
 #include <limits>
+#include <optional>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -38,6 +39,15 @@ constexpr std::uint32_t kSide = static_cast<std::uint32_t>(kImageSide);
 constexpr const char* kExifError =
     "unlimited-svg: a transparent PNG with EXIF metadata is not supported; "
     "strip the metadata or flatten the image";
+// Gufo's WebP decode drops alpha without compositing and ignores the EXIF
+// orientation, where the reference (Pillow) composites on white and rotates
+// (plan 10 N7), so such files are refused rather than prepared differently.
+constexpr const char* kWebpAlphaError =
+    "unlimited-svg: a WebP image with an alpha channel is not supported; "
+    "send it as PNG (transparent PNG is flattened on white) or flatten it";
+constexpr const char* kWebpOrientationError =
+    "unlimited-svg: a WebP image with an EXIF orientation is not supported; "
+    "rotate the pixels and strip the metadata, or send it as PNG or JPEG";
 
 std::size_t CheckedMul(std::size_t a, std::size_t b) {
   if (a != 0 && b > std::numeric_limits<std::size_t>::max() / a)
@@ -68,6 +78,17 @@ std::size_t CheckImage(const RgbImage& image) {
 bool IsPng(std::span<const std::uint8_t> bytes) noexcept {
   return bytes.size() >= kPngSignature.size() &&
          std::equal(kPngSignature.begin(), kPngSignature.end(), bytes.begin());
+}
+
+// The test Gufo's DecodeImage uses for WebP.
+bool IsWebp(std::span<const std::uint8_t> bytes) noexcept {
+  return bytes.size() >= 12 && std::memcmp(bytes.data(), "RIFF", 4) == 0 &&
+         std::memcmp(bytes.data() + 8, "WEBP", 4) == 0;
+}
+
+std::uint32_t LittleEndian32(const std::uint8_t* bytes) noexcept {
+  return std::uint32_t{bytes[0]} | (std::uint32_t{bytes[1]} << 8) |
+         (std::uint32_t{bytes[2]} << 16) | (std::uint32_t{bytes[3]} << 24);
 }
 
 // Walks the chunk list after the PNG signature, bounds-checked, and reports
@@ -219,6 +240,85 @@ bool PngHasExifChunk(std::span<const std::uint8_t> encoded) noexcept {
   return IsPng(encoded) && FindExifChunk(encoded, true);
 }
 
+unsigned ExifOrientation(std::span<const std::uint8_t> exif) noexcept {
+  // Pillow's Exif.load drops an "Exif\0\0" prefix.
+  constexpr std::array<std::uint8_t, 6> kPrefix{'E', 'x', 'i', 'f', 0, 0};
+  if (exif.size() >= kPrefix.size() &&
+      std::equal(kPrefix.begin(), kPrefix.end(), exif.begin()))
+    exif = exif.subspan(kPrefix.size());
+  if (exif.size() < 8)
+    return 1;
+  const bool little = exif[0] == 'I' && exif[1] == 'I';
+  if (!little && !(exif[0] == 'M' && exif[1] == 'M'))
+    return 1;
+  const auto read = [&](std::size_t at, std::size_t size) -> std::uint32_t {
+    if (at > exif.size() || size > exif.size() - at)
+      return 0;
+    std::uint32_t value = 0;
+    for (std::size_t i = 0; i < size; ++i)
+      value |= std::uint32_t{exif[at + i]} << (8 * (little ? i : size - 1 - i));
+    return value;
+  };
+  if (read(2, 2) != 42)
+    return 1;
+  const std::size_t directory = read(4, 4);
+  if (directory > exif.size() || exif.size() - directory < 2)
+    return 1;
+  const std::size_t count = read(directory, 2);
+  if (count > (exif.size() - directory - 2) / 12)
+    return 1;
+  for (std::size_t i = 0; i < count; ++i) {
+    const auto entry = directory + 2 + i * 12;
+    if (read(entry, 2) != 0x112 || read(entry + 4, 4) != 1)
+      continue;
+    // SHORT, or LONG from writers that use it; the value sits in the entry.
+    const auto type = read(entry + 2, 2);
+    const auto value = type == 3   ? read(entry + 8, 2)
+                       : type == 4 ? read(entry + 8, 4)
+                                   : 0;
+    return value >= 1 && value <= 8 ? value : 1;
+  }
+  return 1;
+}
+
+std::optional<WebpFeatures> InspectWebp(
+    std::span<const std::uint8_t> encoded) noexcept {
+  if (!IsWebp(encoded))
+    return std::nullopt;
+  WebpFeatures features;
+  bool image_chunk = false, alpha_chunk = false;
+  std::size_t offset = 12;
+  while (offset <= encoded.size() && encoded.size() - offset >= 8) {
+    const auto* header = encoded.data() + offset;
+    const std::size_t size = LittleEndian32(header + 4);
+    if (size > encoded.size() - offset - 8)
+      break;
+    const auto payload = encoded.subspan(offset + 8, size);
+    if (std::memcmp(header, "VP8X", 4) == 0) {
+      // Flags: ICC 0x20, alpha 0x10, EXIF 0x08, XMP 0x04, animation 0x02.
+      if (!payload.empty())
+        features.alpha = (payload[0] & 0x10) != 0;
+    } else if (std::memcmp(header, "ALPH", 4) == 0 && !image_chunk) {
+      alpha_chunk = true;
+    } else if (std::memcmp(header, "VP8L", 4) == 0 && !image_chunk) {
+      // Signature 0x2f, then 14 bits width - 1, 14 bits height - 1 and the
+      // alpha_is_used bit, little-endian; libwebp takes alpha from here.
+      image_chunk = true;
+      if (payload.size() >= 5 && payload[0] == 0x2f)
+        features.alpha = ((LittleEndian32(payload.data() + 1) >> 28) & 1) != 0;
+    } else if (std::memcmp(header, "VP8 ", 4) == 0) {
+      image_chunk = true;
+    } else if (std::memcmp(header, "EXIF", 4) == 0 && !features.exif) {
+      features.exif = true;
+      features.orientation = ExifOrientation(payload);
+    }
+    offset += std::size_t{8} + size + (size & 1);
+  }
+  // As libwebp's WebPGetFeatures: alpha data before the image counts too.
+  features.alpha = features.alpha || alpha_chunk;
+  return features;
+}
+
 RgbImage CompositeOnWhite(const RgbImage& rgb,
                           std::span<const std::uint8_t> alpha) {
   const auto pixels = CheckImage(rgb);
@@ -352,6 +452,12 @@ PreparedImage PrepareImage(std::span<const std::uint8_t> encoded) {
   }
   const auto pixels = CheckImage(rgb);
 
+  if (const auto webp = InspectWebp(encoded)) {
+    if (webp->alpha)
+      throw std::invalid_argument(kWebpAlphaError);
+    if (webp->orientation != 1)
+      throw std::invalid_argument(kWebpOrientationError);
+  }
   if (IsPng(encoded)) {
     // Only the alpha is taken from this decode: it converts colour from the
     // file gamma to sRGB and ignores EXIF orientation.
