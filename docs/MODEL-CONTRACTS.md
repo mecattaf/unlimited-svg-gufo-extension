@@ -101,6 +101,24 @@ source pixel.
 | Head | Prefill: one BF16 GEMM over all 1060 normalised rows (Torch's problem, M 129280, N 1060), the last row widened to FP32; decode: the one row | T6-decoder final_norm and logits steps 0-7 bit-identical (129,280 of 129,280 each); T7 teacher-forced 775/775 and free run identical to the reference, 775 ids and EOS (2026-12-09) |
 | Greedy selection | device argmax, first index wins ties, non-finite skipped | T7 free run: 775 ids and EOS identical (2026-12-09) |
 
+The table above is `--svg-precision bf16`. In `--svg-precision fp32` (the
+default from 0.2.0) the decoder computes PyTorch's `model.float()` forward
+with autocast off (the reference: the card's code with the weights widened,
+eager `LlamaAttention`), up to FP32 summation order; it does not claim
+PyTorch's bits:
+
+| Stage | fp32 computation |
+| --- | --- |
+| Embeddings | the bf16 table row widened exactly; image rows widened exactly from the vision tower's bf16 output |
+| Every GEMM (q, k, v, o, MLPs, experts, router, head) | `Blas::LinearF32`: the FP32 input split exactly into three bf16 terms, each multiplied with the bf16 weights by hipBLASLt (bf16 in, FP32 accumulate and out; every product exact), partials added `(p3 + p2) + p1`. Weights stay bf16 in memory |
+| RMSNorm | `w * (x * rsqrtf(sum(x^2) * (1/width) + eps))`, FP32 |
+| RoPE | the bf16 path's FP32 angle, `cosf`/`sinf` not rounded, `x*cos + (-y)*sin` each product rounded on its own |
+| Attention | FP32 QK (hipBLASLt FP32, read in place from the token-major FP32 KV), `/ sqrtf(head_dim)`, causal mask, FP32 softmax, FP32 PV |
+| KV cache, hidden frontier | FP32 rows |
+| MLP | `silu(g) * u` in FP32, gate and up as one GEMM over the packed weights |
+| Router, expert sum | FP32 logits, the same softmax and top-k kernel; the same `kThreadVt4` association without the final rounding |
+| Residual and FFN adds, final norm, logits | FP32; logits of the selected rows only |
+
 ## Deviations from the reference
 
 - The vision tower is not bit-identical: the reference's attention kernel is

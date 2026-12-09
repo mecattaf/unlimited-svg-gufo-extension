@@ -1191,6 +1191,106 @@ void ToyDecoder() {
                "cancellation and argument checks passed\n";
 }
 
+// --svg-precision fp32 on the toy checkpoint: FP32 stages, FP32 KV rows,
+// the scratch claim, and the cached path against a whole prefill. Prefill of
+// five rows then two decode steps must give the same FP32 KV rows and last
+// logits as one prefill of all seven rows, up to FP32 summation order (a
+// bf16 rounding anywhere would differ by about 2^-9).
+void ToyDecoderF32() {
+  auto c = ToyConfig();
+  c.precision = unlimited_svg::Precision::kFp32;
+  const auto model = MakeToyModel(c);
+  constexpr std::size_t capacity = 8;
+  const auto width = c.heads * c.head_dim;
+  native::Blas blas;
+  unlimited_svg::TextDecoder decoder(Lookup(model), blas, c);
+  Require(decoder.ScratchBytesForRows(capacity, capacity) ==
+              detail::DecoderScratchBytes(c, capacity, capacity),
+          "fp32 ScratchBytesForRows formula");
+  decoder.Reserve(capacity, capacity);
+  Require(decoder.ScratchBytes() <=
+              decoder.ScratchBytesForRows(capacity, capacity),
+          "fp32 Reserve exceeds ScratchBytesForRows");
+
+  struct Kv {
+    std::vector<DeviceBuffer> keys, values;
+    std::vector<unlimited_svg::LayerKv> layers;
+  };
+  const auto make_kv = [&] {
+    Kv kv;
+    const std::vector<float> empty(capacity * width, -77.F);
+    for (std::size_t layer = 0; layer < c.layers; ++layer) {
+      kv.keys.push_back(Upload(empty));
+      kv.values.push_back(Upload(empty));
+      kv.layers.push_back({kv.keys.back().data(), kv.values.back().data()});
+    }
+    return kv;
+  };
+  const std::vector<std::uint32_t> tokens{3, 0, 15, 7, 7, 9, 2};
+  const auto run = [&](Kv& kv, std::size_t first_rows) {
+    const unlimited_svg::KvView view{
+        std::span<const unlimited_svg::LayerKv>(kv.layers), capacity};
+    std::vector<float> logits;
+    std::size_t position = 0;
+    while (position < tokens.size()) {
+      const auto rows = position ? std::size_t{1} : first_rows;
+      const std::vector<std::uint32_t> chunk(
+          tokens.begin() + position, tokens.begin() + position + rows);
+      const auto chunk_gpu = Upload(chunk);
+      auto* embedded = decoder.Embed(
+          static_cast<const std::uint32_t*>(chunk_gpu.data()), rows, nullptr);
+      Stages stages;
+      const auto output = decoder.Forward(embedded, rows, position, view,
+                                          false, nullptr, {}, Recorder(stages));
+      Synchronize("fp32 forward");
+      for (const auto* name : {"input_embeds", "layer.0.out", "layer.1.out",
+                               "final_norm", "logits"})
+        Require(stages.at(name).dtype == StageDtype::kFloat32,
+                std::string("fp32 stage ") + name + " is not FP32");
+      logits = Readback<float>(output.logits, c.vocabulary);
+      position += rows;
+    }
+    return logits;
+  };
+  auto cached = make_kv();
+  const auto stepped = run(cached, 5);
+  auto whole_kv = make_kv();
+  const auto whole = run(whole_kv, tokens.size());
+  const auto close = [](float a, float b, float scale) {
+    return std::fabs(a - b) <= 1e-5F * std::max(scale, 1.F);
+  };
+  float logit_scale = 0;
+  for (const auto value : whole)
+    logit_scale = std::max(logit_scale, std::fabs(value));
+  for (std::size_t i = 0; i < whole.size(); ++i)
+    Require(close(stepped[i], whole[i], logit_scale),
+            "fp32 cached decode logit " + std::to_string(i) + ": " +
+                Text(stepped[i]) + " vs whole prefill " + Text(whole[i]));
+  for (std::size_t layer = 0; layer < c.layers; ++layer) {
+    const auto a = Readback<float>(cached.keys[layer].data(), capacity * width);
+    const auto b =
+        Readback<float>(whole_kv.keys[layer].data(), capacity * width);
+    const auto va =
+        Readback<float>(cached.values[layer].data(), capacity * width);
+    const auto vb =
+        Readback<float>(whole_kv.values[layer].data(), capacity * width);
+    for (std::size_t i = 0; i < tokens.size() * width; ++i) {
+      Require(close(a[i], b[i], std::fabs(b[i])) &&
+                  close(va[i], vb[i], std::fabs(vb[i])),
+              "fp32 KV row " + std::to_string(i / width) + " of layer " +
+                  std::to_string(layer) + " differs between the paths");
+    }
+    Require(a[tokens.size() * width] == -77.F,
+            "fp32 KV: a row past the tokens was written");
+  }
+  Require(decoder.ScratchBytes() <=
+              decoder.ScratchBytesForRows(capacity, capacity),
+          "fp32 scratch in use exceeds ScratchBytesForRows");
+  std::cout << "toy decoder fp32: FP32 stages and KV, cached decode equals "
+               "the whole prefill within FP32 order, scratch within the "
+               "claim\n";
+}
+
 // Wrong tensors and configurations are refused with the tensor's name.
 void Refusals() {
   const auto c = ToyConfig();
@@ -1265,6 +1365,7 @@ int main() {
     Router();
     WeightedSum();
     ToyDecoder();
+    ToyDecoderF32();
     Refusals();
     std::cout << "text_ops: router, weighted sum and toy decoder passed\n";
   } catch (const std::exception& error) {
