@@ -4,12 +4,15 @@
   serving_check.py --gufo-bin GUFO --extensions-dir DIR --model MODEL --out DIR
                    [--port 18741] [--context 8192] [--sessions 2] [--fixtures DIR]
                    [--only CHECK,...] [--extra-image FILE --expect-text FILE]
+                   [--svg-canvas MODE] [--expect-canvas FILE] [--expect-raw FILE]
+  serving_check.py --gufo-bin GUFO --extensions-dir DIR --model MODEL --out DIR
+                   --svg-canvas MODE --expect-start-failure TEXT
   serving_check.py --base-url http://127.0.0.1:PORT --out DIR [...]
 
 Standard library only; it connects only to 127.0.0.1 and never to port 8731.
 Without --base-url it refuses a port that is in use, starts
 `GUFO serve llm --model MODEL --served-model-name NAME --host 127.0.0.1 --port P
---sessions S --context C` itself as a child (an argument list, with
+--sessions S --context C [--svg-canvas MODE]` itself as a child (an argument list, with
 GUFO_EXTENSIONS_DIR set in the child's environment and its output in
 OUT/server.log), waits up to 300 s for /ready, runs the checks and terminates
 that child, and only that child. Run it inside runtime-test.
@@ -23,7 +26,10 @@ Checks (each one entry of OUT/serving-check.json):
   repeat         basic again: content equals basic's; latency recorded
   stream         basic streamed with usage: the deltas concatenate to basic's content,
                  [DONE] seen, usage present
-  max_tokens     max_tokens 16: finish_reason length, 16 completion tokens, a prefix of basic
+  max_tokens     max_tokens 16: finish_reason length, 16 completion tokens, a prefix of basic;
+                 or, when the cut falls inside the root tag (no '>' yet) and --expect-raw is
+                 given, a prefix of the raw text (the source canvas publishes a cut root
+                 tag unchanged)
   alpha          sample-logo-rgba.png: 200 and content starting with <svg
   reject_*       no image, two images, a system message, other text, tools, bytes that
                  are no image, and /v1/completions: a 4xx whose body carries the
@@ -37,6 +43,16 @@ Checks (each one entry of OUT/serving-check.json):
   extra          (with --extra-image) content, stripped of surrounding whitespace,
                  equals --expect-text's stripped content; no max_tokens cap below
                  CONTEXT - 1060
+  canvas         (with --expect-canvas) basic's content equals the file byte for byte:
+                 the output canvas twin's mapping of the probe's raw text for the source
+                 canvas, the raw text itself for --svg-canvas model
+  canvas_cut     (with --expect-raw, the probe's raw text for the diagram at max_tokens
+                 4096) max_tokens 8: finish_reason length, 8 completion tokens, the content
+                 starts with <svg, has no '>' (the cut is inside the root tag) and is a
+                 prefix of the raw text: a generation cut inside the root tag publishes
+                 the held bytes unchanged
+--expect-start-failure TEXT launches the server, runs no checks and passes when the
+server exits with a non-zero status before /ready and server.log contains TEXT.
 --only adds the checks a named check compares against (basic, alpha). Exit
 status: 0 when every check passed, 1 when one failed, 2 when the run was refused.
 """
@@ -62,9 +78,12 @@ PROMPT_TOKENS = 1060
 CHECKS = ("ready", "basic", "prompt_text", "repeat", "stream", "max_tokens", "alpha",
           "reject_no_image", "reject_two_images", "reject_system", "reject_text", "reject_tools",
           "reject_bad_image", "reject_completion", "isolation", "cancel", "seeded",
-          "context_limit", "extra")
+          "context_limit", "extra", "canvas", "canvas_cut")
 NEEDS = {"prompt_text": ["basic"], "repeat": ["basic"], "stream": ["basic"], "max_tokens": ["basic"],
-         "isolation": ["basic", "alpha"], "cancel": ["basic"]}
+         "isolation": ["basic", "alpha"], "cancel": ["basic"], "canvas": ["basic"]}
+# Checks that run only when named in --only or when their input file is given.
+ON_REQUEST = ("context_limit", "extra", "canvas", "canvas_cut")
+CUT_TOKENS = 8
 # The extension's own messages (plan 5.8, 3.1, P5's Tokenize).
 MESSAGES = {
     "reject_no_image": "unlimited-svg: exactly one image is required, got 0",
@@ -299,7 +318,16 @@ class Run:
         self.require(result["finish_reason"] == "length", f"finish_reason {result['finish_reason']}")
         self.require(result["usage"].get("completion_tokens") == 16,
                      f"usage.completion_tokens {result['usage'].get('completion_tokens')}")
-        self.require(self.results["basic"]["content"].startswith(result["content"]), "not a prefix of basic")
+        content = result["content"]
+        if self.results["basic"]["content"].startswith(content):
+            entry["prefix_of"] = "basic"
+            return
+        self.require(self.args.expect_raw is not None and ">" not in content,
+                     "not a prefix of basic")
+        raw = self.args.expect_raw.read_text(encoding="utf-8")
+        self.require(content.startswith("<svg") and raw.startswith(content),
+                     "cut inside the root tag, but not a prefix of the raw text")
+        entry["prefix_of"] = "raw text (cut inside the root tag)"
 
     def check_alpha(self, entry):
         result = self.generation(entry, self.chat([self.logo_part()]), "alpha")
@@ -395,6 +423,31 @@ class Run:
             note = "; the expected text ends with the EOS text" if expected.endswith(EOS_TEXT) else ""
             raise Failed(f"differs at character {index} ({len(content)} vs {len(expected)} characters){note}")
 
+    def check_canvas(self, entry):
+        expected = self.args.expect_canvas.read_text(encoding="utf-8")
+        entry.update(expected_sha256=sha256(expected), svg_canvas=self.args.svg_canvas)
+        self.same_text(self.results["basic"]["content"], expected, "basic content")
+
+    def check_canvas_cut(self, entry):
+        raw = self.args.expect_raw.read_text(encoding="utf-8")
+        result = self.generation(entry, self.chat([self.diagram_part()], max_tokens=CUT_TOKENS))
+        content = result["content"]
+        entry["content"] = content
+        self.require(result["finish_reason"] == "length", f"finish_reason {result['finish_reason']}")
+        self.require(result["usage"].get("completion_tokens") == CUT_TOKENS,
+                     f"usage.completion_tokens {result['usage'].get('completion_tokens')}")
+        self.require(content.startswith("<svg"), f"content starts with {content[:20]!r}")
+        self.require(">" not in content, "the cut is not inside the root tag")
+        self.require(raw.startswith(content), "not a prefix of the raw text")
+
+    @staticmethod
+    def same_text(content, expected, what):
+        if content != expected:
+            index = next((i for i, (a, b) in enumerate(zip(content, expected)) if a != b),
+                         min(len(content), len(expected)))
+            raise Failed(f"{what} differs from the expected text at character {index} "
+                         f"({len(content)} vs {len(expected)} characters)")
+
     def run(self, selected: list[str]) -> bool:
         summaries = {
             "ready": "GET /health, /ready, /v1/models",
@@ -409,6 +462,8 @@ class Run:
             "seeded": "diagram, temperature 0.7, seed 1, max_tokens 512, twice",
             "context_limit": f"max_tokens 30000 at --context {self.args.context}",
             "extra": f"{self.args.extra_image}, compared with {self.args.expect_text}",
+            "canvas": f"basic's content compared with {self.args.expect_canvas}",
+            "canvas_cut": f"diagram, max_tokens {CUT_TOKENS}, compared with {self.args.expect_raw}",
         }
         tools = [{"type": "function", "function": {"name": "echo", "description": "Echo the input",
                   "parameters": {"type": "object", "properties": {"value": {"type": "string"}},
@@ -457,15 +512,39 @@ def select(args) -> list[str]:
         if unknown:
             refuse(f"unknown checks {unknown}; known: {', '.join(CHECKS)}")
     else:
-        wanted = [name for name in CHECKS if name not in ("context_limit", "extra")]
-    if args.extra_image and "extra" not in wanted:
-        wanted.append("extra")
-    if "extra" in wanted and not args.extra_image:
-        refuse("the extra check needs --extra-image and --expect-text")
+        wanted = [name for name in CHECKS if name not in ON_REQUEST]
+    for name, given, flags in (("extra", args.extra_image, "--extra-image and --expect-text"),
+                               ("canvas", args.expect_canvas, "--expect-canvas"),
+                               ("canvas_cut", args.expect_raw, "--expect-raw")):
+        if given and name not in wanted:
+            wanted.append(name)
+        if name in wanted and not given:
+            refuse(f"the {name} check needs {flags}")
     closure = {"ready", *wanted}
     for name in list(closure):
         closure.update(NEEDS.get(name, []))
     return [name for name in CHECKS if name in closure]
+
+
+def expect_start_failure(args, child, client, started, entry):
+    """Waits for the child to exit; fails if it becomes ready or exits 0."""
+    while child.poll() is None:
+        try:
+            ready = client.call("GET", "/ready")[0] == 200
+        except OSError:
+            ready = False
+        if ready:
+            raise Failed("the server became ready")
+        if time.monotonic() - started > args.ready_timeout:
+            raise Failed(f"the server neither failed nor became ready within {args.ready_timeout:.0f} s")
+        time.sleep(0.5)
+    entry["server_exit_status"] = child.returncode
+    log_text = (args.out / "server.log").read_bytes().decode("utf-8", "replace")
+    entry["log_tail"] = log_text[-1000:]
+    if child.returncode == 0:
+        raise Failed("the server exited with status 0")
+    if args.expect_start_failure not in log_text:
+        raise Failed(f"server.log does not contain {args.expect_start_failure!r}")
 
 
 def main() -> int:
@@ -484,6 +563,11 @@ def main() -> int:
     parser.add_argument("--extra-image", type=Path)
     parser.add_argument("--expect-text", type=Path)
     parser.add_argument("--context-image", type=Path, help="image for context_limit (default: the diagram)")
+    parser.add_argument("--svg-canvas", help="pass --svg-canvas MODE to the server")
+    parser.add_argument("--expect-canvas", type=Path, help="expected content of basic (canvas check)")
+    parser.add_argument("--expect-raw", type=Path, help="the probe's raw text for the diagram (canvas_cut)")
+    parser.add_argument("--expect-start-failure", metavar="TEXT",
+                        help="expect the server to fail at start with TEXT in its log; run no checks")
     parser.add_argument("--base-url", help="use a running server at http://127.0.0.1:PORT instead of starting one")
     parser.add_argument("--timeout", type=float, default=900, help="seconds per request")
     parser.add_argument("--ready-timeout", type=float, default=300)
@@ -491,12 +575,14 @@ def main() -> int:
 
     if bool(args.extra_image) != bool(args.expect_text):
         refuse("--extra-image and --expect-text go together")
-    selected = select(args)
+    selected = [] if args.expect_start_failure else select(args)
     if args.base_url:
         url = urllib.parse.urlsplit(args.base_url)
         if url.scheme != "http" or url.hostname != "127.0.0.1" or url.port is None or url.path not in ("", "/"):
             refuse("--base-url must be http://127.0.0.1:PORT")
         port = url.port
+        if args.svg_canvas or args.expect_start_failure:
+            refuse("--svg-canvas and --expect-start-failure apply to a server this script starts")
     else:
         missing = [flag for flag, value in (("--gufo-bin", args.gufo_bin), ("--extensions-dir", args.extensions_dir),
                                              ("--model", args.model)) if not value]
@@ -513,7 +599,8 @@ def main() -> int:
 
     report = {"schema": "unlimited-svg.serving-check.v1", "started": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
               "launched": not args.base_url, "port": port, "served_model_name": args.served_name,
-              "context": args.context, "sessions": args.sessions, "selected": selected, "checks": []}
+              "context": args.context, "sessions": args.sessions, "svg_canvas": args.svg_canvas,
+              "selected": selected, "checks": []}
     if not args.base_url:
         report["gufo_bin"] = str(args.gufo_bin)
         report["gufo_bin_sha256"] = hashlib.sha256(args.gufo_bin.read_bytes()).hexdigest()
@@ -536,6 +623,8 @@ def main() -> int:
             command = [str(args.gufo_bin), "serve", "llm", "--model", str(args.model),
                        "--served-model-name", args.served_name, "--host", "127.0.0.1", "--port", str(port),
                        "--sessions", str(args.sessions), "--context", str(args.context)]
+            if args.svg_canvas is not None:
+                command += ["--svg-canvas", args.svg_canvas]
             report["command"] = command
             environment = dict(os.environ, GUFO_EXTENSIONS_DIR=str(args.extensions_dir.resolve()))
             log = open(args.out / "server.log", "wb")
@@ -543,7 +632,13 @@ def main() -> int:
                                      env=environment)
             report["server_pid"] = child.pid
             started = time.monotonic()
-            while True:
+            if args.expect_start_failure:
+                passed = run.record("start_failure", f"server with --svg-canvas {args.svg_canvas}",
+                                    lambda entry: expect_start_failure(args, child, client, started, entry))
+                return_now = True
+            else:
+                return_now = False
+            while not return_now:
                 if child.poll() is not None:
                     raise Failed(f"the server exited with status {child.returncode} before /ready; "
                                  f"see {args.out / 'server.log'}")
@@ -555,9 +650,11 @@ def main() -> int:
                 if time.monotonic() - started > args.ready_timeout:
                     raise Failed(f"/ready not 200 within {args.ready_timeout:.0f} s")
                 time.sleep(1)
-            report["ready_seconds"] = round(time.monotonic() - started, 3)
+            if not return_now:
+                report["ready_seconds"] = round(time.monotonic() - started, 3)
         save()
-        passed = run.run(selected)
+        if not args.expect_start_failure:
+            passed = run.run(selected)
     except Failed as failure:
         report["error"] = str(failure)
         print(f"FAIL {failure}", file=sys.stderr)
