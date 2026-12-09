@@ -85,8 +85,8 @@ void WindowUnpartitionFloat(const float* windows, float* tokens,
 void RelPosTermsFloat(const float* qkv, std::size_t token_width,
                       const float* rel_table_h, const float* rel_table_w,
                       float* rel_h, float* rel_w, std::size_t batch,
-                      std::size_t heads, std::size_t side,
-                      std::size_t head_dim, hipStream_t);
+                      std::size_t heads, std::size_t side, std::size_t head_dim,
+                      hipStream_t);
 // p = softmax(scores*scale + rel_h[k/side] + rel_w[k%side]) in FP32, written
 // to `probabilities`, which may be `scores` itself (in place).
 void BiasSoftmaxFloat(const float* scores, const float* rel_h,

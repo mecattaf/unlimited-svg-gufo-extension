@@ -305,8 +305,9 @@ VisionTablesFloat BuildVisionTablesFloat(const TensorLookup& tensors) {
       std::span<const float>(clip_source).subspan(clip.width), clip.native_grid,
       clip.native_grid, clip.width, clip.grid, clip.grid);
   tables.clip_positions.reserve(CheckedMul(clip.tokens, clip.width));
-  tables.clip_positions.insert(tables.clip_positions.end(), clip_source.begin(),
-                               clip_source.begin() + static_cast<std::ptrdiff_t>(clip.width));
+  tables.clip_positions.insert(
+      tables.clip_positions.end(), clip_source.begin(),
+      clip_source.begin() + static_cast<std::ptrdiff_t>(clip.width));
   tables.clip_positions.insert(tables.clip_positions.end(), grid.begin(),
                                grid.end());
   return tables;

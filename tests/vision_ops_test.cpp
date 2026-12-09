@@ -607,7 +607,8 @@ void FloatGemms() {
   {
     // Two heads of dimension 8 in tokens of width 48 (q, k, v); batch over
     // heads with stride 8, rows 48 apart, as the CLIP and global SAM calls.
-    constexpr std::size_t tokens = 21, heads = 2, dim = 8, width = 3 * heads * dim;
+    constexpr std::size_t tokens = 21, heads = 2, dim = 8,
+                          width = 3 * heads * dim;
     const auto qkv = Floats(lcg, tokens * width, 2.F);
     const auto qkv_gpu = Upload(qkv);
     const auto* base = static_cast<const float*>(qkv_gpu.data());
@@ -745,7 +746,8 @@ void FloatPointwise() {
     }
     const auto bits_gpu = Upload(bits), values_gpu = Upload(values);
     const auto count = per_side * per_side * window * window * width;
-    DeviceBuffer windows16(count * sizeof(Bf16)), windows32(count * sizeof(float));
+    DeviceBuffer windows16(count * sizeof(Bf16)),
+        windows32(count * sizeof(float));
     native::Check(hipMemset(windows32.data(), 0x5a, windows32.size()),
                   "fill FP32 window output");
     native::WindowPartition(bits_gpu.data(), windows16.data(), grid, window,
@@ -791,14 +793,12 @@ void FloatPointwise() {
     }
     const auto x_gpu = Upload(x), w_gpu = Upload(weight), b_gpu = Upload(bias);
     DeviceBuffer y(x.size() * sizeof(float)), rows(x.size() * sizeof(float));
-    native::LayerNorm2dFloat(static_cast<const float*>(x_gpu.data()),
-                             w_gpu.data(), b_gpu.data(),
-                             static_cast<float*>(y.data()), pixels, channels,
-                             1e-6F, nullptr);
-    native::LayerNormFloatToFloat(static_cast<const float*>(x_gpu.data()),
-                                  w_gpu.data(), b_gpu.data(),
-                                  static_cast<float*>(rows.data()), pixels,
-                                  channels, 1e-6F, nullptr);
+    native::LayerNorm2dFloat(
+        static_cast<const float*>(x_gpu.data()), w_gpu.data(), b_gpu.data(),
+        static_cast<float*>(y.data()), pixels, channels, 1e-6F, nullptr);
+    native::LayerNormFloatToFloat(
+        static_cast<const float*>(x_gpu.data()), w_gpu.data(), b_gpu.data(),
+        static_cast<float*>(rows.data()), pixels, channels, 1e-6F, nullptr);
     std::vector<double> expected(x.size());
     for (std::size_t p = 0; p < pixels; ++p) {
       double mean = 0, variance = 0;
@@ -810,8 +810,8 @@ void FloatPointwise() {
       variance /= channels;
       for (std::size_t c = 0; c < channels; ++c)
         expected[p * channels + c] =
-            Read(weight[c]) * ((x[p * channels + c] - mean) /
-                               std::sqrt(variance + 1e-6)) +
+            Read(weight[c]) *
+                ((x[p * channels + c] - mean) / std::sqrt(variance + 1e-6)) +
             Read(bias[c]);
     }
     RequireClose(Readback<float>(y, x.size()), expected, 1e-6,
@@ -819,12 +819,13 @@ void FloatPointwise() {
     RequireClose(Readback<float>(rows, x.size()), expected, 1e-6,
                  "LayerNormFloatToFloat");
 
-    DeviceBuffer gelu(x.size() * sizeof(float)), quick(x.size() * sizeof(float)),
-        sum(x.size() * sizeof(float));
+    DeviceBuffer gelu(x.size() * sizeof(float)),
+        quick(x.size() * sizeof(float)), sum(x.size() * sizeof(float));
     native::GeluFloat(static_cast<const float*>(x_gpu.data()),
                       static_cast<float*>(gelu.data()), x.size(), nullptr);
     native::QuickGeluFloat(static_cast<const float*>(x_gpu.data()),
-                           static_cast<float*>(quick.data()), x.size(), nullptr);
+                           static_cast<float*>(quick.data()), x.size(),
+                           nullptr);
     native::AddFloat(static_cast<const float*>(x_gpu.data()),
                      static_cast<const float*>(y.data()),
                      static_cast<float*>(sum.data()), x.size(), nullptr);
@@ -852,7 +853,8 @@ void FloatPointwise() {
   // PatchifyFloat equals the widened bf16 Patchify.
   {
     constexpr std::size_t side = unlimited_svg::kImageSide, patch = 16;
-    constexpr std::size_t count = (side / patch) * (side / patch) * 3 * patch * patch;
+    constexpr std::size_t count =
+        (side / patch) * (side / patch) * 3 * patch * patch;
     std::vector<std::uint8_t> pixels(side * side * 3);
     for (std::size_t i = 0; i < pixels.size(); ++i)
       pixels[i] = static_cast<std::uint8_t>((i * 2654435761U) >> 24);

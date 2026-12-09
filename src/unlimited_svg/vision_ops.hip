@@ -229,10 +229,10 @@ __global__ void BiasSoftmaxKernel(const float* scores, const Bf16* rel_h,
 // y = oy*stride + kh - 1, x = ox*stride + kw - 1, zero outside the image:
 // a 3x3 convolution with padding 1 becomes columns * weight[out][in*9]^T.
 template<typename T>
-__global__ void Im2ColKernel(const T* input, T* columns,
-                             std::size_t height, std::size_t width,
-                             std::size_t channels, std::size_t stride,
-                             std::size_t out_width, std::size_t count) {
+__global__ void Im2ColKernel(const T* input, T* columns, std::size_t height,
+                             std::size_t width, std::size_t channels,
+                             std::size_t stride, std::size_t out_width,
+                             std::size_t count) {
   const auto i = Index();
   if (i >= count)
     return;
@@ -246,8 +246,8 @@ __global__ void Im2ColKernel(const T* input, T* columns,
   const auto y = (pixel / out_width) * stride + kh;
   const auto x = (pixel % out_width) * stride + kw;
   const bool inside = y >= 1 && x >= 1 && y - 1 < height && x - 1 < width;
-  columns[i] = inside ? input[((y - 1) * width + (x - 1)) * channels + channel]
-                      : T{0};
+  columns[i] =
+      inside ? input[((y - 1) * width + (x - 1)) * channels + channel] : T{0};
 }
 
 // One thread per pixel, channels in order, with the reference's rounding
@@ -702,8 +702,8 @@ void WindowUnpartitionFloat(const float* windows, float* tokens,
 void RelPosTermsFloat(const float* qkv, std::size_t token_width,
                       const float* rel_table_h, const float* rel_table_w,
                       float* rel_h, float* rel_w, std::size_t batch,
-                      std::size_t heads, std::size_t side,
-                      std::size_t head_dim, hipStream_t stream) {
+                      std::size_t heads, std::size_t side, std::size_t head_dim,
+                      hipStream_t stream) {
   Require(batch && heads && side && head_dim &&
               Product(heads, head_dim) <= token_width,
           "invalid relative-position geometry");
@@ -808,7 +808,8 @@ void BroadcastWiden(const void* bias, float* output, std::size_t rows,
   Check(hipGetLastError(), "launch unlimited-svg FP32 bias broadcast");
 }
 
-// ---- FloatBlas ----------------------------------------------------------------
+// ---- FloatBlas
+// ----------------------------------------------------------------
 
 namespace {
 
@@ -825,7 +826,8 @@ void LtRequire(hipblasStatus_t status, const char* operation) {
 }
 void LtLog(hipblasStatus_t status) noexcept {
   if (status != HIPBLAS_STATUS_SUCCESS)
-    std::fprintf(stderr, "hipBLAS cleanup failed: %d\n", static_cast<int>(status));
+    std::fprintf(stderr, "hipBLAS cleanup failed: %d\n",
+                 static_cast<int>(status));
 }
 
 }  // namespace
@@ -875,24 +877,24 @@ struct FloatBlas::Impl {
     const hipblasOperation_t op_a =
         shape.transpose_a ? HIPBLAS_OP_T : HIPBLAS_OP_N;
     const hipblasOperation_t op_b = HIPBLAS_OP_N;
-    LtRequire(hipblasLtMatmulDescSetAttribute(plan->operation,
-                                              HIPBLASLT_MATMUL_DESC_TRANSA,
-                                              &op_a, sizeof(op_a)),
-              "set FP32 operation A");
-    LtRequire(hipblasLtMatmulDescSetAttribute(plan->operation,
-                                              HIPBLASLT_MATMUL_DESC_TRANSB,
-                                              &op_b, sizeof(op_b)),
-              "set FP32 operation B");
+    LtRequire(
+        hipblasLtMatmulDescSetAttribute(
+            plan->operation, HIPBLASLT_MATMUL_DESC_TRANSA, &op_a, sizeof(op_a)),
+        "set FP32 operation A");
+    LtRequire(
+        hipblasLtMatmulDescSetAttribute(
+            plan->operation, HIPBLASLT_MATMUL_DESC_TRANSB, &op_b, sizeof(op_b)),
+        "set FP32 operation B");
     const auto rows_a = shape.transpose_a ? shape.k : shape.m;
     const auto columns_a = shape.transpose_a ? shape.m : shape.k;
     LtRequire(hipblasLtMatrixLayoutCreate(&plan->a, HIP_R_32F, rows_a,
                                           columns_a, LtInt(shape.lda)),
               "create FP32 layout A");
-    LtRequire(hipblasLtMatrixLayoutCreate(&plan->b, HIP_R_32F, shape.k,
-                                          shape.n, LtInt(shape.ldb)),
+    LtRequire(hipblasLtMatrixLayoutCreate(&plan->b, HIP_R_32F, shape.k, shape.n,
+                                          LtInt(shape.ldb)),
               "create FP32 layout B");
-    LtRequire(hipblasLtMatrixLayoutCreate(&plan->d, HIP_R_32F, shape.m,
-                                          shape.n, LtInt(shape.ldd)),
+    LtRequire(hipblasLtMatrixLayoutCreate(&plan->d, HIP_R_32F, shape.m, shape.n,
+                                          LtInt(shape.ldd)),
               "create FP32 layout D");
     if (shape.batch > 1) {
       const int count = LtInt(shape.batch);
@@ -931,9 +933,8 @@ struct FloatBlas::Impl {
     if (returned != 1 || result.state != HIPBLAS_STATUS_SUCCESS)
       throw std::runtime_error(
           "unlimited-svg: hipBLASLt has no FP32 algorithm for m=" +
-          std::to_string(shape.m) + " n=" + std::to_string(shape.n) +
-          " k=" + std::to_string(shape.k) +
-          " batch=" + std::to_string(shape.batch));
+          std::to_string(shape.m) + " n=" + std::to_string(shape.n) + " k=" +
+          std::to_string(shape.k) + " batch=" + std::to_string(shape.batch));
     plan->algorithm = result.algo;
     return *plans.emplace(shape, std::move(plan)).first->second;
   }
@@ -944,11 +945,11 @@ struct FloatBlas::Impl {
       throw std::invalid_argument("unlimited-svg: empty FP32 matmul");
     auto& plan = Resolve(shape);
     constexpr float alpha = 1.F;
-    LtRequire(hipblasLtMatmul(handle, plan.operation, &alpha, a, plan.a, b,
-                              plan.b, &beta, d, plan.d, d, plan.d,
-                              &plan.algorithm, workspace.data(),
-                              workspace.size(), stream),
-              "FP32 matmul");
+    LtRequire(
+        hipblasLtMatmul(handle, plan.operation, &alpha, a, plan.a, b, plan.b,
+                        &beta, d, plan.d, d, plan.d, &plan.algorithm,
+                        workspace.data(), workspace.size(), stream),
+        "FP32 matmul");
   }
 };
 

@@ -36,9 +36,9 @@ struct VisionTables {
 // interpolations return when the model runs in FP32 (model.float(); plan 10
 // N1). The BF16 tables are exactly these values rounded to nearest even.
 struct VisionTablesFloat {
-  std::vector<float> sam_positions;  // [16384][768]
+  std::vector<float> sam_positions;                              // [16384][768]
   std::array<std::vector<float>, 4> global_rel_h, global_rel_w;  // [255][64]
-  std::vector<float> clip_positions;  // [1025][1024]
+  std::vector<float> clip_positions;                             // [1025][1024]
 };
 VisionTablesFloat BuildVisionTablesFloat(const TensorLookup& tensors);
 // Reads the four source tensors through `tensors` and builds every table of

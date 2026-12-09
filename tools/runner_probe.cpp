@@ -209,7 +209,8 @@ Options ParseOptions(int argc, char** argv) {
   if (options.svg_canvas && options.UsesDirect())
     throw UsageError("--svg-canvas applies to plain generation only");
   if (options.vision_stage_times && options.dump)
-    throw UsageError("--vision-stage-times does not combine with --dump-stages");
+    throw UsageError(
+        "--vision-stage-times does not combine with --dump-stages");
   if ((options.vision_precision_set || options.vision_repeat ||
        options.vision_stage_times) &&
       (!options.UsesDirect() || !seen_image))
@@ -712,8 +713,8 @@ public:
         text_(files_.Lookup(), blas_, u::DecoderConfig{}),
         capacity_(capacity) {
     if (!options.image.empty())
-      vision_ = std::make_unique<u::VisionEncoder>(
-          files_.Lookup(), blas_, options.vision_precision);
+      vision_ = std::make_unique<u::VisionEncoder>(files_.Lookup(), blas_,
+                                                   options.vision_precision);
     const auto& config = text_.config();
     text_.Reserve(u::kPromptTokens, capacity_);
     const auto kv_bytes = Product(
@@ -768,8 +769,8 @@ public:
     const auto begin = Clock::now();
     u::StageObserver timer;
     if (stage_times && !observer)
-      timer = [&](std::string_view stage, const void*, std::size_t,
-                  std::size_t, u::StageDtype) {
+      timer = [&](std::string_view stage, const void*, std::size_t, std::size_t,
+                  u::StageDtype) {
         auto point = j::Value::array();
         point.push_back(j::Value(std::string(stage)));
         point.push_back(Number(Milliseconds(begin, Clock::now())));
