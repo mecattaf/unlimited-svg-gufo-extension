@@ -2,6 +2,7 @@
 """Run the upstream Unlimited-SVG model on one image (the reference of plan 5.14).
 
   reference_run.py --snapshot DIR --image FILE --out DIR [--capture | --capture-extended]
+                   [--vision bf16|fp32] [--decoder bf16|fp32] [--record-steps]
                    [--no-prepare] [--max-new-tokens N] [--allow-other-torch]
   reference_run.py --snapshot DIR --dry-run [--allow-other-torch]
 
@@ -24,6 +25,27 @@ Generation is the model card's, with the bench's overrides (bench/harness/ref_ru
 infer(prompt="<image> SVG:", base_size=2048, image_size=2048, crop_mode=False,
 eval_mode=True), with generate() forced to max_new_tokens=30000,
 no_repeat_ngram_size=0, do_sample=False, repetition_penalty=1.
+
+Precision (plan 10, N1 and N2). The default, --vision bf16 --decoder bf16, is
+the model card's run: BF16 weights, the upstream torch.autocast(bfloat16), and
+it is bit-identical to the bench capture (T5). The switches change only the
+arithmetic, never the generation settings:
+  --decoder fp32 --vision fp32   the reference of `--svg-precision fp32`: every
+      weight widened exactly from BF16 to FP32 (model.float()) and autocast
+      disabled around generate() and inside the vision tower; the pixel values
+      are the card's BF16-rounded values widened exactly. This is scout C's
+      `f32` variant (x1/c/xc_ref_run.py --vision fp32 --decoder fp32).
+  --decoder fp32 --vision bf16   scout C's `d32`: the vision tower (SAM, CLIP,
+      projector) exactly as the card (BF16 weights under BF16 autocast); the
+      projector's BF16 output is widened exactly before it is scattered into
+      the FP32 embeddings; the decoder and the logits in FP32.
+  --decoder bf16 --vision fp32   scout C's `v32`: FP32 vision tower whose
+      projector output is rounded once to BF16 (what the BF16 decoder receives
+      in the card's run too); decoder as the card.
+TF32 is disabled when either part is FP32. --record-steps writes steps.npz: for every
+generated position the argmax id, its log-probability and the top-1 minus
+top-2 margin of the scores generate() selects from (the logits, widened to
+FP32 by transformers), so a divergence can be judged by its margin.
 
 Output, as the bench's: prepared.png, token_ids.json, raw.txt, output.svg (when
 an <svg> is found), meta.json and, with a capture, tensors/<name>.npy (values
@@ -193,6 +215,50 @@ def dry_run(args) -> int:
     return 0
 
 
+def set_precision(torch, model, vision: str, decoder: str) -> dict:
+    """Switch the loaded BF16 model to the requested arithmetic (see the module docstring)."""
+    if "fp32" in (vision, decoder):  # the default BF16 path is left exactly as the card runs it
+        torch.backends.cuda.matmul.allow_tf32 = False
+        torch.backends.cudnn.allow_tf32 = False
+    core = model.model
+    tower = (core.sam_model, core.vision_model, core.projector)
+
+    def wrap(module, dtype, cast_out=None):
+        """Run module.forward with floating inputs cast to dtype, autocast on (bf16) or off (fp32)."""
+        forward = module.forward
+
+        def wrapped(*positional, **keywords):
+            cast = (lambda x: x.to(dtype) if torch.is_tensor(x) and x.is_floating_point() else x)
+            with torch.autocast("cuda", enabled=dtype == torch.bfloat16, dtype=torch.bfloat16):
+                output = forward(*[cast(x) for x in positional], **{k: cast(x) for k, x in keywords.items()})
+            return output.to(cast_out) if cast_out is not None else output
+        module.forward = wrapped
+
+    if decoder == "fp32":
+        model.float()
+        if vision == "bf16":
+            for module in tower:
+                module.to(torch.bfloat16)  # exact: the weights were BF16 before model.float()
+            wrap(core.sam_model, torch.bfloat16)
+            wrap(core.vision_model, torch.bfloat16)
+            wrap(core.projector, torch.bfloat16, cast_out=torch.float32)
+        else:
+            for module in tower:
+                wrap(module, torch.float32)
+    elif vision == "fp32":
+        for module in tower:
+            module.float()
+        wrap(core.sam_model, torch.float32)
+        wrap(core.vision_model, torch.float32)
+        wrap(core.projector, torch.float32, cast_out=torch.bfloat16)
+    dtypes = {name: str(next(getattr(core, name).parameters()).dtype)
+              for name in ("sam_model", "vision_model", "projector", "layers", "embed_tokens")}
+    dtypes["lm_head"] = str(model.lm_head.weight.dtype)
+    return {"vision": vision, "decoder": decoder, "param_dtypes": dtypes,
+            "autocast_in_generate": decoder == "bf16",
+            "allow_tf32": [torch.backends.cuda.matmul.allow_tf32, torch.backends.cudnn.allow_tf32]}
+
+
 def run(args) -> int:
     if args.out.exists() and any(args.out.iterdir()):
         raise SystemExit(f"refusing non-empty output directory {args.out}")
@@ -204,7 +270,8 @@ def run(args) -> int:
     import PIL
     from PIL import Image
     from safetensors.torch import load_file
-    from transformers import PreTrainedTokenizerFast, StoppingCriteria, StoppingCriteriaList
+    from transformers import (LogitsProcessor, LogitsProcessorList, PreTrainedTokenizerFast, StoppingCriteria,
+                              StoppingCriteriaList)
 
     torch_info = check_torch(torch, args.allow_other_torch)
     if not torch.cuda.is_available():
@@ -234,6 +301,8 @@ def run(args) -> int:
     model = modeling.UnlimitedSVGForCausalLM.from_pretrained(
         str(args.snapshot), config=config, local_files_only=True, **model_kwargs).eval().cuda()
     load_seconds = time.time() - started
+    precision = set_precision(torch, model, args.vision, args.decoder)
+    print(f"precision {json.dumps(precision)}", flush=True)
 
     capture = "extended" if args.capture_extended else ("bench" if args.capture else "none")
     tensors_dir = args.out / "tensors"
@@ -372,7 +441,21 @@ def run(args) -> int:
                 self.trace.append((n, round(time.time() - self.start, 3)))
             return torch.zeros(input_ids.shape[0], dtype=torch.bool, device=input_ids.device)
 
+    class Record(LogitsProcessor):
+        """Records argmax, its log-probability and the top-1 minus top-2 margin; never changes the scores."""
+
+        def __init__(self):
+            self.rows = []
+
+        def __call__(self, input_ids, scores):
+            s = scores[0].float()
+            top = torch.topk(s, 2)
+            self.rows.append(torch.stack([top.indices[0].float(), torch.log_softmax(s, -1)[top.indices[0]],
+                                          top.values[0] - top.values[1]]))
+            return scores
+
     clock, generation = Clock(), {}
+    record = Record() if args.record_steps else None
     original_generate = model.generate
 
     def generate(*positional, **keywords):
@@ -380,11 +463,18 @@ def run(args) -> int:
         keywords.update(max_new_tokens=args.max_new_tokens, no_repeat_ngram_size=0, do_sample=False,
                         repetition_penalty=1)
         keywords["stopping_criteria"] = StoppingCriteriaList([clock])
+        if record is not None:
+            keywords["logits_processor"] = LogitsProcessorList([record])
         ids = positional[0] if positional else keywords["input_ids"]
         clock.prompt_tokens = generation["prompt_tokens"] = int(ids.shape[1])
         torch.cuda.synchronize()
         clock.start = time.time()
-        output = original_generate(*positional, **keywords)
+        if args.decoder == "fp32":
+            # infer() wraps generate() in torch.autocast(bfloat16); the FP32 decoder runs with it off.
+            with torch.autocast("cuda", enabled=False):
+                output = original_generate(*positional, **keywords)
+        else:
+            output = original_generate(*positional, **keywords)
         torch.cuda.synchronize()
         generation["seconds"] = time.time() - clock.start
         generation["ids"] = output[0, ids.shape[1]:].tolist()
@@ -411,6 +501,10 @@ def run(args) -> int:
         {"prompt_tokens": generation["prompt_tokens"], "eos_token_id": eos, "ends_with_eos": ends_with_eos,
          "ids": ids}))
     (args.out / "raw.txt").write_text(raw, encoding="utf-8")
+    if record is not None and record.rows:
+        steps = torch.stack(record.rows).cpu().numpy()
+        np.savez_compressed(args.out / "steps.npz", argmax=steps[:, 0].astype(np.int64),
+                            top1_logprob=steps[:, 1], margin=steps[:, 2])
     match = re.search(r"<svg\b.*?</svg>", raw, re.DOTALL)
     xml_valid, xml_error = False, None
     if match:
@@ -444,6 +538,7 @@ def run(args) -> int:
         "generation": dict(max_new_tokens=args.max_new_tokens, do_sample=False, repetition_penalty=1,
                            no_repeat_ngram_size=0, base_size=SIZE, image_size=SIZE, crop_mode=False,
                            eval_mode=True, attn_implementation="eager", dtype="bfloat16"),
+        "precision": precision, "steps_recorded": bool(record is not None and record.rows),
         "versions": {"python": platform.python_version(), "torch": torch.__version__, "hip": torch.version.hip,
                      "transformers": transformers.__version__, "tokenizers": tokenizers.__version__,
                      "pillow": PIL.__version__, "numpy": np.__version__,
@@ -469,6 +564,12 @@ def main() -> int:
     group.add_argument("--capture", action="store_true", help="save the bench's stage tensors")
     group.add_argument("--capture-extended", action="store_true",
                        help="save the bench's stage tensors and the extended set")
+    parser.add_argument("--vision", choices=("bf16", "fp32"), default="bf16",
+                        help="vision tower arithmetic (default: the card's BF16)")
+    parser.add_argument("--decoder", choices=("bf16", "fp32"), default="bf16",
+                        help="decoder and logits arithmetic (default: the card's BF16)")
+    parser.add_argument("--record-steps", action="store_true",
+                        help="write steps.npz (argmax, log-probability, top-1 minus top-2 margin per step)")
     parser.add_argument("--no-prepare", action="store_true",
                         help="--image is already the padded 2048x2048 PNG; copy it unchanged")
     parser.add_argument("--max-new-tokens", type=int, default=30000)
