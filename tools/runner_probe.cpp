@@ -55,6 +55,7 @@
 #include "unlimited_svg/native_ops.hpp"
 #include "unlimited_svg/prompt.hpp"
 #include "unlimited_svg/runner.hpp"
+#include "unlimited_svg/svg_canvas.hpp"
 #include "unlimited_svg/tensor.hpp"
 #include "unlimited_svg/text.hpp"
 #include "unlimited_svg/vision.hpp"
@@ -78,6 +79,7 @@ constexpr std::string_view kUsage =
     "    [--context N=32768] [--max-tokens N=30000] [--temperature T=0]\n"
     "    [--seed S=0] [--dump-stages] [--inject-embeds FILE.npy]\n"
     "    [--teacher-forced TOKENS.json] [--ignore-eos] [--prepare-only]\n"
+    "    [--svg-canvas source|model=model]\n"
     "Exactly one of --image and --inject-embeds; --prepare-only needs only\n"
     "--image and --out.\n";
 
@@ -92,6 +94,10 @@ struct Options {
   double temperature = 0;
   std::int64_t seed = 0;
   bool dump = false, ignore_eos = false, prepare_only = false;
+  // Plan 12 A2. The probe defaults to the model's canvas so that every parity
+  // step reads raw text; with --svg-canvas the published reply is also
+  // written to reply.txt.
+  std::optional<std::string> svg_canvas;
   bool UsesDirect() const {
     return dump || !inject.empty() || !teacher.empty();
   }
@@ -137,6 +143,9 @@ Options ParseOptions(int argc, char** argv) {
       seen_inject = true;
     } else if (flag == "--teacher-forced") {
       options.teacher = value;
+    } else if (flag == "--svg-canvas") {
+      (void)u::ParseCanvasMode(value);
+      options.svg_canvas = value;
     } else if (flag == "--context") {
       options.context = ParseSize(flag, value);
     } else if (flag == "--max-tokens") {
@@ -171,6 +180,8 @@ Options ParseOptions(int argc, char** argv) {
                      std::to_string(u::kNativeContext));
   if (!options.max_tokens)
     throw UsageError("--max-tokens must be at least 1");
+  if (options.svg_canvas && options.UsesDirect())
+    throw UsageError("--svg-canvas applies to plain generation only");
   return options;
 }
 
@@ -563,6 +574,8 @@ void RunRunner(const Options& options) {
   runner_options.max_context = static_cast<std::uint32_t>(options.context);
   runner_options.session_count = 1;
   runner_options.speculative.backend = e::TextSpeculativeBackend::kDisabled;
+  runner_options.provider_options["--svg-canvas"] =
+      options.svg_canvas.value_or("model");
   std::string error;
   const auto runner = u::CreateRunner(runner_options, &error);
   if (!runner)
@@ -610,10 +623,12 @@ void RunRunner(const Options& options) {
 
   s::SamplerState sampler(Sampling(options), prepared->tokens);
   std::vector<Token> ids;
+  std::string reply;
   while (ids.size() < options.max_tokens) {
     const auto selection = runner->SelectNext(*state, sampler);
     timing.OnToken(Clock::now());
     ids.push_back(selection.token);
+    reply += selection.piece;
     if (selection.stop)
       break;
     sampler.Accept(selection.token);
@@ -626,6 +641,12 @@ void RunRunner(const Options& options) {
   WriteGeneration(options.out, ids, [&](std::span<const Token> tokens) {
     return runner->Decode(tokens);
   });
+  if (options.svg_canvas) {
+    // The text the host publishes: the selections' pieces, then the held
+    // bytes (TextModelRunner::HeldText) at the end of generation.
+    reply += runner->HeldText(*state, std::nullopt);
+    WriteBytes(options.out / "reply.txt", reply.data(), reply.size());
+  }
   auto report = timing.Json();
   report["mode"] = "runner";
   report["prefill_includes_vision"] = true;

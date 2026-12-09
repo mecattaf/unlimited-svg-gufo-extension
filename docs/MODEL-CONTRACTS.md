@@ -29,7 +29,32 @@ Notation: **[bf16]** a value rounded to BF16, round to nearest even;
 | Sampling | provider default greedy (temperature 0, top_k 0, top_p 1, min_p 0, repeat penalty 1); request `temperature`, `top_p`, `seed` honoured by Gufo's sampler |
 | Stop | EOS id 1, not emitted as text; otherwise the client's `max_tokens` or the context end |
 | Context | native 32768; `--context N` for 1061 <= N <= 32768 |
-| Output | the model's raw text, unmodified; pieces are raw bytes |
+| Output | `--svg-canvas source` (default): the model's text with the root `<svg>` tag rewritten to the source size (below); `--svg-canvas model`: the model's raw text, unmodified. Pieces are raw bytes; while the root tag is undecided the runner holds them (`HeldText`) |
+
+## Output canvas
+
+The network draws on `viewBox="0 0 1024 1024"`, the padded 2048 square at half
+scale. With the source canvas, `src/unlimited_svg/svg_canvas.cpp` rewrites only
+the root tag: `viewBox="X/2 Y/2 CW/2 CH/2"`, `width="W"`, `height="H"`, where
+W x H is the oriented source size and (X, Y, CW, CH) the content box of
+preprocessing step 6 in pixels of the 2048 canvas. An odd value prints as
+`<integer>.5`. Other attributes, their order and quote characters are kept;
+missing `width`/`height` are inserted before the closing `>` or `/>`. The text
+is returned unchanged unless the root tag is `<svg` followed by whitespace,
+quoted attributes only, exactly one `viewBox` equal to 0 0 1024 1024
+(whitespace or commas, any number spelling of those values), at most one `width`
+and one `height`, and ends within the first 2048 bytes, leading whitespace
+included. The result does not depend on how the text is split into tokens.
+
+Cross-check against the makers' own post-processing: their published SVG for
+the bench input cad-9814b04d (480x307) wraps the raw output in
+`translate(0 -86.475572519084) scale(0.46875 0.46870229007634)`, which is the
+box (0, 184.5, 1024, 655). This extension gives
+`viewBox="0 184.5 1024 655" width="480" height="307"` for the same input. Three
+more published SVGs (charts-010e8a68, people-e9843df0, scenes-b889a604) carry
+the same kind of wrapper; their boxes equal ours to within 6e-12. The only
+difference is that a root viewBox scales uniformly, which is under half a
+source pixel.
 
 ## Rounding points
 

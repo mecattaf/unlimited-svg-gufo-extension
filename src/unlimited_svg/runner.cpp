@@ -16,6 +16,7 @@
 #include <gufo/ext/crypto.hpp>
 #include <gufo/ext/experimental/admission_query.hpp>
 #include <gufo/ext/host_budget.hpp>
+#include <gufo/ext/options.hpp>
 #include <gufo/ext/sampling.hpp>
 #include <initializer_list>
 #include <limits>
@@ -36,6 +37,7 @@
 #include "native_ops.hpp"
 #include "prompt.hpp"
 #include "session.hpp"
+#include "svg_canvas.hpp"
 #include "text.hpp"
 #include "vision.hpp"
 
@@ -96,6 +98,14 @@ struct RunnerState final : e::TextRunnerState {
             .temporary_scratch_bytes = std::nullopt};
   }
   bool Cancelled() const { return cancelled && cancelled(); }
+  // The output canvas of the current generation (plan 12 A2). It belongs to
+  // the generation, not to the KV state: it is rebuilt when the first token
+  // after the prompt is selected and whenever the prompt context is set.
+  void ResetCanvas() {
+    canvas = SvgCanvas();
+    canvas_before = SvgCanvas();
+    canvas_position.reset();
+  }
 
   Slot& slot;
   Adapter& adapter;
@@ -104,6 +114,12 @@ struct RunnerState final : e::TextRunnerState {
   // Projected image rows [kImageRows][hidden] of `input`, once encoded.
   native::DeviceBuffer image_rows;
   bool encoded{false};
+  SvgCanvas canvas;
+  // The canvas before the piece selected at `canvas_position` was fed, so a
+  // repeated selection at that position replaces its piece instead of
+  // feeding it twice.
+  SvgCanvas canvas_before;
+  std::optional<std::size_t> canvas_position;
 };
 RunnerState& State(e::TextRunnerState& state) {
   return dynamic_cast<RunnerState&>(state);
@@ -114,9 +130,11 @@ const RunnerState& State(const e::TextRunnerState& state) {
 
 class Runner final : public e::HipTextModelRunner {
 public:
-  Runner(std::shared_ptr<ModelFiles> files, std::size_t context)
+  Runner(std::shared_ptr<ModelFiles> files, std::size_t context,
+         CanvasMode canvas_mode)
       : files_(std::move(files)),
         context_(context),
+        canvas_mode_(canvas_mode),
         detokenizer_(files_->directory() / "tokenizer.json"),
         vision_(files_->Lookup(), blas_),
         text_(files_->Lookup(), blas_, DecoderConfig{}),
@@ -257,6 +275,7 @@ public:
       throw std::invalid_argument("unlimited-svg: invalid prompt context");
     state.input = std::move(image);
     state.encoded = false;
+    state.ResetCanvas();
   }
   e::InitialOutputState InitialOutputState(
       const e::ChatRequest&) const override {
@@ -371,7 +390,17 @@ public:
     auto& state = State(value);
     if (!state.slot.logits_ready)
       throw std::logic_error("unlimited-svg: decode without logits");
-    return Select(state.slot, sampler, value.stop_at_eos());
+    auto selection = Select(state.slot, sampler, value.stop_at_eos());
+    if (!selection.stop)
+      selection.piece = Publish(state, selection.piece);
+    return selection;
+  }
+  // The bytes the canvas holds back (an unfinished root tag). SelectNext has
+  // already fed the unadvanced selection's piece, so it is not added again.
+  std::string HeldText(const e::TextRunnerState& value,
+                       std::optional<Token> unadvanced) const override {
+    (void)unadvanced;
+    return std::string(State(value).canvas.Held());
   }
   void Advance(e::TextRunnerState& value, Token token) const override {
     auto& state = State(value);
@@ -396,6 +425,29 @@ public:
   }
 
 private:
+  // Feeds one raw piece through the generation's output canvas and returns
+  // the bytes to publish. The first selection after the prompt starts a new
+  // canvas from the prepared image's box.
+  std::string Publish(RunnerState& state, const std::string& piece) const {
+    const auto position = state.slot.position;
+    if (position == state.slot.prompt_tokens) {
+      state.canvas = MakeCanvas(state);
+    } else if (state.canvas_position == position) {
+      state.canvas = state.canvas_before;
+    }
+    state.canvas_before = state.canvas;
+    state.canvas_position = position;
+    return state.canvas.Feed(piece);
+  }
+  SvgCanvas MakeCanvas(const RunnerState& state) const {
+    if (canvas_mode_ != CanvasMode::kSource || !state.input)
+      return SvgCanvas();
+    const auto& image = state.input->image;
+    return SvgCanvas(CanvasMode::kSource,
+                     CanvasBox{image.source_width, image.source_height,
+                               image.content_x, image.content_y,
+                               image.content_width, image.content_height});
+  }
   std::unique_ptr<e::ComponentCacheResources> Resources(
       gufo::cache::ResourceLedger& ledger, std::size_t sessions) const {
     gufo::hip::ComponentCacheHooks hooks;
@@ -478,6 +530,7 @@ private:
   // of their mapping, and blas_ outlives the two encoders that borrow it.
   std::shared_ptr<ModelFiles> files_;
   std::size_t context_{};
+  CanvasMode canvas_mode_{CanvasMode::kSource};
   Detokenizer detokenizer_;
   mutable native::Blas blas_;
   mutable VisionEncoder vision_;
@@ -512,6 +565,11 @@ std::shared_ptr<e::TextModelRunner> CreateRunner(
       throw std::invalid_argument(
           "unlimited-svg: speculative decoding is not supported; the "
           "checkpoint has no draft head");
+    // --svg-canvas (plan 12 A2): source by default.
+    const auto* canvas = e::FindOption<std::string>(options.provider_options,
+                                                    "--svg-canvas");
+    const auto canvas_mode =
+        canvas ? ParseCanvasMode(*canvas) : CanvasMode::kSource;
     const std::size_t context =
         options.max_context ? options.max_context : kNativeContext;
     if (context < kPromptTokens + 1 || context > kNativeContext)
@@ -521,7 +579,7 @@ std::shared_ptr<e::TextModelRunner> CreateRunner(
           std::to_string(kNativeContext));
     auto files = std::make_shared<ModelFiles>(options.model_path);
     ValidateConfig(files->config());
-    return std::make_shared<Runner>(std::move(files), context);
+    return std::make_shared<Runner>(std::move(files), context, canvas_mode);
   } catch (const std::exception& failure) {
     if (error)
       *error = failure.what();
