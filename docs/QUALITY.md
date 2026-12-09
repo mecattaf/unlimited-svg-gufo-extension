@@ -50,15 +50,15 @@ end with the end-of-sequence token and parse. SSIM is in
 | architecture-bc5b09f1 | medium | 17.56 | 11.82 / 11.30 (2486) | 14.41 / 13.71 (1961) | 15.13 / 14.01 (2187) | | |
 | science-364cf011 | medium | 18.52 | 13.86 / 13.44 (3088) | 14.67 / 14.36 (3215) | 15.98 / 15.59 (3243) | | |
 | cad-212c653c | medium | 22.41 | 16.83 / 17.22 (3091) | 18.27 / 18.97 (3152) | 17.33 / 17.78 (3246) | | |
-| calligraphy-b2036e4c | hard | 25.66 | 20.37 / 19.60 (8484) |  | 20.81 / 19.96 (8618) | | |
-| people-e9843df0 | hard | 20.20 | 20.15 / 22.88 (10969) |  | 20.12 / 23.49 (10521) | | |
-| scenes-b889a604 | hard | 17.72 | 17.00 / 18.54 (9883) |  | 17.83 / 19.35 (10761) | | |
+| calligraphy-b2036e4c | hard | 25.66 | 20.37 / 19.60 (8484) | 21.15 / 20.19 (8077) | 20.81 / 19.96 (8618) | | |
+| people-e9843df0 | hard | 20.20 | 20.15 / 22.88 (10969) | 19.78 / 23.64 (11048) | 20.12 / 23.49 (10521) | | |
+| scenes-b889a604 | hard | 17.72 | 17.00 / 18.54 (9883) | 17.57 / 19.04 (9040) | 17.83 / 19.35 (10761) | | |
 | nature-1056d11e | hard | 17.16 | no SVG (30000) | no SVG (20000, the cap of that run) | no SVG (30000) | | |
 
 | Mean | Inputs | PyTorch BF16 | PyTorch FP32 | 0.1.0 | `bf16` | `fp32` |
 | --- | --- | --- | --- | --- | --- | --- |
 | short eight | 8 | 16.04 / 16.04 | 17.85 / 18.01 | 16.42 / 16.35 | | |
-| all valid in every column | | | | | | |
+| the 11 with a valid SVG in every filled column | 11 | 16.89 / 17.21 | 18.30 / 18.81 | 17.28 / 17.60 | | |
 
 Noise. Runs that are equally valid renderings of one BF16 arithmetic differ
 per input by an RMS of 1.59 dB against the input and 1.69 dB against
@@ -70,6 +70,7 @@ valid in both:
 | Against PyTorch BF16 | n | PSNR vs input | PSNR vs published |
 | --- | --- | --- | --- |
 | PyTorch FP32, short eight | 8 | +1.81 ± 0.58 | +1.98 ± 0.52 |
+| PyTorch FP32, the 11 inputs with a valid SVG | 11 | +1.41 ± 0.47 | +1.60 ± 0.42 |
 | 0.1.0, short eight | 8 | +0.38 ± 0.70 | +0.32 ± 0.69 |
 | 0.1.0, the 11 inputs with a valid SVG | 11 | +0.39 ± 0.50 | +0.39 ± 0.50 |
 | `bf16` | | | |
@@ -123,9 +124,9 @@ for photos.
 
 | Input | `fp32` greedy | `fp32` sampled (setting, seeds) | PyTorch FP32 greedy | PyTorch BF16 greedy |
 | --- | --- | --- | --- | --- |
-| calligraphy-b2036e4c | | | not yet run | 20.37 / 19.60 (8484) |
-| people-e9843df0 | | | not yet run | 20.15 / 22.88 (10969) |
-| scenes-b889a604 | | | not yet run | 17.00 / 18.54 (9883) |
+| calligraphy-b2036e4c | | | 21.15 / 20.19 (8077) | 20.37 / 19.60 (8484) |
+| people-e9843df0 | | | 19.78 / 23.64 (11048) | 20.15 / 22.88 (10969) |
+| scenes-b889a604 | | | 17.57 / 19.04 (9040) | 17.00 / 18.54 (9883) |
 | nature-1056d11e | | | no SVG (20000, the cap of that run) | no SVG (30000) |
 
 Sampling measurement (twelve inputs, greedy against temperature 0.5 with three

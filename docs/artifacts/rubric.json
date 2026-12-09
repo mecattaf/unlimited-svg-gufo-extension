@@ -6,7 +6,7 @@
  "renderer": "resvg_py 0.5.0 with Arimo/Tinos/Cousine; SSIM numpy-uniform7 (skimage not installed); every SVG first-id-wins",
  "paths": "relative to the qualification scratch directory on the compute host",
  "logs": {
-  "all12": "logs/rub-score-all12-1.log",
+  "all12": "logs/rub-score-all12-2.log",
   "short8_reproduction": "logs/rub-score-short8-1.log"
  },
  "reproduction_of_scout_c": {
@@ -15,6 +15,37 @@
   "results_compared": 80,
   "metric_or_completion_fields_differing_from_x1/c/scores.json": 0,
   "content_boxes_and_prepared_pixels": "computed by tools/rubric.py from the original files; content box equal to the bench reference meta.json prepared_content_box and the prepared square pixel-identical to the bench reference prepared.png for all 12 inputs (logs/rub-check-prepared-1.log)"
+ },
+ "send_check": {
+  "what": "tools/rubric.py send against a 0.1.0 server (the T10 install runs/t10/ext, gufo 0.41.0 serve llm --svg-canvas model --sessions 1 --context 32768, port 18751, inside gpu_step rub-send-smoke), original PNG files, temperature 0",
+  "ids": [
+   "cad-9814b04d",
+   "charts-19b91e6d"
+  ],
+  "run": "wt2/rub.run/send-smoke/runs",
+  "logs": [
+   "logs/rub-send-smoke-1.log",
+   "logs/rub-score-send-smoke-1.log"
+  ],
+  "raw_text_identical_to_runs/t9": true,
+  "finish_reason": "stop",
+  "completion_tokens": [
+   801,
+   684
+  ],
+  "probe_ids_with_eos": [
+   802,
+   685
+  ],
+  "scores_identical_to_ext-0.1.0": true,
+  "wall_seconds": [
+   9.879,
+   8.531
+  ],
+  "server_decode_tps": [
+   103.0,
+   103.6
+  ]
  },
  "published_vs_input": {
   "charts-19e595f4": {
@@ -301,7 +332,7 @@
    }
   },
   "pytorch-fp32": {
-   "dir": "ref2/outputs-fp32 (copies of x1/c/runs/f32-eff)",
+   "dir": "ref2/outputs-fp32: the short eight copied from x1/c/runs/f32-eff (x1/c/xc_ref_run.py --vision fp32 --decoder fp32); calligraphy-b2036e4c, scenes-b889a604, people-e9843df0 run by tools/reference/reference_run.py at 9015fd5 --vision fp32 --decoder fp32 --record-steps from bench/reference/<id>/prepared.png (gpu_step rub-f32-<id>, logs/rub-f32-<id>-1.log); the two runners give identical ids on cad-9814b04d (reference-fp32.json)",
    "results": {
     "charts-19e595f4": {
      "tokens": 758,
@@ -456,13 +487,61 @@
      }
     },
     "calligraphy-b2036e4c": {
-     "missing": true
+     "tokens": 8077,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 21.153,
+       "ssim_gray": 0.88562,
+       "mse": 498.633
+      },
+      "vs_published": {
+       "psnr_db": 20.188,
+       "ssim_gray": 0.89331,
+       "mse": 622.767
+      },
+      "dup_ids_renamed": 4
+     }
     },
     "people-e9843df0": {
-     "missing": true
+     "tokens": 11048,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 19.782,
+       "ssim_gray": 0.70421,
+       "mse": 683.735
+      },
+      "vs_published": {
+       "psnr_db": 23.635,
+       "ssim_gray": 0.89521,
+       "mse": 281.565
+      },
+      "dup_ids_renamed": 4
+     }
     },
     "scenes-b889a604": {
-     "missing": true
+     "tokens": 9040,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 17.574,
+       "ssim_gray": 0.52836,
+       "mse": 1136.848
+      },
+      "vs_published": {
+       "psnr_db": 19.039,
+       "ssim_gray": 0.787,
+       "mse": 811.389
+      },
+      "dup_ids_renamed": 0
+     }
     },
     "nature-1056d11e": {
      "missing": true
@@ -1060,6 +1139,61 @@
     }
    }
   }
+ },
+ "valid11_summary": {
+  "ids": "the 11 inputs other than nature-1056d11e (no valid SVG in any column)",
+  "log": "logs/rub-score-all12-2.log",
+  "means_psnr_in_pub": {
+   "pytorch-bf16": [
+    16.893,
+    17.21
+   ],
+   "pytorch-fp32": [
+    18.3,
+    18.813
+   ],
+   "ext-0.1.0": [
+    17.281,
+    17.603
+   ]
+  },
+  "means_ssim_in_pub": {
+   "pytorch-bf16": [
+    0.8179,
+    0.8607
+   ],
+   "pytorch-fp32": [
+    0.8357,
+    0.8981
+   ],
+   "ext-0.1.0": [
+    0.826,
+    0.8704
+   ]
+  },
+  "paired_vs_pytorch_bf16_psnr_in_pub_mean_se": {
+   "pytorch-fp32": [
+    [
+     1.407,
+     0.47
+    ],
+    [
+     1.604,
+     0.42
+    ]
+   ],
+   "ext-0.1.0": [
+    [
+     0.389,
+     0.5
+    ],
+    [
+     0.393,
+     0.497
+    ]
+   ]
+  },
+  "missing": "nature-1056d11e in FP32 at 30000 tokens: not run (the 20000-token FP32 run has no EOS, pytorch-fp32-capped)"
  },
  "short8_summary": {
   "ids": [
