@@ -543,6 +543,338 @@ void AddAndConcat() {
   }
 }
 
+// ---- fp32 vision mode (plan 10 N1) -----------------------------------------
+
+// Relative error of `actual` against a double-precision host result.
+double RelativeL2(const std::vector<float>& actual,
+                  const std::vector<double>& expected) {
+  Require(actual.size() == expected.size(), "relative L2 needs equal sizes");
+  double error = 0, norm = 0;
+  for (std::size_t i = 0; i < actual.size(); ++i) {
+    const double d = double(actual[i]) - expected[i];
+    error += d * d;
+    norm += expected[i] * expected[i];
+  }
+  return norm > 0 ? std::sqrt(error / norm) : std::sqrt(error);
+}
+void RequireClose(const std::vector<float>& actual,
+                  const std::vector<double>& expected, double bound,
+                  const std::string& what) {
+  const auto relative = RelativeL2(actual, expected);
+  Require(std::isfinite(relative) && relative <= bound,
+          what + ": relative L2 " + std::to_string(relative) + " > " +
+              std::to_string(bound));
+}
+std::vector<float> Floats(Lcg& lcg, std::size_t count, float scale = 1.F) {
+  std::vector<float> values(count);
+  for (auto& value : values)
+    value = (float(lcg.Next() >> 8) / 16777216.F - 0.5F) * scale;
+  return values;
+}
+
+// FloatBlas: one Linear with a preloaded bias (beta 1), strided-batch scores
+// over token-major rows and the apply into token-major output, against
+// double sums. FP32 GEMMs differ from double by summation rounding only.
+void FloatGemms() {
+  Lcg lcg{17};
+  native::FloatBlas blas;
+  {
+    constexpr std::size_t rows = 37, out = 29, in = 70;
+    const auto input = Floats(lcg, rows * in), weight = Floats(lcg, out * in);
+    std::vector<Bf16> bias(out);
+    for (auto& b : bias)
+      b = lcg.Bits(2.F);
+    const auto input_gpu = Upload(input), weight_gpu = Upload(weight),
+               bias_gpu = Upload(bias);
+    DeviceBuffer output(rows * out * sizeof(float));
+    native::BroadcastWiden(bias_gpu.data(), static_cast<float*>(output.data()),
+                           rows, out, nullptr);
+    blas.Linear(static_cast<const float*>(input_gpu.data()),
+                static_cast<const float*>(weight_gpu.data()),
+                static_cast<float*>(output.data()), rows, out, in, 1.F,
+                nullptr);
+    std::vector<double> expected(rows * out);
+    for (std::size_t r = 0; r < rows; ++r)
+      for (std::size_t o = 0; o < out; ++o) {
+        double sum = Read(bias[o]);
+        for (std::size_t i = 0; i < in; ++i)
+          sum += double(input[r * in + i]) * weight[o * in + i];
+        expected[r * out + o] = sum;
+      }
+    RequireClose(Readback<float>(output, rows * out), expected, 1e-6,
+                 "FloatBlas::Linear with bias");
+  }
+  {
+    // Two heads of dimension 8 in tokens of width 48 (q, k, v); batch over
+    // heads with stride 8, rows 48 apart, as the CLIP and global SAM calls.
+    constexpr std::size_t tokens = 21, heads = 2, dim = 8,
+                          width = 3 * heads * dim;
+    const auto qkv = Floats(lcg, tokens * width, 2.F);
+    const auto qkv_gpu = Upload(qkv);
+    const auto* base = static_cast<const float*>(qkv_gpu.data());
+    DeviceBuffer scores(heads * tokens * tokens * sizeof(float));
+    blas.BatchedScores(base, dim, width, base + heads * dim, dim, width,
+                       static_cast<float*>(scores.data()), heads, tokens,
+                       tokens, dim, nullptr);
+    std::vector<double> expected(heads * tokens * tokens);
+    for (std::size_t h = 0; h < heads; ++h)
+      for (std::size_t q = 0; q < tokens; ++q)
+        for (std::size_t k = 0; k < tokens; ++k) {
+          double sum = 0;
+          for (std::size_t d = 0; d < dim; ++d)
+            sum += double(qkv[q * width + h * dim + d]) *
+                   qkv[k * width + heads * dim + h * dim + d];
+          expected[(h * tokens + q) * tokens + k] = sum;
+        }
+    const auto actual_scores = Readback<float>(scores, expected.size());
+    RequireClose(actual_scores, expected, 1e-6, "FloatBlas::BatchedScores");
+    // Softmax in place with scale 0.125, then the apply.
+    native::BiasSoftmaxFloat(static_cast<const float*>(scores.data()), nullptr,
+                             nullptr, static_cast<float*>(scores.data()),
+                             heads * tokens, tokens, 0, 0.125F, nullptr);
+    const auto probabilities = Readback<float>(scores, expected.size());
+    std::vector<double> softmax(expected.size());
+    for (std::size_t row = 0; row < heads * tokens; ++row) {
+      double maximum = -1e300, sum = 0;
+      for (std::size_t k = 0; k < tokens; ++k)
+        maximum = std::max(maximum, expected[row * tokens + k] * 0.125);
+      for (std::size_t k = 0; k < tokens; ++k)
+        sum += std::exp(expected[row * tokens + k] * 0.125 - maximum);
+      for (std::size_t k = 0; k < tokens; ++k)
+        softmax[row * tokens + k] =
+            std::exp(expected[row * tokens + k] * 0.125 - maximum) / sum;
+    }
+    RequireClose(probabilities, softmax, 1e-6, "BiasSoftmaxFloat in place");
+    DeviceBuffer output(tokens * heads * dim * sizeof(float));
+    blas.BatchedApply(static_cast<const float*>(scores.data()),
+                      base + 2 * heads * dim, dim, width,
+                      static_cast<float*>(output.data()), dim, heads * dim,
+                      heads, tokens, tokens, dim, nullptr);
+    std::vector<double> applied(tokens * heads * dim);
+    for (std::size_t h = 0; h < heads; ++h)
+      for (std::size_t q = 0; q < tokens; ++q)
+        for (std::size_t d = 0; d < dim; ++d) {
+          double sum = 0;
+          for (std::size_t k = 0; k < tokens; ++k)
+            sum += double(probabilities[(h * tokens + q) * tokens + k]) *
+                   qkv[k * width + 2 * heads * dim + h * dim + d];
+          applied[q * heads * dim + h * dim + d] = sum;
+        }
+    RequireClose(Readback<float>(output, applied.size()), applied, 1e-6,
+                 "FloatBlas::BatchedApply");
+  }
+}
+
+// The relative-position terms and the biased softmax: side 3, 2 heads,
+// head_dim 4, batch 2, FP32 throughout.
+void FloatRelPosSoftmax() {
+  Lcg lcg{29};
+  constexpr std::size_t side = 3, heads = 2, dim = 4, batch = 2;
+  constexpr std::size_t positions = side * side, width = 3 * heads * dim;
+  const auto qkv = Floats(lcg, batch * positions * width, 2.F);
+  const auto table_h = Floats(lcg, (2 * side - 1) * dim, 2.F);
+  const auto table_w = Floats(lcg, (2 * side - 1) * dim, 2.F);
+  const auto qkv_gpu = Upload(qkv), h_gpu = Upload(table_h),
+             w_gpu = Upload(table_w);
+  const auto terms = heads * batch * positions * side;
+  DeviceBuffer rel_h(terms * sizeof(float)), rel_w(terms * sizeof(float));
+  native::RelPosTermsFloat(static_cast<const float*>(qkv_gpu.data()), width,
+                           static_cast<const float*>(h_gpu.data()),
+                           static_cast<const float*>(w_gpu.data()),
+                           static_cast<float*>(rel_h.data()),
+                           static_cast<float*>(rel_w.data()), batch, heads,
+                           side, dim, nullptr);
+  std::vector<double> expected_h(terms), expected_w(terms);
+  for (std::size_t h = 0; h < heads; ++h)
+    for (std::size_t b = 0; b < batch; ++b)
+      for (std::size_t q = 0; q < positions; ++q)
+        for (std::size_t k = 0; k < side; ++k) {
+          double sum_h = 0, sum_w = 0;
+          for (std::size_t c = 0; c < dim; ++c) {
+            const double value = qkv[(b * positions + q) * width + h * dim + c];
+            sum_h += value * table_h[(q / side + side - 1 - k) * dim + c];
+            sum_w += value * table_w[(q % side + side - 1 - k) * dim + c];
+          }
+          const auto i = ((h * batch + b) * positions + q) * side + k;
+          expected_h[i] = sum_h;
+          expected_w[i] = sum_w;
+        }
+  const auto actual_h = Readback<float>(rel_h, terms);
+  const auto actual_w = Readback<float>(rel_w, terms);
+  RequireClose(actual_h, expected_h, 1e-6, "RelPosTermsFloat rel_h");
+  RequireClose(actual_w, expected_w, 1e-6, "RelPosTermsFloat rel_w");
+  const auto rows = heads * batch * positions;
+  const auto scores = Floats(lcg, rows * positions, 8.F);
+  const auto scores_gpu = Upload(scores);
+  DeviceBuffer probabilities(rows * positions * sizeof(float));
+  native::BiasSoftmaxFloat(static_cast<const float*>(scores_gpu.data()),
+                           static_cast<const float*>(rel_h.data()),
+                           static_cast<const float*>(rel_w.data()),
+                           static_cast<float*>(probabilities.data()), rows,
+                           positions, side, 0.125F, nullptr);
+  std::vector<double> expected(rows * positions);
+  for (std::size_t r = 0; r < rows; ++r) {
+    std::vector<double> s(positions);
+    double maximum = -1e300, sum = 0;
+    for (std::size_t k = 0; k < positions; ++k) {
+      s[k] = double(scores[r * positions + k]) * 0.125 +
+             (double(actual_h[r * side + k / side]) +
+              actual_w[r * side + k % side]);
+      maximum = std::max(maximum, s[k]);
+    }
+    for (std::size_t k = 0; k < positions; ++k)
+      sum += std::exp(s[k] - maximum);
+    for (std::size_t k = 0; k < positions; ++k)
+      expected[r * positions + k] = std::exp(s[k] - maximum) / sum;
+  }
+  RequireClose(Readback<float>(probabilities, expected.size()), expected, 1e-6,
+               "BiasSoftmaxFloat with relative positions");
+}
+
+// The pointwise and copy kernels of the fp32 mode.
+void FloatPointwise() {
+  Lcg lcg{41};
+  // Window partition and im2col move FP32 values exactly as the bf16 copies
+  // move BF16 values: compare with the bf16 kernels on BF16-valued input.
+  {
+    constexpr std::size_t grid = 5, window = 3, per_side = 2, width = 4;
+    std::vector<Bf16> bits(grid * grid * width);
+    std::vector<float> values(bits.size());
+    for (std::size_t i = 0; i < bits.size(); ++i) {
+      bits[i] = lcg.Bits(4.F);
+      values[i] = Read(bits[i]);
+    }
+    const auto bits_gpu = Upload(bits), values_gpu = Upload(values);
+    const auto count = per_side * per_side * window * window * width;
+    DeviceBuffer windows16(count * sizeof(Bf16)),
+        windows32(count * sizeof(float));
+    native::Check(hipMemset(windows32.data(), 0x5a, windows32.size()),
+                  "fill FP32 window output");
+    native::WindowPartition(bits_gpu.data(), windows16.data(), grid, window,
+                            per_side, width, nullptr);
+    native::WindowPartitionFloat(static_cast<const float*>(values_gpu.data()),
+                                 static_cast<float*>(windows32.data()), grid,
+                                 window, per_side, width, nullptr);
+    const auto w16 = Readback<Bf16>(windows16, count);
+    const auto w32 = Readback<float>(windows32, count);
+    for (std::size_t i = 0; i < count; ++i)
+      Require(w32[i] == Read(w16[i]) && !std::signbit(w32[i] - Read(w16[i])),
+              "WindowPartitionFloat differs from WindowPartition at " +
+                  std::to_string(i));
+    DeviceBuffer restored(values.size() * sizeof(float));
+    native::WindowUnpartitionFloat(static_cast<const float*>(windows32.data()),
+                                   static_cast<float*>(restored.data()), grid,
+                                   window, per_side, width, nullptr);
+    Require(Readback<float>(restored, values.size()) == values,
+            "WindowUnpartitionFloat does not invert WindowPartitionFloat");
+    for (const std::size_t stride : {std::size_t{1}, std::size_t{2}}) {
+      const auto out = (grid - 1) / stride + 1;
+      const auto columns = out * out * width * 9;
+      DeviceBuffer c16(columns * sizeof(Bf16)), c32(columns * sizeof(float));
+      native::Im2Col3x3(bits_gpu.data(), c16.data(), grid, grid, width, stride,
+                        nullptr);
+      native::Im2Col3x3Float(static_cast<const float*>(values_gpu.data()),
+                             static_cast<float*>(c32.data()), grid, grid, width,
+                             stride, nullptr);
+      const auto a = Readback<Bf16>(c16, columns);
+      const auto b = Readback<float>(c32, columns);
+      for (std::size_t i = 0; i < columns; ++i)
+        Require(b[i] == Read(a[i]), "Im2Col3x3Float differs from Im2Col3x3");
+    }
+  }
+  // LayerNorm2d, the FP32 row LayerNorm, GELU, quick GELU, add, broadcast.
+  {
+    constexpr std::size_t pixels = 13, channels = 40;
+    const auto x = Floats(lcg, pixels * channels, 6.F);
+    std::vector<Bf16> weight(channels), bias(channels);
+    for (std::size_t c = 0; c < channels; ++c) {
+      weight[c] = lcg.Bits(3.F);
+      bias[c] = lcg.Bits(1.F);
+    }
+    const auto x_gpu = Upload(x), w_gpu = Upload(weight), b_gpu = Upload(bias);
+    DeviceBuffer y(x.size() * sizeof(float)), rows(x.size() * sizeof(float));
+    native::LayerNorm2dFloat(
+        static_cast<const float*>(x_gpu.data()), w_gpu.data(), b_gpu.data(),
+        static_cast<float*>(y.data()), pixels, channels, 1e-6F, nullptr);
+    native::LayerNormFloatToFloat(
+        static_cast<const float*>(x_gpu.data()), w_gpu.data(), b_gpu.data(),
+        static_cast<float*>(rows.data()), pixels, channels, 1e-6F, nullptr);
+    std::vector<double> expected(x.size());
+    for (std::size_t p = 0; p < pixels; ++p) {
+      double mean = 0, variance = 0;
+      for (std::size_t c = 0; c < channels; ++c)
+        mean += x[p * channels + c];
+      mean /= channels;
+      for (std::size_t c = 0; c < channels; ++c)
+        variance += (x[p * channels + c] - mean) * (x[p * channels + c] - mean);
+      variance /= channels;
+      for (std::size_t c = 0; c < channels; ++c)
+        expected[p * channels + c] =
+            Read(weight[c]) *
+                ((x[p * channels + c] - mean) / std::sqrt(variance + 1e-6)) +
+            Read(bias[c]);
+    }
+    RequireClose(Readback<float>(y, x.size()), expected, 1e-6,
+                 "LayerNorm2dFloat");
+    RequireClose(Readback<float>(rows, x.size()), expected, 1e-6,
+                 "LayerNormFloatToFloat");
+
+    DeviceBuffer gelu(x.size() * sizeof(float)),
+        quick(x.size() * sizeof(float)), sum(x.size() * sizeof(float));
+    native::GeluFloat(static_cast<const float*>(x_gpu.data()),
+                      static_cast<float*>(gelu.data()), x.size(), nullptr);
+    native::QuickGeluFloat(static_cast<const float*>(x_gpu.data()),
+                           static_cast<float*>(quick.data()), x.size(),
+                           nullptr);
+    native::AddFloat(static_cast<const float*>(x_gpu.data()),
+                     static_cast<const float*>(y.data()),
+                     static_cast<float*>(sum.data()), x.size(), nullptr);
+    const auto normed = Readback<float>(y, x.size());
+    std::vector<double> e_gelu(x.size()), e_quick(x.size()), e_sum(x.size());
+    for (std::size_t i = 0; i < x.size(); ++i) {
+      const double v = x[i];
+      e_gelu[i] = 0.5 * v * (1 + std::erf(v / std::sqrt(2.0)));
+      e_quick[i] = v / (1 + std::exp(-1.702 * v));
+      e_sum[i] = v + normed[i];
+    }
+    RequireClose(Readback<float>(gelu, x.size()), e_gelu, 1e-6, "GeluFloat");
+    RequireClose(Readback<float>(quick, x.size()), e_quick, 1e-6,
+                 "QuickGeluFloat");
+    const auto added = Readback<float>(sum, x.size());
+    for (std::size_t i = 0; i < x.size(); ++i)
+      Require(added[i] == x[i] + normed[i], "AddFloat is not one FP32 sum");
+    DeviceBuffer broadcast(3 * channels * sizeof(float));
+    native::BroadcastWiden(b_gpu.data(), static_cast<float*>(broadcast.data()),
+                           3, channels, nullptr);
+    const auto widened = Readback<float>(broadcast, 3 * channels);
+    for (std::size_t i = 0; i < widened.size(); ++i)
+      Require(widened[i] == Read(bias[i % channels]), "BroadcastWiden");
+  }
+  // PatchifyFloat equals the widened bf16 Patchify.
+  {
+    constexpr std::size_t side = unlimited_svg::kImageSide, patch = 16;
+    constexpr std::size_t count =
+        (side / patch) * (side / patch) * 3 * patch * patch;
+    std::vector<std::uint8_t> pixels(side * side * 3);
+    for (std::size_t i = 0; i < pixels.size(); ++i)
+      pixels[i] = static_cast<std::uint8_t>((i * 2654435761U) >> 24);
+    std::vector<Bf16> lut(256);
+    for (std::size_t v = 0; v < lut.size(); ++v)
+      lut[v] = Round((float(v) / 255.F - 0.5F) / 0.5F);
+    const auto pixels_gpu = Upload(pixels), lut_gpu = Upload(lut);
+    DeviceBuffer p16(count * sizeof(Bf16)), p32(count * sizeof(float));
+    native::Patchify(static_cast<const std::uint8_t*>(pixels_gpu.data()),
+                     lut_gpu.data(), p16.data(), nullptr);
+    native::PatchifyFloat(static_cast<const std::uint8_t*>(pixels_gpu.data()),
+                          lut_gpu.data(), static_cast<float*>(p32.data()),
+                          nullptr);
+    const auto a = Readback<Bf16>(p16, count);
+    const auto b = Readback<float>(p32, count);
+    for (std::size_t i = 0; i < count; ++i)
+      Require(b[i] == Read(a[i]), "PatchifyFloat differs from Patchify");
+  }
+}
+
 }  // namespace
 
 int main() {
@@ -556,7 +888,10 @@ int main() {
     FloatLayerNorms();
     QuickGelu();
     AddAndConcat();
-    std::cout << "vision kernels match their host formulas\n";
+    FloatGemms();
+    FloatRelPosSoftmax();
+    FloatPointwise();
+    std::cout << "vision kernels match their host formulas (bf16 and fp32)\n";
     return 0;
   } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';

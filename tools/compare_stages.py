@@ -15,6 +15,11 @@ Modes (plan 3.10, T5 and T6; gate G2 as restated by plan 12 A3):
            they do not change the verdict. (The original G2, relative L2
            <= 2e-2 per stage and hard at 5e-2, failed on clip_out, projected
            and image_rows; docs/QUALITY.md records it.)
+           With --gate v (plan 10 section 4, the fp32 vision mode against the
+           FP32 PyTorch tower): pixels exact; sam_out, clip_out, projected and
+           image_rows each with relative L2 <= 1e-3 and median per-row
+           relative error <= 1e-3 (target 1e-5, reported); the position
+           tables are reported (FP32 sums), not gated.
   decoder  gate G3 for a run with the reference embeddings injected:
            input_embeds exact, every layer.N.out relative L2 <= 1e-3, router
            ids identical in >= 99.9 % of entries, argmax of logits steps 0..7
@@ -69,6 +74,9 @@ G2_ROW_MEDIAN = 2e-2
 G2_L2 = 7e-2
 G2_SAM = "sam_out"
 G2_LATER = ("clip_out", "projected", "image_rows")
+# Gate V (plan 10 section 4): fp32 vision against the FP32 PyTorch tower.
+V_BOUND = 1e-3
+V_TARGET = 1e-5
 G3_LAYER = 1e-3
 G3_ROUTER = 0.999
 G3_STEPS = 8
@@ -441,6 +449,19 @@ def position_check(name: str, ours: Ours, references: References, base: str, tot
     try:
         base_bits, base_dtype = ours.load(base)
         total_bits, total_dtype = ours.load(total)
+        if base_dtype == total_dtype == "float32":
+            # fp32 mode: total == float32(base + table), no rounding to bf16.
+            record["rule"] = f"{total} == float32({base} + {table_name})"
+            width = total_bits.shape[1]
+            table = as_rows(references.load(table_name), width, table_name)[skip_rows:]
+            total_bits = total_bits[total_bits.shape[0] - table.shape[0]:] if skip_rows else total_bits
+            if base_bits.shape != table.shape or total_bits.shape != table.shape:
+                raise Failure(f"shapes {list(base_bits.shape)}, {list(total_bits.shape)}, "
+                              f"table {list(table.shape)}")
+            expected = (base_bits.astype(np.float32) + table.astype(np.float32)).astype(np.float32)
+            record.update(metrics(total_bits, expected))
+            record["status"] = "compared"
+            return record
         if base_dtype != "bf16" or total_dtype != "bf16":
             raise Failure("position checks need bf16 stages")
         width = total_bits.shape[1]
@@ -521,6 +542,38 @@ def vision_gates(stages: dict[str, dict[str, Any]], derived: list[dict[str, Any]
         good = record["exact_equal"] == record["elements"]
         gates.append(gate(record["name"], "pass" if good else "fail", requirement,
                           {"max_ulp": record["max_ulp"], "identical": record["exact_fraction"]}))
+    return gates
+
+
+def vision_gates_v(stages: dict[str, dict[str, Any]],
+                   derived: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Gate V: the fp32 tower against the FP32 PyTorch tower."""
+    gates = [exact_gate(stages, "pixels")]
+    for name in VISION_GATED:
+        record = stages.get(name)
+        compared = bool(record) and record.get("status") == "compared"
+        relative = record.get("relative_l2") if compared else None
+        median = record.get("median_row_relative") if compared else None
+        good = (relative is not None and median is not None
+                and relative <= V_BOUND and median <= V_BOUND)
+        if compared:
+            value: Any = {"relative_l2": relative, "median_row_relative": median,
+                          "max_row_relative": record.get("max_row_relative"),
+                          "target_1e-5_met": bool(good and relative <= V_TARGET
+                                                  and median <= V_TARGET)}
+        else:
+            value = (record or {}).get("error", "missing")
+        gates.append(gate(f"V {name}", "pass" if good else "fail",
+                          f"relative L2 <= {V_BOUND} and median row relative error <= {V_BOUND}",
+                          value))
+    for record in derived:
+        if record["status"] != "compared":
+            gates.append(gate(record["name"], "reported", "FP32 sum, not gated",
+                              record.get("error") or ", ".join(record.get("missing", []))))
+            continue
+        gates.append(gate(record["name"], "reported", "FP32 sum, not gated",
+                          {"identical": record["exact_fraction"], "max_abs": record["max_abs"],
+                           "relative_l2": record["relative_l2"]}))
     return gates
 
 
@@ -765,6 +818,9 @@ def main(argv: list[str]) -> int:
                         help="docs/artifacts/vision-floor.json: report the reference's MATH-attention "
                              "figures beside ours (vision and all modes; the verdict does not use them)")
     parser.add_argument("--report-only", action="store_true")
+    parser.add_argument("--gate", choices=("g2", "v"), default="g2",
+                        help="vision and all modes: g2 for the bf16 tower against the card's run "
+                             "(default), v for the fp32 tower against the FP32 PyTorch tower")
     args = parser.parse_args(argv)
     floor = json.loads(args.floor.read_text()) if args.floor else None
 
@@ -797,6 +853,9 @@ def main(argv: list[str]) -> int:
             report["target"] = target
             print(f"target bit-identical: {'met' if target['met'] else 'missed'}"
                   + ("" if target["met"] else f" ({', '.join(target['not_identical'])})"))
+        elif args.gate == "v":
+            gates = vision_gates_v(stages, derived)
+            report["gate_set"] = "V"
         else:
             gates = vision_gates(stages, derived, floor)
             if args.floor:

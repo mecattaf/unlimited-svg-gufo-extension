@@ -257,7 +257,7 @@ std::vector<float> InterpolateLinear(std::span<const float> table,
   return result;
 }
 
-VisionTables BuildVisionTables(const TensorLookup& tensors) {
+VisionTablesFloat BuildVisionTablesFloat(const TensorLookup& tensors) {
   const SamConfig sam;
   const ClipConfig clip;
   const std::size_t native_length = 2 * sam.native_grid - 1;  // 127
@@ -285,18 +285,18 @@ VisionTables BuildVisionTables(const TensorLookup& tensors) {
       tensors, "model.vision_model.embeddings.position_embedding.weight",
       clip_shape);
 
-  VisionTables tables;
+  VisionTablesFloat tables;
   // get_abs_pos_sam: [1, 64, 64, 768] NHWC, antialiased bicubic to 128x128.
-  tables.sam_positions = RoundAll(
+  tables.sam_positions =
       ResizeBicubicAntialias(sam_source, sam.native_grid, sam.native_grid,
-                             sam.width, sam.grid, sam.grid));
+                             sam.width, sam.grid, sam.grid);
 
   // get_rel_pos for the global blocks: [127, 64] linearly to [255, 64].
   for (std::size_t i = 0; i < sam.global_blocks.size(); ++i) {
-    tables.global_rel_h[i] = RoundAll(
-        InterpolateLinear(rel_h[i], native_length, sam.head_dim, length));
-    tables.global_rel_w[i] = RoundAll(
-        InterpolateLinear(rel_w[i], native_length, sam.head_dim, length));
+    tables.global_rel_h[i] =
+        InterpolateLinear(rel_h[i], native_length, sam.head_dim, length);
+    tables.global_rel_w[i] =
+        InterpolateLinear(rel_w[i], native_length, sam.head_dim, length);
   }
 
   // get_abs_pos: row 0 (the class position) unchanged; rows 1..256 as a
@@ -305,11 +305,25 @@ VisionTables BuildVisionTables(const TensorLookup& tensors) {
       std::span<const float>(clip_source).subspan(clip.width), clip.native_grid,
       clip.native_grid, clip.width, clip.grid, clip.grid);
   tables.clip_positions.reserve(CheckedMul(clip.tokens, clip.width));
-  for (std::size_t c = 0; c < clip.width; ++c)
-    tables.clip_positions.push_back(RoundToBf16(clip_source[c]));
-  const auto rows = RoundAll(grid);
-  tables.clip_positions.insert(tables.clip_positions.end(), rows.begin(),
-                               rows.end());
+  tables.clip_positions.insert(
+      tables.clip_positions.end(), clip_source.begin(),
+      clip_source.begin() + static_cast<std::ptrdiff_t>(clip.width));
+  tables.clip_positions.insert(tables.clip_positions.end(), grid.begin(),
+                               grid.end());
+  return tables;
+}
+
+// The bf16 tables: every FP32 value rounded once (row 0 of the CLIP table is
+// a widened bf16 value, so its rounding is exact).
+VisionTables BuildVisionTables(const TensorLookup& tensors) {
+  const auto source = BuildVisionTablesFloat(tensors);
+  VisionTables tables;
+  tables.sam_positions = RoundAll(source.sam_positions);
+  for (std::size_t i = 0; i < source.global_rel_h.size(); ++i) {
+    tables.global_rel_h[i] = RoundAll(source.global_rel_h[i]);
+    tables.global_rel_w[i] = RoundAll(source.global_rel_w[i]);
+  }
+  tables.clip_positions = RoundAll(source.clip_positions);
   return tables;
 }
 
