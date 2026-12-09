@@ -1,0 +1,1181 @@
+{
+ "schema": "unlimited_svg.rubric.v1",
+ "generated": "2026-12-09",
+ "tool": "tools/rubric.py score, tools/rubric_table.py",
+ "inputs": "bench/inputs (the twelve original gallery files, manifest.json, published/<id>.svg); not in this repository",
+ "renderer": "resvg_py 0.5.0 with Arimo/Tinos/Cousine; SSIM numpy-uniform7 (skimage not installed); every SVG first-id-wins",
+ "paths": "relative to the qualification scratch directory on the compute host",
+ "logs": {
+  "all12": "logs/rub-score-all12-1.log",
+  "short8_reproduction": "logs/rub-score-short8-1.log"
+ },
+ "reproduction_of_scout_c": {
+  "what": "tools/rubric.py score on the retained outputs of the ten short-eight labels of x1/c/tables-short8.md, then tools/rubric_table.py with the same ids, labels and noise group",
+  "table_identical_to_x1/c/tables-short8.md": true,
+  "results_compared": 80,
+  "metric_or_completion_fields_differing_from_x1/c/scores.json": 0,
+  "content_boxes_and_prepared_pixels": "computed by tools/rubric.py from the original files; content box equal to the bench reference meta.json prepared_content_box and the prepared square pixel-identical to the bench reference prepared.png for all 12 inputs (logs/rub-check-prepared-1.log)"
+ },
+ "published_vs_input": {
+  "charts-19e595f4": {
+   "psnr_db": 22.015,
+   "ssim_gray": 0.93436
+  },
+  "cad-9814b04d": {
+   "psnr_db": 16.639,
+   "ssim_gray": 0.89953
+  },
+  "architecture-6e8bdc68": {
+   "psnr_db": 19.859,
+   "ssim_gray": 0.88429
+  },
+  "charts-19b91e6d": {
+   "psnr_db": 28.169,
+   "ssim_gray": 0.99139
+  },
+  "charts-010e8a68": {
+   "psnr_db": 17.998,
+   "ssim_gray": 0.88725
+  },
+  "architecture-bc5b09f1": {
+   "psnr_db": 17.558,
+   "ssim_gray": 0.87737
+  },
+  "science-364cf011": {
+   "psnr_db": 18.52,
+   "ssim_gray": 0.83925
+  },
+  "cad-212c653c": {
+   "psnr_db": 22.41,
+   "ssim_gray": 0.95696
+  },
+  "calligraphy-b2036e4c": {
+   "psnr_db": 25.66,
+   "ssim_gray": 0.93479
+  },
+  "people-e9843df0": {
+   "psnr_db": 20.205,
+   "ssim_gray": 0.76436
+  },
+  "scenes-b889a604": {
+   "psnr_db": 17.718,
+   "ssim_gray": 0.54234
+  },
+  "nature-1056d11e": {
+   "psnr_db": 17.156,
+   "ssim_gray": 0.60122
+  }
+ },
+ "runs": {
+  "pytorch-bf16": {
+   "dir": "bench/reference",
+   "results": {
+    "charts-19e595f4": {
+     "tokens": 806,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 18.749,
+       "ssim_gray": 0.90993,
+       "mse": 867.265
+      },
+      "vs_published": {
+       "psnr_db": 18.995,
+       "ssim_gray": 0.93584,
+       "mse": 819.511
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "cad-9814b04d": {
+     "tokens": 775,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 15.202,
+       "ssim_gray": 0.88604,
+       "mse": 1963.003
+      },
+      "vs_published": {
+       "psnr_db": 15.743,
+       "ssim_gray": 0.93596,
+       "mse": 1733.045
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "architecture-6e8bdc68": {
+     "tokens": 868,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 16.172,
+       "ssim_gray": 0.81867,
+       "mse": 1570.036
+      },
+      "vs_published": {
+       "psnr_db": 15.735,
+       "ssim_gray": 0.85522,
+       "mse": 1736.312
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "charts-19b91e6d": {
+     "tokens": 642,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 19.525,
+       "ssim_gray": 0.96424,
+       "mse": 725.434
+      },
+      "vs_published": {
+       "psnr_db": 19.278,
+       "ssim_gray": 0.96501,
+       "mse": 767.815
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "charts-010e8a68": {
+     "tokens": 1397,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 16.142,
+       "ssim_gray": 0.84857,
+       "mse": 1580.734
+      },
+      "vs_published": {
+       "psnr_db": 16.574,
+       "ssim_gray": 0.88526,
+       "mse": 1431.261
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "architecture-bc5b09f1": {
+     "tokens": 2486,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 11.823,
+       "ssim_gray": 0.76448,
+       "mse": 4273.374
+      },
+      "vs_published": {
+       "psnr_db": 11.305,
+       "ssim_gray": 0.76993,
+       "mse": 4814.51
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "science-364cf011": {
+     "tokens": 3088,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 13.863,
+       "ssim_gray": 0.78681,
+       "mse": 2671.775
+      },
+      "vs_published": {
+       "psnr_db": 13.438,
+       "ssim_gray": 0.81587,
+       "mse": 2946.555
+      },
+      "dup_ids_renamed": 1
+     }
+    },
+    "cad-212c653c": {
+     "tokens": 3091,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 16.826,
+       "ssim_gray": 0.90435,
+       "mse": 1350.393
+      },
+      "vs_published": {
+       "psnr_db": 17.219,
+       "ssim_gray": 0.9132,
+       "mse": 1233.698
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "calligraphy-b2036e4c": {
+     "tokens": 8484,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 20.373,
+       "ssim_gray": 0.88312,
+       "mse": 596.733
+      },
+      "vs_published": {
+       "psnr_db": 19.599,
+       "ssim_gray": 0.89528,
+       "mse": 713.214
+      },
+      "dup_ids_renamed": 1
+     }
+    },
+    "people-e9843df0": {
+     "tokens": 10969,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 20.146,
+       "ssim_gray": 0.70858,
+       "mse": 628.724
+      },
+      "vs_published": {
+       "psnr_db": 22.883,
+       "ssim_gray": 0.725,
+       "mse": 334.823
+      },
+      "dup_ids_renamed": 5
+     }
+    },
+    "scenes-b889a604": {
+     "tokens": 9883,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 16.997,
+       "ssim_gray": 0.52159,
+       "mse": 1298.29
+      },
+      "vs_published": {
+       "psnr_db": 18.536,
+       "ssim_gray": 0.77115,
+       "mse": 910.829
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "nature-1056d11e": {
+     "tokens": 30000,
+     "eos": false,
+     "xml_valid": false,
+     "completion_from": "token_ids.json",
+     "raster_salvaged": {
+      "vs_input": {
+       "psnr_db": 17.419,
+       "ssim_gray": 0.60182,
+       "mse": 1178.07
+      },
+      "vs_published": {
+       "psnr_db": 17.84,
+       "ssim_gray": 0.73777,
+       "mse": 1069.306
+      },
+      "dup_ids_renamed": 1
+     }
+    }
+   }
+  },
+  "pytorch-fp32": {
+   "dir": "ref2/outputs-fp32 (copies of x1/c/runs/f32-eff)",
+   "results": {
+    "charts-19e595f4": {
+     "tokens": 758,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 17.689,
+       "ssim_gray": 0.89808,
+       "mse": 1106.963
+      },
+      "vs_published": {
+       "psnr_db": 18.109,
+       "ssim_gray": 0.93106,
+       "mse": 1005.016
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "cad-9814b04d": {
+     "tokens": 770,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 16.735,
+       "ssim_gray": 0.89996,
+       "mse": 1379.067
+      },
+      "vs_published": {
+       "psnr_db": 17.569,
+       "ssim_gray": 0.94625,
+       "mse": 1138.075
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "architecture-6e8bdc68": {
+     "tokens": 870,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 20.249,
+       "ssim_gray": 0.88326,
+       "mse": 613.981
+      },
+      "vs_published": {
+       "psnr_db": 19.323,
+       "ssim_gray": 0.91677,
+       "mse": 759.973
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "charts-19b91e6d": {
+     "tokens": 652,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 23.194,
+       "ssim_gray": 0.97977,
+       "mse": 311.628
+      },
+      "vs_published": {
+       "psnr_db": 22.943,
+       "ssim_gray": 0.98038,
+       "mse": 330.197
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "charts-010e8a68": {
+     "tokens": 1525,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 17.569,
+       "ssim_gray": 0.88132,
+       "mse": 1138.162
+      },
+      "vs_published": {
+       "psnr_db": 19.102,
+       "ssim_gray": 0.93612,
+       "mse": 799.66
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "architecture-bc5b09f1": {
+     "tokens": 1961,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 14.41,
+       "ssim_gray": 0.80616,
+       "mse": 2355.39
+      },
+      "vs_published": {
+       "psnr_db": 13.707,
+       "ssim_gray": 0.81993,
+       "mse": 2769.377
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "science-364cf011": {
+     "tokens": 3215,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 14.667,
+       "ssim_gray": 0.80548,
+       "mse": 2220.227
+      },
+      "vs_published": {
+       "psnr_db": 14.358,
+       "ssim_gray": 0.83846,
+       "mse": 2383.837
+      },
+      "dup_ids_renamed": 1
+     }
+    },
+    "cad-212c653c": {
+     "tokens": 3152,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 18.275,
+       "ssim_gray": 0.92001,
+       "mse": 967.274
+      },
+      "vs_published": {
+       "psnr_db": 18.973,
+       "ssim_gray": 0.93474,
+       "mse": 823.77
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "calligraphy-b2036e4c": {
+     "missing": true
+    },
+    "people-e9843df0": {
+     "missing": true
+    },
+    "scenes-b889a604": {
+     "missing": true
+    },
+    "nature-1056d11e": {
+     "missing": true
+    }
+   }
+  },
+  "pytorch-fp32-capped": {
+   "dir": "ref2/outputs-fp32-capped (copy of x1/c/runs/nat-f32-eff, max_new_tokens 20000)",
+   "results": {
+    "charts-19e595f4": {
+     "missing": true
+    },
+    "cad-9814b04d": {
+     "missing": true
+    },
+    "architecture-6e8bdc68": {
+     "missing": true
+    },
+    "charts-19b91e6d": {
+     "missing": true
+    },
+    "charts-010e8a68": {
+     "missing": true
+    },
+    "architecture-bc5b09f1": {
+     "missing": true
+    },
+    "science-364cf011": {
+     "missing": true
+    },
+    "cad-212c653c": {
+     "missing": true
+    },
+    "calligraphy-b2036e4c": {
+     "missing": true
+    },
+    "people-e9843df0": {
+     "missing": true
+    },
+    "scenes-b889a604": {
+     "missing": true
+    },
+    "nature-1056d11e": {
+     "tokens": 20000,
+     "eos": false,
+     "xml_valid": false,
+     "completion_from": "token_ids.json",
+     "raster_salvaged": {
+      "vs_input": {
+       "psnr_db": 16.518,
+       "ssim_gray": 0.56968,
+       "mse": 1449.709
+      },
+      "vs_published": {
+       "psnr_db": 16.734,
+       "ssim_gray": 0.66518,
+       "mse": 1379.28
+      },
+      "dup_ids_renamed": 1
+     }
+    }
+   }
+  },
+  "ext-0.1.0": {
+   "dir": "runs/t9",
+   "results": {
+    "charts-19e595f4": {
+     "tokens": 920,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 15.547,
+       "ssim_gray": 0.87555,
+       "mse": 1812.902
+      },
+      "vs_published": {
+       "psnr_db": 15.579,
+       "ssim_gray": 0.90131,
+       "mse": 1799.655
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "cad-9814b04d": {
+     "tokens": 802,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 16.218,
+       "ssim_gray": 0.89292,
+       "mse": 1553.305
+      },
+      "vs_published": {
+       "psnr_db": 17.106,
+       "ssim_gray": 0.94621,
+       "mse": 1266.21
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "architecture-6e8bdc68": {
+     "tokens": 875,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 15.556,
+       "ssim_gray": 0.78868,
+       "mse": 1809.0
+      },
+      "vs_published": {
+       "psnr_db": 14.867,
+       "ssim_gray": 0.82001,
+       "mse": 2120.253
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "charts-19b91e6d": {
+     "tokens": 685,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 18.777,
+       "ssim_gray": 0.95747,
+       "mse": 861.705
+      },
+      "vs_published": {
+       "psnr_db": 18.548,
+       "ssim_gray": 0.95833,
+       "mse": 908.409
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "charts-010e8a68": {
+     "tokens": 1460,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 16.801,
+       "ssim_gray": 0.86845,
+       "mse": 1358.237
+      },
+      "vs_published": {
+       "psnr_db": 17.341,
+       "ssim_gray": 0.90415,
+       "mse": 1199.569
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "architecture-bc5b09f1": {
+     "tokens": 2187,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 15.129,
+       "ssim_gray": 0.82235,
+       "mse": 1996.14
+      },
+      "vs_published": {
+       "psnr_db": 14.014,
+       "ssim_gray": 0.82744,
+       "mse": 2580.399
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "science-364cf011": {
+     "tokens": 3243,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 15.977,
+       "ssim_gray": 0.79415,
+       "mse": 1641.877
+      },
+      "vs_published": {
+       "psnr_db": 15.591,
+       "ssim_gray": 0.83266,
+       "mse": 1794.674
+      },
+      "dup_ids_renamed": 1
+     }
+    },
+    "cad-212c653c": {
+     "tokens": 3246,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 17.327,
+       "ssim_gray": 0.90728,
+       "mse": 1203.24
+      },
+      "vs_published": {
+       "psnr_db": 17.782,
+       "ssim_gray": 0.9196,
+       "mse": 1083.531
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "calligraphy-b2036e4c": {
+     "tokens": 8618,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 20.811,
+       "ssim_gray": 0.89058,
+       "mse": 539.439
+      },
+      "vs_published": {
+       "psnr_db": 19.963,
+       "ssim_gray": 0.90199,
+       "mse": 655.887
+      },
+      "dup_ids_renamed": 3
+     }
+    },
+    "people-e9843df0": {
+     "tokens": 10521,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 20.122,
+       "ssim_gray": 0.75694,
+       "mse": 632.284
+      },
+      "vs_published": {
+       "psnr_db": 23.493,
+       "ssim_gray": 0.7666,
+       "mse": 290.933
+      },
+      "dup_ids_renamed": 5
+     }
+    },
+    "scenes-b889a604": {
+     "tokens": 10761,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 17.83,
+       "ssim_gray": 0.53157,
+       "mse": 1071.814
+      },
+      "vs_published": {
+       "psnr_db": 19.349,
+       "ssim_gray": 0.79594,
+       "mse": 755.438
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "nature-1056d11e": {
+     "tokens": 30000,
+     "eos": false,
+     "xml_valid": false,
+     "completion_from": "token_ids.json"
+    }
+   }
+  },
+  "pytorch-bf16-math": {
+   "dir": "x1/c/runs/bf16-math",
+   "results": {
+    "charts-19e595f4": {
+     "tokens": 766,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 16.078,
+       "ssim_gray": 0.88256,
+       "mse": 1604.228
+      },
+      "vs_published": {
+       "psnr_db": 16.433,
+       "ssim_gray": 0.91693,
+       "mse": 1478.281
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "architecture-6e8bdc68": {
+     "tokens": 872,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 17.226,
+       "ssim_gray": 0.83179,
+       "mse": 1231.701
+      },
+      "vs_published": {
+       "psnr_db": 16.847,
+       "ssim_gray": 0.86903,
+       "mse": 1343.986
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "cad-9814b04d": {
+     "tokens": 798,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 14.59,
+       "ssim_gray": 0.8759,
+       "mse": 2259.606
+      },
+      "vs_published": {
+       "psnr_db": 14.164,
+       "ssim_gray": 0.91043,
+       "mse": 2492.662
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "charts-19b91e6d": {
+     "tokens": 702,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 18.69,
+       "ssim_gray": 0.95722,
+       "mse": 879.246
+      },
+      "vs_published": {
+       "psnr_db": 18.427,
+       "ssim_gray": 0.95752,
+       "mse": 934.038
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "charts-010e8a68": {
+     "tokens": 1473,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 17.186,
+       "ssim_gray": 0.88017,
+       "mse": 1243.1
+      },
+      "vs_published": {
+       "psnr_db": 18.012,
+       "ssim_gray": 0.92011,
+       "mse": 1027.787
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "architecture-bc5b09f1": {
+     "tokens": 2244,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 13.729,
+       "ssim_gray": 0.79325,
+       "mse": 2755.573
+      },
+      "vs_published": {
+       "psnr_db": 12.782,
+       "ssim_gray": 0.79282,
+       "mse": 3426.73
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "science-364cf011": {
+     "tokens": 2985,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 16.963,
+       "ssim_gray": 0.81369,
+       "mse": 1308.44
+      },
+      "vs_published": {
+       "psnr_db": 16.504,
+       "ssim_gray": 0.84588,
+       "mse": 1454.489
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "cad-212c653c": {
+     "tokens": 3229,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 17.174,
+       "ssim_gray": 0.90659,
+       "mse": 1246.473
+      },
+      "vs_published": {
+       "psnr_db": 17.813,
+       "ssim_gray": 0.91964,
+       "mse": 1076.017
+      },
+      "dup_ids_renamed": 0
+     }
+    }
+   }
+  },
+  "pytorch-d32": {
+   "dir": "x1/c/runs/d32",
+   "results": {
+    "charts-19e595f4": {
+     "tokens": 758,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 17.689,
+       "ssim_gray": 0.89808,
+       "mse": 1106.963
+      },
+      "vs_published": {
+       "psnr_db": 18.109,
+       "ssim_gray": 0.93106,
+       "mse": 1005.016
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "architecture-6e8bdc68": {
+     "tokens": 870,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 20.148,
+       "ssim_gray": 0.8819,
+       "mse": 628.494
+      },
+      "vs_published": {
+       "psnr_db": 19.08,
+       "ssim_gray": 0.91214,
+       "mse": 803.675
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "cad-9814b04d": {
+     "tokens": 758,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 16.684,
+       "ssim_gray": 0.8998,
+       "mse": 1395.32
+      },
+      "vs_published": {
+       "psnr_db": 19.218,
+       "ssim_gray": 0.96174,
+       "mse": 778.579
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "charts-19b91e6d": {
+     "tokens": 688,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 22.845,
+       "ssim_gray": 0.9783,
+       "mse": 337.775
+      },
+      "vs_published": {
+       "psnr_db": 22.769,
+       "ssim_gray": 0.97957,
+       "mse": 343.698
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "charts-010e8a68": {
+     "tokens": 1516,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 17.78,
+       "ssim_gray": 0.88838,
+       "mse": 1084.02
+      },
+      "vs_published": {
+       "psnr_db": 19.098,
+       "ssim_gray": 0.9305,
+       "mse": 800.403
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "architecture-bc5b09f1": {
+     "tokens": 2120,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 12.591,
+       "ssim_gray": 0.80178,
+       "mse": 3580.863
+      },
+      "vs_published": {
+       "psnr_db": 12.091,
+       "ssim_gray": 0.80898,
+       "mse": 4017.473
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "science-364cf011": {
+     "tokens": 3152,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 12.64,
+       "ssim_gray": 0.78921,
+       "mse": 3540.703
+      },
+      "vs_published": {
+       "psnr_db": 12.398,
+       "ssim_gray": 0.80757,
+       "mse": 3743.494
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "cad-212c653c": {
+     "tokens": 3151,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 18.198,
+       "ssim_gray": 0.91968,
+       "mse": 984.697
+      },
+      "vs_published": {
+       "psnr_db": 18.904,
+       "ssim_gray": 0.93377,
+       "mse": 836.946
+      },
+      "dup_ids_renamed": 0
+     }
+    }
+   }
+  }
+ },
+ "short8_summary": {
+  "ids": [
+   "charts-19e595f4",
+   "cad-9814b04d",
+   "architecture-6e8bdc68",
+   "charts-19b91e6d",
+   "charts-010e8a68",
+   "architecture-bc5b09f1",
+   "science-364cf011",
+   "cad-212c653c"
+  ],
+  "means_psnr_in_pub": {
+   "pytorch-bf16": [
+    16.038,
+    16.036
+   ],
+   "pytorch-fp32": [
+    17.848,
+    18.011
+   ],
+   "ext-0.1.0": [
+    16.416,
+    16.353
+   ],
+   "pytorch-bf16-math": [
+    16.454,
+    16.373
+   ],
+   "pytorch-d32": [
+    17.322,
+    17.708
+   ]
+  },
+  "means_ssim_in_pub": {
+   "pytorch-bf16": [
+    0.8604,
+    0.8845
+   ],
+   "pytorch-fp32": [
+    0.8843,
+    0.913
+   ],
+   "ext-0.1.0": [
+    0.8634,
+    0.8887
+   ],
+   "pytorch-bf16-math": [
+    0.8676,
+    0.8915
+   ],
+   "pytorch-d32": [
+    0.8821,
+    0.9082
+   ]
+  },
+  "paired_vs_pytorch_bf16_psnr_in_pub_mean_se": {
+   "pytorch-fp32": [
+    [
+     1.811,
+     0.579
+    ],
+    [
+     1.975,
+     0.523
+    ]
+   ],
+   "ext-0.1.0": [
+    [
+     0.379,
+     0.696
+    ],
+    [
+     0.318,
+     0.693
+    ]
+   ],
+   "pytorch-bf16-math": [
+    [
+     0.417,
+     0.632
+    ],
+    [
+     0.337,
+     0.656
+    ]
+   ],
+   "pytorch-d32": [
+    [
+     1.284,
+     0.649
+    ],
+    [
+     1.672,
+     0.665
+    ]
+   ]
+  },
+  "noise_group": [
+   "pytorch-bf16",
+   "pytorch-bf16-math",
+   "ext-0.1.0"
+  ],
+  "noise_rms_psnr_in_pub": [
+   1.5931,
+   1.6936
+  ],
+  "noise_se_of_8_input_mean_difference_in_pub": [
+   0.5632,
+   0.5988
+  ],
+  "gate_r_requirement_for_fp32": {
+   "psnr_in_at_least": 17.416,
+   "psnr_pub_at_least": 17.353,
+   "valid": "8/8",
+   "from": "max(0.1.0 + 1.0, PyTorch FP32 - 0.7) per metric"
+  }
+ }
+}
