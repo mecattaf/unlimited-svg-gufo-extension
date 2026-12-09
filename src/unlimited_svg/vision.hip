@@ -8,8 +8,6 @@
 // attention is unfused (scores in FP32, bias softmax, BF16 probabilities,
 // BF16 apply). The rounding points are those of the reference under BF16
 // autocast, step by step as section 3 lists them.
-#include "vision.hpp"
-
 #include <hip/hip_runtime.h>
 
 #include <algorithm>
@@ -26,6 +24,7 @@
 
 #include "bf16.hpp"
 #include "position_tables.hpp"
+#include "vision.hpp"
 #include "vision_ops.hpp"
 
 namespace unlimited_svg {
@@ -106,17 +105,18 @@ struct VisionEncoder::Impl {
   const std::size_t hidden = DecoderConfig{}.hidden;  // projector output, 1280
 
   // Derived geometry (constants of the checkpoint; see model_config.hpp).
-  const std::size_t tokens = sam.grid * sam.grid;                       // 16384
-  const std::size_t window_area = sam.window * sam.window;              // 196
-  const std::size_t window_count = sam.windows_per_side * sam.windows_per_side;  // 100
-  const std::size_t window_tokens = window_count * window_area;         // 19600
-  const std::size_t qkv_width = 3 * sam.width;                          // 2304
-  const std::size_t neck_grid = sam.grid;                               // 128
-  const std::size_t net2_grid = sam.grid / 2;                           // 64
-  const std::size_t out_grid = sam.grid / 4;                            // 32
-  const std::size_t out_tokens = out_grid * out_grid;                   // 1024
-  const std::size_t clip_qkv_width = 3 * clip.width;                    // 3072
-  const std::size_t feature_width = clip.width + sam.down2;             // 2048
+  const std::size_t tokens = sam.grid * sam.grid;           // 16384
+  const std::size_t window_area = sam.window * sam.window;  // 196
+  const std::size_t window_count =
+      sam.windows_per_side * sam.windows_per_side;               // 100
+  const std::size_t window_tokens = window_count * window_area;  // 19600
+  const std::size_t qkv_width = 3 * sam.width;                   // 2304
+  const std::size_t neck_grid = sam.grid;                        // 128
+  const std::size_t net2_grid = sam.grid / 2;                    // 64
+  const std::size_t out_grid = sam.grid / 4;                     // 32
+  const std::size_t out_tokens = out_grid * out_grid;            // 1024
+  const std::size_t clip_qkv_width = 3 * clip.width;             // 3072
+  const std::size_t feature_width = clip.width + sam.down2;      // 2048
 
   std::size_t resident_bytes = 0;
   std::size_t scratch_bytes = 0;
@@ -125,8 +125,8 @@ struct VisionEncoder::Impl {
   DeviceBuffer lut;  // 256 bf16: the pixel transform of 3.1
   DeviceBuffer patch_weight, patch_bias, sam_positions;
   std::vector<SamBlockWeights> blocks;
-  DeviceBuffer neck0, neck1_weight, neck1_bias, neck2, neck3_weight,
-      neck3_bias, net2_weight, net3_weight;
+  DeviceBuffer neck0, neck1_weight, neck1_bias, neck2, neck3_weight, neck3_bias,
+      net2_weight, net3_weight;
   DeviceBuffer class_embedding, clip_positions, pre_norm_weight, pre_norm_bias;
   std::vector<ClipLayerWeights> layers;
   DeviceBuffer projector_weight, projector_bias;
@@ -134,26 +134,26 @@ struct VisionEncoder::Impl {
   DeviceBuffer separator;     // [hidden]: model.view_seperator
 
   // Scratch, allocated once here and reused by every Encode.
-  DeviceBuffer pixels;         // u8 [2048*2048*3]
-  DeviceBuffer sam_x;          // bf16 [16384][768] residual stream
-  DeviceBuffer sam_norm;       // bf16 [16384][768] patches, norms, unpartitioned
-  DeviceBuffer windows;        // bf16 [19600][768] window-partitioned norm1
-  DeviceBuffer qkv;            // bf16 [19600][2304] (CLIP: [1025][3072])
-  DeviceBuffer attention;      // bf16 [19600][768] (CLIP: [1025][1024])
-  DeviceBuffer projection;     // bf16 [19600][768] (CLIP: [1025][1024])
-  DeviceBuffer hidden_rows;    // bf16 MLP hidden and im2col columns
-  DeviceBuffer rel_h, rel_w;   // bf16 head-major relative-position terms
-  DeviceBuffer scores;         // FP32 attention scores
-  DeviceBuffer probabilities;  // bf16 attention probabilities
-  DeviceBuffer neck_a, neck_b;  // bf16 [16384][256]
-  DeviceBuffer net2;           // bf16 [4096][512]
-  DeviceBuffer sam_out;        // bf16 [1024][1024]
+  DeviceBuffer pixels;        // u8 [2048*2048*3]
+  DeviceBuffer sam_x;         // bf16 [16384][768] residual stream
+  DeviceBuffer sam_norm;      // bf16 [16384][768] patches, norms, unpartitioned
+  DeviceBuffer windows;       // bf16 [19600][768] window-partitioned norm1
+  DeviceBuffer qkv;           // bf16 [19600][2304] (CLIP: [1025][3072])
+  DeviceBuffer attention;     // bf16 [19600][768] (CLIP: [1025][1024])
+  DeviceBuffer projection;    // bf16 [19600][768] (CLIP: [1025][1024])
+  DeviceBuffer hidden_rows;   // bf16 MLP hidden and im2col columns
+  DeviceBuffer rel_h, rel_w;  // bf16 head-major relative-position terms
+  DeviceBuffer scores;        // FP32 attention scores
+  DeviceBuffer probabilities;    // bf16 attention probabilities
+  DeviceBuffer neck_a, neck_b;   // bf16 [16384][256]
+  DeviceBuffer net2;             // bf16 [4096][512]
+  DeviceBuffer sam_out;          // bf16 [1024][1024]
   DeviceBuffer clip_embeddings;  // bf16 [1025][1024]
-  DeviceBuffer clip_x;         // FP32 [1025][1024] residual stream
-  DeviceBuffer clip_norm;      // bf16 [1025][1024]
-  DeviceBuffer features;       // bf16 [1024][2048]
-  DeviceBuffer projected;      // bf16 [1024][1280]
-  DeviceBuffer image_rows;     // bf16 [1057][1280]
+  DeviceBuffer clip_x;           // FP32 [1025][1024] residual stream
+  DeviceBuffer clip_norm;        // bf16 [1025][1024]
+  DeviceBuffer features;         // bf16 [1024][2048]
+  DeviceBuffer projected;        // bf16 [1024][1280]
+  DeviceBuffer image_rows;       // bf16 [1057][1280]
 
   Impl(const TensorLookup& tensors, native::Blas& blas_) : blas(blas_) {
     CheckGeometry();
@@ -186,8 +186,8 @@ struct VisionEncoder::Impl {
   DeviceBuffer UploadBits(std::span<const std::uint16_t> bits,
                           std::size_t expected, const char* what) {
     if (bits.size() != expected)
-      throw std::runtime_error(std::string("unlimited-svg: ") + what +
-                               " has " + std::to_string(bits.size()) +
+      throw std::runtime_error(std::string("unlimited-svg: ") + what + " has " +
+                               std::to_string(bits.size()) +
                                " values, expected " + std::to_string(expected));
     DeviceBuffer buffer;
     buffer.Upload(std::as_bytes(bits));
@@ -212,13 +212,13 @@ struct VisionEncoder::Impl {
     const auto width = sam.width;
     // [768][3][16][16] is already the [768][768] matrix whose columns follow
     // Patchify's c*256 + kh*16 + kw order.
-    patch_weight =
-        Load(tensors, p + "patch_embed.proj.weight", {width, 3, sam.patch, sam.patch});
+    patch_weight = Load(tensors, p + "patch_embed.proj.weight",
+                        {width, 3, sam.patch, sam.patch});
     patch_bias = Load(tensors, p + "patch_embed.proj.bias", {width});
 
     const auto tables = BuildVisionTables(tensors);
-    sam_positions =
-        UploadBits(tables.sam_positions, Multiply(tokens, width), "the SAM position table");
+    sam_positions = UploadBits(tables.sam_positions, Multiply(tokens, width),
+                               "the SAM position table");
 
     const auto window_table = 2 * sam.window - 1;  // 27
     const auto global_table = 2 * sam.grid - 1;    // 255
@@ -245,8 +245,10 @@ struct VisionEncoder::Impl {
                              Multiply(global_table, sam.head_dim),
                              "a global rel_pos_w table");
       } else {
-        w.rel_h = Load(tensors, b + "attn.rel_pos_h", {window_table, sam.head_dim});
-        w.rel_w = Load(tensors, b + "attn.rel_pos_w", {window_table, sam.head_dim});
+        w.rel_h =
+            Load(tensors, b + "attn.rel_pos_h", {window_table, sam.head_dim});
+        w.rel_w =
+            Load(tensors, b + "attn.rel_pos_w", {window_table, sam.head_dim});
       }
       w.norm2_weight = Load(tensors, b + "norm2.weight", {width});
       w.norm2_bias = Load(tensors, b + "norm2.bias", {width});
@@ -263,13 +265,15 @@ struct VisionEncoder::Impl {
     neck2 = Load(tensors, p + "neck.2.weight", {sam.neck, sam.neck, 3, 3});
     neck3_weight = Load(tensors, p + "neck.3.weight", {sam.neck});
     neck3_bias = Load(tensors, p + "neck.3.bias", {sam.neck});
-    net2_weight = Load(tensors, p + "net_2.weight", {sam.down1, sam.neck, 3, 3});
-    net3_weight = Load(tensors, p + "net_3.weight", {sam.down2, sam.down1, 3, 3});
+    net2_weight =
+        Load(tensors, p + "net_2.weight", {sam.down1, sam.neck, 3, 3});
+    net3_weight =
+        Load(tensors, p + "net_3.weight", {sam.down2, sam.down1, 3, 3});
 
     // The CLIP position table comes from the same BuildVisionTables call.
-    clip_positions = UploadBits(tables.clip_positions,
-                                Multiply(clip.tokens, clip.width),
-                                "the CLIP position table");
+    clip_positions =
+        UploadBits(tables.clip_positions, Multiply(clip.tokens, clip.width),
+                   "the CLIP position table");
   }
 
   void LoadClip(const TensorLookup& tensors) {
@@ -286,10 +290,12 @@ struct VisionEncoder::Impl {
       ClipLayerWeights w;
       w.norm1_weight = Load(tensors, l + "layer_norm1.weight", {width});
       w.norm1_bias = Load(tensors, l + "layer_norm1.bias", {width});
-      w.qkv_weight =
-          Load(tensors, l + "self_attn.qkv_proj.weight", {clip_qkv_width, width});
-      w.qkv_bias = Load(tensors, l + "self_attn.qkv_proj.bias", {clip_qkv_width});
-      w.out_weight = Load(tensors, l + "self_attn.out_proj.weight", {width, width});
+      w.qkv_weight = Load(tensors, l + "self_attn.qkv_proj.weight",
+                          {clip_qkv_width, width});
+      w.qkv_bias =
+          Load(tensors, l + "self_attn.qkv_proj.bias", {clip_qkv_width});
+      w.out_weight =
+          Load(tensors, l + "self_attn.out_proj.weight", {width, width});
       w.out_bias = Load(tensors, l + "self_attn.out_proj.bias", {width});
       w.norm2_weight = Load(tensors, l + "layer_norm2.weight", {width});
       w.norm2_bias = Load(tensors, l + "layer_norm2.bias", {width});
@@ -311,7 +317,8 @@ struct VisionEncoder::Impl {
     std::vector<std::byte> repeated(Multiply(kGrid, newline.bytes.size()));
     for (std::size_t r = 0; r < kGrid; ++r)
       std::copy(newline.bytes.begin(), newline.bytes.end(),
-                repeated.begin() + static_cast<std::ptrdiff_t>(r * newline.bytes.size()));
+                repeated.begin() +
+                    static_cast<std::ptrdiff_t>(r * newline.bytes.size()));
     newline_rows.Upload(repeated);
     resident_bytes = Sum(resident_bytes, newline_rows.size());
     // Upstream spells it "seperator".
@@ -382,12 +389,11 @@ struct VisionEncoder::Impl {
                         sam.heads * window_count * window_area, window_area,
                         side, Scale(sam.head_dim), stream);
     for (std::size_t h = 0; h < sam.heads; ++h)
-      blas.BatchedApply(At(probabilities, h * head_scores),
-                        At(qkv, 2 * sam.width + h * sam.head_dim),
-                        window_stride, qkv_width,
-                        At(attention, h * sam.head_dim), window_area * sam.width,
-                        sam.width, window_count, window_area, window_area,
-                        sam.head_dim, stream);
+      blas.BatchedApply(
+          At(probabilities, h * head_scores),
+          At(qkv, 2 * sam.width + h * sam.head_dim), window_stride, qkv_width,
+          At(attention, h * sam.head_dim), window_area * sam.width, sam.width,
+          window_count, window_area, window_area, sam.head_dim, stream);
   }
 
   // Global blocks (2, 5, 8, 11): all 16384 tokens attend to each other.
@@ -409,11 +415,10 @@ struct VisionEncoder::Impl {
       // h*16384 + q0, in the head-major relative-position terms.
       for (std::size_t h = 0; h < sam.heads; ++h) {
         const auto rel_row = (h * tokens + q0) * side;
-        native::BiasSoftmax(score_base + h * chunk_scores, At(rel_h, rel_row),
-                            At(rel_w, rel_row),
-                            At(probabilities, h * chunk_scores),
-                            kGlobalChunkRows, tokens, side,
-                            Scale(sam.head_dim), stream);
+        native::BiasSoftmax(
+            score_base + h * chunk_scores, At(rel_h, rel_row),
+            At(rel_w, rel_row), At(probabilities, h * chunk_scores),
+            kGlobalChunkRows, tokens, side, Scale(sam.head_dim), stream);
       }
       blas.BatchedApply(probabilities.data(), At(qkv, 2 * sam.width),
                         sam.head_dim, qkv_width, At(attention, q0 * sam.width),
@@ -536,10 +541,10 @@ struct VisionEncoder::Impl {
     const auto bf16 = StageDtype::kBf16;
 
     poll();
-    native::Check(hipMemcpyAsync(pixels.data(), image.pixels.data(),
-                                 image.pixels.size(), hipMemcpyHostToDevice,
-                                 stream),
-                  "upload unlimited-svg image");
+    native::Check(
+        hipMemcpyAsync(pixels.data(), image.pixels.data(), image.pixels.size(),
+                       hipMemcpyHostToDevice, stream),
+        "upload unlimited-svg image");
     // The caller may release the host pixels as soon as Encode returns.
     native::Check(hipStreamSynchronize(stream), "upload unlimited-svg image");
     observe("pixels", pixels.data(), kImageSide * kImageSide, 3,
@@ -556,8 +561,8 @@ struct VisionEncoder::Impl {
     observe("sam.pos_added", sam_x.data(), tokens, sam.width, bf16);
     for (std::size_t i = 0; i < blocks.size(); ++i) {
       SamBlock(blocks[i], stream);
-      observe("sam.block." + std::to_string(i), sam_x.data(), tokens,
-              sam.width, bf16);
+      observe("sam.block." + std::to_string(i), sam_x.data(), tokens, sam.width,
+              bf16);
       poll();
     }
 
@@ -612,12 +617,12 @@ struct VisionEncoder::Impl {
     // Projector and layout (3.5): CLIP features (without the class row)
     // first, then SAM's; 32 rows of 32 projected tokens each closed by the
     // newline, then the view separator.
-    native::ConcatFeatures(static_cast<const float*>(clip_x.data()) + clip.width,
-                           sam_out.data(), features.data(), out_tokens,
-                           clip.width, stream);
+    native::ConcatFeatures(
+        static_cast<const float*>(clip_x.data()) + clip.width, sam_out.data(),
+        features.data(), out_tokens, clip.width, stream);
     blas.LinearBias(features.data(), projector_weight.data(),
-                    projector_bias.data(), projected.data(), out_tokens,
-                    hidden, feature_width, stream);
+                    projector_bias.data(), projected.data(), out_tokens, hidden,
+                    feature_width, stream);
     observe("projected", projected.data(), out_tokens, hidden, bf16);
     const auto row_bytes = hidden * sizeof(Bf16);
     native::Check(
@@ -625,16 +630,15 @@ struct VisionEncoder::Impl {
                          projected.data(), kGrid * row_bytes, kGrid * row_bytes,
                          kGrid, hipMemcpyDeviceToDevice, stream),
         "place unlimited-svg image rows");
-    native::Check(
-        hipMemcpy2DAsync(At(image_rows, kGrid * hidden), (kGrid + 1) * row_bytes,
-                         newline_rows.data(), row_bytes, row_bytes, kGrid,
-                         hipMemcpyDeviceToDevice, stream),
-        "place unlimited-svg image newlines");
-    native::Check(
-        hipMemcpyAsync(At(image_rows, (kImageRows - 1) * hidden),
-                       separator.data(), row_bytes, hipMemcpyDeviceToDevice,
-                       stream),
-        "place unlimited-svg view separator");
+    native::Check(hipMemcpy2DAsync(At(image_rows, kGrid * hidden),
+                                   (kGrid + 1) * row_bytes, newline_rows.data(),
+                                   row_bytes, row_bytes, kGrid,
+                                   hipMemcpyDeviceToDevice, stream),
+                  "place unlimited-svg image newlines");
+    native::Check(hipMemcpyAsync(At(image_rows, (kImageRows - 1) * hidden),
+                                 separator.data(), row_bytes,
+                                 hipMemcpyDeviceToDevice, stream),
+                  "place unlimited-svg view separator");
     observe("image_rows", image_rows.data(), kImageRows, hidden, bf16);
     return {image_rows.data(), kImageRows, hidden};
   }

@@ -1,12 +1,15 @@
 // The detokenizer against fixtures from Hugging Face tokenizers (plan 3.7).
 //
-//   unlimited_svg_detokenizer_test --from-env GUFO_UNLIMITED_SVG_MODEL CASES.json
+//   unlimited_svg_detokenizer_test --from-env GUFO_UNLIMITED_SVG_MODEL
+//   CASES.json
 //
 // The variable names the model directory, whose tokenizer.json is read. Exits
 // 77 (skipped) when the variable is unset or empty, 0 on success, 1 on
 // failure. CASES.json is tests/fixtures/detokenizer_cases.json, written by
 // tools/reference/fixtures_text.py and cross-checked there against
 // tokenizers 0.20.3.
+#include "unlimited_svg/detokenizer.hpp"
+
 #include <array>
 #include <chrono>
 #include <cstdint>
@@ -22,8 +25,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-
-#include "unlimited_svg/detokenizer.hpp"
 
 namespace {
 namespace j = gufo::json;
@@ -62,7 +63,8 @@ std::string FromHex(const std::string& hex) {
   };
   std::string bytes;
   for (std::size_t i = 0; i < hex.size(); i += 2)
-    bytes.push_back(static_cast<char>(nibble(hex[i]) * 16 + nibble(hex[i + 1])));
+    bytes.push_back(
+        static_cast<char>(nibble(hex[i]) * 16 + nibble(hex[i + 1])));
   return bytes;
 }
 
@@ -87,8 +89,8 @@ std::string AllPiecesSha256(const unlimited_svg::Detokenizer& detokenizer) {
         static_cast<std::uint8_t>((size >> 16U) & 255U),
         static_cast<std::uint8_t>((size >> 24U) & 255U)};
     hasher.Update(length);
-    hasher.Update(std::span(
-        reinterpret_cast<const std::uint8_t*>(piece.data()), piece.size()));
+    hasher.Update(std::span(reinterpret_cast<const std::uint8_t*>(piece.data()),
+                            piece.size()));
   }
   return hasher.FinishHex();
 }
@@ -108,8 +110,8 @@ std::size_t CheckCases(const unlimited_svg::Detokenizer& detokenizer,
       ids.push_back(static_cast<Token>(id.as_size()));
     const auto expected = FromHex(entry.member_str("hex"));
     const auto decoded = detokenizer.Decode(ids);
-    Require(decoded == expected, name + ": decoded " + Hex(decoded) +
-                                     ", expected " + Hex(expected));
+    Require(decoded == expected,
+            name + ": decoded " + Hex(decoded) + ", expected " + Hex(expected));
     ++checked;
   }
   return checked;
@@ -228,11 +230,11 @@ int main(int argc, char** argv) {
                 fixture.member_str("tokenizer_sha256"));
 
     const unlimited_svg::Detokenizer detokenizer(tokenizer);
-    Require(detokenizer.VocabularySize() == 129280 &&
-                detokenizer.VocabularySize() ==
-                    fixture.member_size("vocabulary") &&
-                detokenizer.Pieces().size() == 129280,
-            "vocabulary size is not 129280");
+    Require(
+        detokenizer.VocabularySize() == 129280 &&
+            detokenizer.VocabularySize() == fixture.member_size("vocabulary") &&
+            detokenizer.Pieces().size() == 129280,
+        "vocabulary size is not 129280");
     const auto digest = AllPiecesSha256(detokenizer);
     Require(digest == fixture.member_str("all_pieces_sha256"),
             "all-pieces digest " + digest + " differs from the fixture's " +

@@ -186,13 +186,14 @@ std::pair<std::uint32_t, std::uint32_t> ContainSize(std::uint32_t width,
   if (width >= height) {
     const auto rounded = RoundHalfEven(static_cast<double>(height) * side /
                                        static_cast<double>(width));
-    return {kSide, static_cast<std::uint32_t>(std::clamp<std::int64_t>(
-                       rounded, 1, kSide))};
+    return {kSide, static_cast<std::uint32_t>(
+                       std::clamp<std::int64_t>(rounded, 1, kSide))};
   }
   const auto rounded = RoundHalfEven(static_cast<double>(width) * side /
                                      static_cast<double>(height));
-  return {static_cast<std::uint32_t>(std::clamp<std::int64_t>(rounded, 1, kSide)),
-          kSide};
+  return {
+      static_cast<std::uint32_t>(std::clamp<std::int64_t>(rounded, 1, kSide)),
+      kSide};
 }
 
 }  // namespace
@@ -328,9 +329,10 @@ PreparedImage PadToSquare(const RgbImage& image) {
     throw std::logic_error("unlimited-svg: padded image geometry is invalid");
   result.pixels.assign(kImageSide * kImageSide * 3, kPadGray);
   for (std::size_t y = 0; y < height; ++y)
-    std::memcpy(result.pixels.data() +
-                    ((result.content_y + y) * kImageSide + result.content_x) * 3,
-                resized.pixels.data() + y * row, row);
+    std::memcpy(
+        result.pixels.data() +
+            ((result.content_y + y) * kImageSide + result.content_x) * 3,
+        resized.pixels.data() + y * row, row);
   return result;
 }
 
@@ -361,8 +363,7 @@ PreparedImage PrepareImage(std::span<const std::uint8_t> encoded) {
     } catch (const std::runtime_error& error) {
       ThrowUndecodable(error);
     }
-    if (rgba.rgba.size() !=
-        CheckedMul(CheckedMul(rgba.width, rgba.height), 4))
+    if (rgba.rgba.size() != CheckedMul(CheckedMul(rgba.width, rgba.height), 4))
       throw std::invalid_argument(
           "unlimited-svg: the image could not be decoded: inconsistent RGBA "
           "size");

@@ -3,6 +3,8 @@
 //   unlimited_svg_prompt_test
 //
 // Needs no files. Returns 0 on success, 1 on failure.
+#include "unlimited_svg/prompt.hpp"
+
 #include <cstdint>
 #include <iostream>
 #include <memory>
@@ -10,8 +12,6 @@
 #include <string>
 #include <utility>
 #include <vector>
-
-#include "unlimited_svg/prompt.hpp"
 
 namespace {
 namespace ext = gufo::ext;
@@ -75,8 +75,9 @@ void Rejects(const ext::ChatRequest& request, const std::string& message,
 
 void CheckTokens() {
   const auto tokens = unlimited_svg::FixedPromptTokens();
-  Require(tokens.size() == 1060 && tokens.size() == unlimited_svg::kPromptTokens,
-          "the prompt is not 1060 tokens");
+  Require(
+      tokens.size() == 1060 && tokens.size() == unlimited_svg::kPromptTokens,
+      "the prompt is not 1060 tokens");
   Require(tokens.front() == 0, "the prompt does not start with BOS (0)");
   for (std::size_t i = 1; i <= 1057; ++i)
     Require(tokens[i] == 128815,
@@ -112,8 +113,8 @@ void CheckPositions() {
 std::size_t CheckRequests() {
   std::size_t checks = 0;
   for (const char* text :
-       {"", " SVG: ", "SVG:", "<image> SVG:", "<image>SVG:",
-        "\n<image> SVG:\n", "\t\r\n <image> SVG: \t", "   "}) {
+       {"", " SVG: ", "SVG:", "<image> SVG:", "<image>SVG:", "\n<image> SVG:\n",
+        "\t\r\n <image> SVG: \t", "   "}) {
     Accepts(Request({User(text)}), std::string("text \"") + text + "\"");
     ++checks;
   }
@@ -139,8 +140,8 @@ std::size_t CheckRequests() {
   Rejects(Request({ext::ChatMessage(ext::ChatRole::kSystem, "Be brief."),
                    User("")}),
           kOneMessage, "a system message");
-  Rejects(Request({User(""), ext::ChatMessage(ext::ChatRole::kAssistant,
-                                              "<svg></svg>")}),
+  Rejects(Request({User(""),
+                   ext::ChatMessage(ext::ChatRole::kAssistant, "<svg></svg>")}),
           kOneMessage, "an assistant message");
   Rejects(Request({ext::ChatMessage(ext::ChatRole::kUser, "first"), User("")}),
           kOneMessage, "two user messages");

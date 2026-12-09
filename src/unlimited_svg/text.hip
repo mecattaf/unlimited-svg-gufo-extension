@@ -238,7 +238,8 @@ void RouteSoftmaxTopK(const void* logits, std::uint32_t* experts,
   if (!rows)
     return;
   const auto columns = std::bit_ceil(expert_count);
-  const auto lanes = static_cast<unsigned>(std::min<std::size_t>(columns, kWave));
+  const auto lanes =
+      static_cast<unsigned>(std::min<std::size_t>(columns, kWave));
   const auto iterations = columns / lanes;
   const bool serial = order == RouterSumOrder::kSerial;
   const auto* input = static_cast<const Bf16*>(logits);
@@ -270,8 +271,7 @@ void WeightedSum(const void* values, const std::uint32_t* positions,
     throw std::invalid_argument(
         "unlimited-svg: the weighted expert sum takes 1 to 8 experts");
   if (order != ExpertSumOrder::kBlockY4 && order != ExpertSumOrder::kSerial &&
-      order != ExpertSumOrder::kPairwise &&
-      order != ExpertSumOrder::kThreadVt4)
+      order != ExpertSumOrder::kPairwise && order != ExpertSumOrder::kThreadVt4)
     throw std::invalid_argument("unlimited-svg: unknown expert sum order");
   if (!rows || !width)
     return;
@@ -336,8 +336,9 @@ void ValidateDecoderConfig(const DecoderConfig& c) {
        !c.experts_per_token || c.experts_per_token > c.experts ||
        c.experts_per_token > detail::kMaxExpertsPerToken ||
        !c.expert_intermediate || !c.shared_intermediate))
-    fail("MoE layers need 1..128 experts, 1..8 per token and positive "
-         "expert and shared widths");
+    fail(
+        "MoE layers need 1..128 experts, 1..8 per token and positive "
+        "expert and shared widths");
   if (!(c.epsilon > 0.F) || !std::isfinite(c.epsilon))
     fail("epsilon must be positive and finite");
 }
@@ -382,8 +383,8 @@ struct TextDecoder::Impl {
   }
 
   std::size_t ResidentBytes() const noexcept {
-    auto total = embedding.size() + head.size() + final_norm.size() +
-                 frequencies.size();
+    auto total =
+        embedding.size() + head.size() + final_norm.size() + frequencies.size();
     for (const auto& layer : layers)
       total += layer.Bytes();
     return total;
@@ -494,12 +495,11 @@ struct TextDecoder::Impl {
       auto* gate = static_cast<Bf16*>(s.gate_up.data());
       auto* up = gate + rows * width;
       blas.Linear(input, gate_up, gate, rows, width, hidden, stream);
-      blas.Linear(input, static_cast<const Bf16*>(gate_up) + width * hidden,
-                  up, rows, width, hidden, stream);
+      blas.Linear(input, static_cast<const Bf16*>(gate_up) + width * hidden, up,
+                  rows, width, hidden, stream);
       native::SwiGlu(gate, up, s.activation.data(), rows * width, stream);
     }
-    blas.Linear(s.activation.data(), down, output, rows, hidden, width,
-                stream);
+    blas.Linear(s.activation.data(), down, output, rows, hidden, width, stream);
   }
 
   // Plan 3.6 step 8, layers 1..11: router, grouped experts, weighted sum,
@@ -521,8 +521,8 @@ struct TextDecoder::Impl {
     if (observer) {
       Observe(observer, stream, prefix + ".router.experts", selected, rows,
               top_k, StageDtype::kUint32);
-      Observe(observer, stream, prefix + ".router.weights", route_weights,
-              rows, top_k, StageDtype::kFloat32);
+      Observe(observer, stream, prefix + ".router.weights", route_weights, rows,
+              top_k, StageDtype::kFloat32);
     }
     // (c) Read the ids back and group (token, slot) pairs by ascending
     // expert id, as moe_infer's argsort does; within an expert, ascending
@@ -547,7 +547,8 @@ struct TextDecoder::Impl {
       s.offsets[e + 1] = s.offsets[e] + s.counts[e];
     const auto gate_up_stride = 2 * c.expert_intermediate * c.hidden;
     const auto down_stride = c.hidden * c.expert_intermediate;
-    const auto* expert_gate_up = static_cast<const Bf16*>(w.expert_gate_up.data());
+    const auto* expert_gate_up =
+        static_cast<const Bf16*>(w.expert_gate_up.data());
     const auto* expert_down = static_cast<const Bf16*>(w.expert_down.data());
     auto* sorted_output = static_cast<Bf16*>(s.sorted_output.data());
     const std::uint32_t* positions = nullptr;
@@ -566,9 +567,8 @@ struct TextDecoder::Impl {
         const auto slot = slots[i];
         const auto expert = s.host_selected[slot];
         Mlp(s.norm.data(), expert_gate_up + expert * gate_up_stride,
-            expert_down + expert * down_stride,
-            sorted_output + slot * c.hidden, 1, c.expert_intermediate,
-            stream);
+            expert_down + expert * down_stride, sorted_output + slot * c.hidden,
+            1, c.expert_intermediate, stream);
       }
     } else {
       // routing = [source row of each sorted position | sorted position of
@@ -589,7 +589,8 @@ struct TextDecoder::Impl {
           static_cast<const std::uint32_t*>(s.routing.data());
       native::Gather(s.norm.data(), device_routing, s.sorted_input.data(),
                      routes, c.hidden, stream);
-      const auto* sorted_input = static_cast<const Bf16*>(s.sorted_input.data());
+      const auto* sorted_input =
+          static_cast<const Bf16*>(s.sorted_input.data());
       for (std::size_t expert = 0; expert < c.experts; ++expert) {
         const auto count = s.counts[expert];
         if (!count)
@@ -603,8 +604,8 @@ struct TextDecoder::Impl {
     }
     // (d) bf16(sum over slots of float(expert_out) * weight), routed order.
     detail::WeightedSum(s.sorted_output.data(), positions, route_weights,
-                        s.branch.data(), rows, top_k, c.hidden,
-                        kExpertSumOrder, stream);
+                        s.branch.data(), rows, top_k, c.hidden, kExpertSumOrder,
+                        stream);
     // (e) The two shared experts as one MLP of width shared_intermediate.
     Mlp(s.norm.data(), w.gate_up.data(), w.down.data(), s.shared.data(), rows,
         w.width, stream);
@@ -629,8 +630,8 @@ struct TextDecoder::Impl {
                                    hipMemcpyDeviceToDevice, stream),
                     "unlimited-svg: load decoder input");
     if (observer)
-      Observe(observer, stream, "input_embeds", s.state.data(), rows,
-              c.hidden, StageDtype::kBf16);
+      Observe(observer, stream, "input_embeds", s.state.data(), rows, c.hidden,
+              StageDtype::kBf16);
     for (std::size_t i = 0; i < c.layers; ++i) {
       if (cancelled && cancelled())
         throw std::runtime_error("generation cancelled");
@@ -639,8 +640,8 @@ struct TextDecoder::Impl {
       const std::string prefix =
           observer ? "layer." + std::to_string(i) : std::string();
       // Step 1: n = RmsNorm(x, input_layernorm), torch-ordered.
-      native::RmsNorm(s.state.data(), w.input_norm.data(), s.norm.data(),
-                      rows, c.hidden, c.epsilon, stream);
+      native::RmsNorm(s.state.data(), w.input_norm.data(), s.norm.data(), rows,
+                      c.hidden, c.epsilon, stream);
       // Step 2: q, k, v, three BF16 GEMMs without bias.
       blas.Linear(s.norm.data(), w.query.data(), s.query.data(), rows,
                   attention_width, c.hidden, stream);
@@ -655,17 +656,17 @@ struct TextDecoder::Impl {
       native::WriteKv(s.key.data(), s.value.data(), kv.key, kv.value, rows,
                       attention_width, start, stream);
       // Step 5: eager causal attention over positions 0..start+rows-1.
-      blas.Attention(s.query.data(), kv.key, kv.value, s.attention.data(),
-                     rows, start + rows, c.heads, c.heads, c.head_dim, scale,
-                     true, start, stream, {}, cache.capacity);
+      blas.Attention(s.query.data(), kv.key, kv.value, s.attention.data(), rows,
+                     start + rows, c.heads, c.heads, c.head_dim, scale, true,
+                     start, stream, {}, cache.capacity);
       // Step 6: x = x + o_proj(attention).
       blas.Linear(s.attention.data(), w.output.data(), s.branch.data(), rows,
                   c.hidden, attention_width, stream);
       if (observer)
         Observe(observer, stream, prefix + ".attn_out", s.branch.data(), rows,
                 c.hidden, StageDtype::kBf16);
-      native::Add(s.state.data(), s.branch.data(), s.state.data(), values,
-                  1.F, stream);
+      native::Add(s.state.data(), s.branch.data(), s.state.data(), values, 1.F,
+                  stream);
       // Step 7: n2 = RmsNorm(x, post_attention_layernorm).
       native::RmsNorm(s.state.data(), w.post_norm.data(), s.norm.data(), rows,
                       c.hidden, c.epsilon, stream);
@@ -678,8 +679,8 @@ struct TextDecoder::Impl {
       if (observer)
         Observe(observer, stream, prefix + ".mlp_out", s.branch.data(), rows,
                 c.hidden, StageDtype::kBf16);
-      native::Add(s.state.data(), s.branch.data(), s.state.data(), values,
-                  1.F, stream);
+      native::Add(s.state.data(), s.branch.data(), s.state.data(), values, 1.F,
+                  stream);
       if (observer)
         Observe(observer, stream, prefix + ".out", s.state.data(), rows,
                 c.hidden, StageDtype::kBf16);

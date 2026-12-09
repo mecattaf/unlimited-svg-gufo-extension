@@ -5,8 +5,6 @@
 // native_ops.hip (mecattaf/hy-memory-gufo-extension by its author, MIT in this
 // repository, after
 // PyTorch's SoftMax.cu; BSD-3-Clause notice under third_party/).
-#include "vision_ops.hpp"
-
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -16,6 +14,7 @@
 #include "launch_geometry.hpp"
 #include "model_config.hpp"
 #include "native_ops.hpp"
+#include "vision_ops.hpp"
 
 namespace unlimited_svg::native {
 namespace {
@@ -128,15 +127,15 @@ __global__ void WindowPartitionKernel(const Bf16* tokens, Bf16* windows,
   const auto index = i / width / area;
   const auto y = (index / per_side) * window + position / window;
   const auto x = (index % per_side) * window + position % window;
-  windows[i] = y < grid && x < grid ? tokens[(y * grid + x) * width + channel]
-                                    : Bf16{0};
+  windows[i] =
+      y < grid && x < grid ? tokens[(y * grid + x) * width + channel] : Bf16{0};
 }
 
 // The inverse: every grid token reads its window slot; padding is dropped.
 __global__ void WindowUnpartitionKernel(const Bf16* windows, Bf16* tokens,
                                         std::size_t grid, std::size_t window,
-                                        std::size_t per_side,
-                                        std::size_t width, std::size_t count) {
+                                        std::size_t per_side, std::size_t width,
+                                        std::size_t count) {
   const auto i = Index();
   if (i >= count)
     return;
@@ -169,7 +168,8 @@ __global__ void RelPosKernel(const Bf16* qkv, std::size_t token_width,
   const auto query = (i / side) % positions;
   const auto item = (i / side / positions) % batch;
   const auto head = i / side / positions / batch;
-  const Bf16* q = qkv + (item * positions + query) * token_width + head * head_dim;
+  const Bf16* q =
+      qkv + (item * positions + query) * token_width + head * head_dim;
   const Bf16* row_h = table_h + (query / side + side - 1 - k) * head_dim;
   const Bf16* row_w = table_w + (query % side + side - 1 - k) * head_dim;
   float sum_h = 0.F, sum_w = 0.F;
@@ -236,8 +236,8 @@ __global__ void Im2ColKernel(const Bf16* input, Bf16* columns,
   const auto y = (pixel / out_width) * stride + kh;
   const auto x = (pixel % out_width) * stride + kw;
   const bool inside = y >= 1 && x >= 1 && y - 1 < height && x - 1 < width;
-  columns[i] =
-      inside ? input[((y - 1) * width + (x - 1)) * channels + channel] : Bf16{0};
+  columns[i] = inside ? input[((y - 1) * width + (x - 1)) * channels + channel]
+                      : Bf16{0};
 }
 
 // One thread per pixel, channels in order, with the reference's rounding
@@ -367,8 +367,8 @@ void Patchify(const std::uint8_t* pixels, const void* lut, void* patches,
   const auto count =
       Product(Product(side / patch, side / patch), 3 * patch * patch);
   PatchifyKernel<<<Grid(count), kThreads, 0, stream>>>(
-      pixels, static_cast<const Bf16*>(lut), static_cast<Bf16*>(patches),
-      side, patch, count);
+      pixels, static_cast<const Bf16*>(lut), static_cast<Bf16*>(patches), side,
+      patch, count);
   Check(hipGetLastError(), "launch unlimited-svg patchify");
 }
 

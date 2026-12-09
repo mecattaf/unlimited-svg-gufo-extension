@@ -193,8 +193,12 @@ Detokenizer::Detokenizer(const std::filesystem::path& tokenizer_json) {
              ", expected " + std::to_string(kHighestAddedId));
 
   const std::array<std::pair<std::uint32_t, std::string_view>, 6> kKnown{{
-      {kBosToken, "<\xEF\xBD\x9C" "begin\xE2\x96\x81of\xE2\x96\x81sentence\xEF\xBD\x9C>"},
-      {kEosToken, "<\xEF\xBD\x9C" "end\xE2\x96\x81of\xE2\x96\x81sentence\xEF\xBD\x9C>"},
+      {kBosToken,
+       "<\xEF\xBD\x9C"
+       "begin\xE2\x96\x81of\xE2\x96\x81sentence\xEF\xBD\x9C>"},
+      {kEosToken,
+       "<\xEF\xBD\x9C"
+       "end\xE2\x96\x81of\xE2\x96\x81sentence\xEF\xBD\x9C>"},
       {kImageToken, "<image>"},
       {kSvgToken, "\xC4\xA0SVG"},  // "ĠSVG"
       {kColonToken, ":"},
@@ -226,7 +230,8 @@ Detokenizer::Detokenizer(const std::filesystem::path& tokenizer_json) {
         byte_level = false;
         break;
       }
-      bytes.push_back(static_cast<char>(static_cast<unsigned char>(inverse[c])));
+      bytes.push_back(
+          static_cast<char>(static_cast<unsigned char>(inverse[c])));
     }
     pieces_[id] = byte_level ? std::move(bytes) : text;
   }
@@ -245,10 +250,9 @@ std::string Detokenizer::Decode(
   std::size_t size = 0;
   for (const auto id : ids) {
     if (id >= pieces_.size())
-      throw std::invalid_argument("unlimited-svg: token id " +
-                                  std::to_string(id) +
-                                  " is outside the vocabulary of " +
-                                  std::to_string(pieces_.size()));
+      throw std::invalid_argument(
+          "unlimited-svg: token id " + std::to_string(id) +
+          " is outside the vocabulary of " + std::to_string(pieces_.size()));
     size += pieces_[id].size();
   }
   std::string text;

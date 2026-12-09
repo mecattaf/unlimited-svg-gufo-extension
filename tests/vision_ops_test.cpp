@@ -64,9 +64,7 @@ struct Lcg {
   }
   // A short dyadic value in [-2, 2) with at most 8 significant bits, so it
   // is exactly a BF16 value and products of two are exact in FP32.
-  float Dyadic() {
-    return float(int(Next() >> 24) - 128) / 64.F;
-  }
+  float Dyadic() { return float(int(Next() >> 24) - 128) / 64.F; }
   // An arbitrary BF16 value of moderate magnitude.
   Bf16 Bits(float scale) {
     return Round((float(Next() >> 8) / 16777216.F - 0.5F) * scale);
@@ -108,9 +106,9 @@ void Patchify() {
           const auto column = c * patch * patch + kh * patch + kw;
           if (actual[token * width + column] !=
               lut[pixels[(y * side + x) * 3 + c]])
-            throw std::runtime_error(
-                "Patchify mismatch at token " + std::to_string(token) +
-                " column " + std::to_string(column));
+            throw std::runtime_error("Patchify mismatch at token " +
+                                     std::to_string(token) + " column " +
+                                     std::to_string(column));
         }
 }
 
@@ -194,9 +192,9 @@ void RelPosTerms() {
 // them, then softmax in double.
 std::vector<float> HostSoftmax(const std::vector<float>& scores,
                                const std::vector<Bf16>* rel_h,
-                               const std::vector<Bf16>* rel_w,
-                               std::size_t row, std::size_t keys,
-                               std::size_t side, float scale) {
+                               const std::vector<Bf16>* rel_w, std::size_t row,
+                               std::size_t keys, std::size_t side,
+                               float scale) {
   std::vector<float> logits(keys);
   for (std::size_t k = 0; k < keys; ++k) {
     volatile float scaled = scores[row * keys + k] * scale;
@@ -216,10 +214,12 @@ std::vector<float> HostSoftmax(const std::vector<float>& scores,
   return result;
 }
 
-void CheckSoftmax(const std::vector<Bf16>& actual, const std::vector<float>& scores,
-                  const std::vector<Bf16>* rel_h, const std::vector<Bf16>* rel_w,
-                  std::size_t rows, std::size_t keys, std::size_t side,
-                  float scale, const char* name) {
+void CheckSoftmax(const std::vector<Bf16>& actual,
+                  const std::vector<float>& scores,
+                  const std::vector<Bf16>* rel_h,
+                  const std::vector<Bf16>* rel_w, std::size_t rows,
+                  std::size_t keys, std::size_t side, float scale,
+                  const char* name) {
   for (std::size_t row = 0; row < rows; ++row) {
     const auto expected =
         HostSoftmax(scores, rel_h, rel_w, row, keys, side, scale);
@@ -228,8 +228,9 @@ void CheckSoftmax(const std::vector<Bf16>& actual, const std::vector<float>& sco
       const auto value = actual[row * keys + k];
       sum += Read(value);
       Require(Steps(value, Round(expected[k])) <= 1,
-              std::string(name) + " differs from the host softmax by more "
-                                  "than one BF16 step at row " +
+              std::string(name) +
+                  " differs from the host softmax by more "
+                  "than one BF16 step at row " +
                   std::to_string(row) + " key " + std::to_string(k));
     }
     Require(std::fabs(sum - 1.) <= 1. / 256.,
@@ -299,13 +300,14 @@ void Im2Col() {
             Round(float(y * 16 + x * 2 + c + 1));
   const auto input_gpu = Upload(input);
   for (const std::size_t stride : {std::size_t{1}, std::size_t{2}}) {
-    const auto out_h = (height - 1) / stride + 1, out_w = (width - 1) / stride + 1;
+    const auto out_h = (height - 1) / stride + 1,
+               out_w = (width - 1) / stride + 1;
     const auto count = out_h * out_w * channels * 9;
     DeviceBuffer columns(count * sizeof(Bf16));
     native::Check(hipMemset(columns.data(), 0x5a, columns.size()),
                   "fill im2col output");
-    native::Im2Col3x3(input_gpu.data(), columns.data(), height, width,
-                      channels, stride, nullptr);
+    native::Im2Col3x3(input_gpu.data(), columns.data(), height, width, channels,
+                      stride, nullptr);
     const auto actual = Readback<Bf16>(columns, count);
     for (std::size_t oy = 0; oy < out_h; ++oy)
       for (std::size_t ox = 0; ox < out_w; ++ox)
@@ -322,11 +324,11 @@ void Im2Col() {
                                  c]
                          : 0;
               const auto column = (c * 3 + kh) * 3 + kw;
-              Require(actual[(oy * out_w + ox) * channels * 9 + column] ==
-                          expected,
-                      "Im2Col3x3 mismatch at stride " + std::to_string(stride) +
-                          " pixel " + std::to_string(oy * out_w + ox) +
-                          " column " + std::to_string(column));
+              Require(
+                  actual[(oy * out_w + ox) * channels * 9 + column] == expected,
+                  "Im2Col3x3 mismatch at stride " + std::to_string(stride) +
+                      " pixel " + std::to_string(oy * out_w + ox) + " column " +
+                      std::to_string(column));
             }
   }
 }
@@ -393,8 +395,9 @@ std::vector<double> HostLayerNorm(const std::vector<float>& row,
   variance /= double(row.size());
   std::vector<double> result(row.size());
   for (std::size_t i = 0; i < row.size(); ++i)
-    result[i] = Read(weight[i]) * ((row[i] - mean) / std::sqrt(variance + epsilon)) +
-                Read(bias[i]);
+    result[i] =
+        Read(weight[i]) * ((row[i] - mean) / std::sqrt(variance + epsilon)) +
+        Read(bias[i]);
   return result;
 }
 
@@ -436,10 +439,9 @@ void FloatLayerNorms() {
   {
     const auto input_gpu = Upload(input_bits);
     DeviceBuffer output(input.size() * sizeof(float));
-    native::LayerNormToFloat(input_gpu.data(), weight_gpu.data(),
-                             bias_gpu.data(),
-                             static_cast<float*>(output.data()), rows, width,
-                             epsilon, nullptr);
+    native::LayerNormToFloat(
+        input_gpu.data(), weight_gpu.data(), bias_gpu.data(),
+        static_cast<float*>(output.data()), rows, width, epsilon, nullptr);
     const auto actual = Readback<float>(output, input.size());
     for (std::size_t r = 0; r < rows; ++r) {
       std::vector<float> row(width);
@@ -532,8 +534,8 @@ void AddAndConcat() {
     const auto actual = Readback<Bf16>(features, rows * 2 * width);
     for (std::size_t r = 0; r < rows; ++r)
       for (std::size_t c = 0; c < 2 * width; ++c) {
-        const Bf16 expected = c < width ? Round(clip[r * width + c])
-                                        : sam[r * width + c - width];
+        const Bf16 expected =
+            c < width ? Round(clip[r * width + c]) : sam[r * width + c - width];
         Require(actual[r * 2 * width + c] == expected,
                 "ConcatFeatures mismatch at row " + std::to_string(r) +
                     " column " + std::to_string(c));

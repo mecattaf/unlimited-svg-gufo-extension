@@ -1,7 +1,8 @@
 // Adapted from mecattaf/hy-memory-gufo-extension by its author, itself adapted
-// from mecattaf/granite-gufo-extension; MIT in this repository. The mapping, the
-// safetensors index and the lazy identity follow hymemory; the configuration
-// validator and the probe are written for Unlimited-SVG (plan section 2).
+// from mecattaf/granite-gufo-extension; MIT in this repository. The mapping,
+// the safetensors index and the lazy identity follow hymemory; the
+// configuration validator and the probe are written for Unlimited-SVG (plan
+// section 2).
 #include "model_files.hpp"
 
 #include <algorithm>
@@ -68,13 +69,13 @@ const json::Value& RequireObject(const json::Value& parent,
   return *found;
 }
 
-// An integer equal to `expected`; 1280.0 is accepted, 1280.5 and "1280" are not.
+// An integer equal to `expected`; 1280.0 is accepted, 1280.5 and "1280" are
+// not.
 void RequireSize(const json::Value& object, std::string_view prefix,
                  const char* name, std::size_t expected) {
   const auto* found = object.find(name);
   constexpr auto kNotInteger = std::numeric_limits<std::size_t>::max();
-  if (!found || !found->is_number() ||
-      found->as_size(kNotInteger) != expected)
+  if (!found || !found->is_number() || found->as_size(kNotInteger) != expected)
     Mismatch(Join(prefix, name), found, std::to_string(expected));
 }
 
@@ -93,7 +94,8 @@ void RequireBool(const json::Value& object, std::string_view prefix,
 }
 
 void RequireSizes(const json::Value& object, std::string_view prefix,
-                  const char* name, std::initializer_list<std::size_t> expected) {
+                  const char* name,
+                  std::initializer_list<std::size_t> expected) {
   const auto* found = object.find(name);
   std::string text = "[";
   for (const auto value : expected) {
@@ -216,7 +218,8 @@ std::vector<std::string> ShardNames(
     const auto& file = value.str();
     const std::filesystem::path relative(file);
     if (file.empty() || relative.is_absolute() || relative.has_parent_path() ||
-        relative.filename() != relative || relative.extension() != ".safetensors")
+        relative.filename() != relative ||
+        relative.extension() != ".safetensors")
       throw std::runtime_error("unlimited-svg: " + std::string(kIndexName) +
                                ": invalid shard file name \"" + file + "\"");
     files.insert(file);
@@ -320,14 +323,15 @@ void ValidateConfig(const gufo::json::Value& config) {
   const auto& vision = RequireObject(config, "", "vision_config");
   const auto& widths = RequireObject(vision, "vision_config", "width");
   const SamConfig sam;
-  const auto& sam_config = RequireObject(widths, "vision_config.width", "sam_vit_b");
+  const auto& sam_config =
+      RequireObject(widths, "vision_config.width", "sam_vit_b");
   constexpr std::string_view kSam = "vision_config.width.sam_vit_b";
   RequireSize(sam_config, kSam, "width", sam.width);
   RequireSize(sam_config, kSam, "layers", sam.layers);
   RequireSize(sam_config, kSam, "heads", sam.heads);
   RequireSizes(sam_config, kSam, "global_attn_indexes",
-               {sam.global_blocks[0], sam.global_blocks[1], sam.global_blocks[2],
-                sam.global_blocks[3]});
+               {sam.global_blocks[0], sam.global_blocks[1],
+                sam.global_blocks[2], sam.global_blocks[3]});
   RequireSizes(sam_config, kSam, "downsample_channels", {sam.down1, sam.down2});
   const ClipConfig clip;
   const auto& clip_config =
@@ -342,7 +346,8 @@ bool ProbeModel(std::string_view directory) {
   try {
     const std::filesystem::path root{std::string(directory)};
     std::error_code error;
-    if (directory.empty() || !std::filesystem::is_directory(root, error) || error)
+    if (directory.empty() || !std::filesystem::is_directory(root, error) ||
+        error)
       return false;
     if (!RegularFile(root / kConfigName) || !RegularFile(root / kTokenizerName))
       return false;
@@ -366,7 +371,8 @@ ModelFiles::ModelFiles(std::filesystem::path directory)
     std::string error;
     Shard shard;
     shard.path = directory_ / name;
-    shard.mapping = gufo::platform::ReadOnlyMappedFile::Open(shard.path, &error);
+    shard.mapping =
+        gufo::platform::ReadOnlyMappedFile::Open(shard.path, &error);
     if (!shard.mapping.valid())
       throw std::runtime_error("unlimited-svg: cannot map " +
                                shard.path.string() + ": " + error);

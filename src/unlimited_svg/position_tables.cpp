@@ -72,10 +72,8 @@ std::vector<Taps> AntialiasTaps(std::size_t input, std::size_t output) {
   const float support = scale >= 1.0F
                             ? static_cast<float>((kInterpSize * 0.5) * scale)
                             : static_cast<float>(kInterpSize * 0.5);
-  const auto max_taps =
-      static_cast<std::int64_t>(std::ceil(support)) * 2 + 1;
-  const float invscale =
-      scale >= 1.0F ? static_cast<float>(1.0 / scale) : 1.0F;
+  const auto max_taps = static_cast<std::int64_t>(std::ceil(support)) * 2 + 1;
+  const float invscale = scale >= 1.0F ? static_cast<float>(1.0 / scale) : 1.0F;
   std::vector<Taps> result(output);
   for (std::size_t i = 0; i < output; ++i) {
     const float center =
@@ -83,11 +81,11 @@ std::vector<Taps> AntialiasTaps(std::size_t input, std::size_t output) {
     const auto xmin = std::max<std::int64_t>(
         static_cast<std::int64_t>(static_cast<double>(center - support) + 0.5),
         0);
-    auto xsize = std::min<std::int64_t>(
-                     static_cast<std::int64_t>(
-                         static_cast<double>(center + support) + 0.5),
-                     static_cast<std::int64_t>(input)) -
-                 xmin;
+    auto xsize =
+        std::min<std::int64_t>(static_cast<std::int64_t>(
+                                   static_cast<double>(center + support) + 0.5),
+                               static_cast<std::int64_t>(input)) -
+        xmin;
     xsize = std::clamp<std::int64_t>(xsize, 0, max_taps);
     if (xsize == 0)
       throw std::logic_error("unlimited-svg: empty interpolation window");
@@ -145,12 +143,11 @@ std::vector<float> WidenBf16(const TensorLookup& tensors, std::string_view name,
       !std::equal(view.shape.begin(), view.shape.end(), shape.begin(),
                   shape.end()) ||
       view.bytes.size() != CheckedMul(elements, 2))
-    throw std::runtime_error(
-        "unlimited-svg: tensor " + std::string(name) + " must be BF16 " +
-        ShapeText(shape) + ", found " +
-        std::string(gufo::safetensors::Name(view.dtype)) + " " +
-        ShapeText(view.shape) + " with " + std::to_string(view.bytes.size()) +
-        " bytes");
+    throw std::runtime_error("unlimited-svg: tensor " + std::string(name) +
+                             " must be BF16 " + ShapeText(shape) + ", found " +
+                             std::string(gufo::safetensors::Name(view.dtype)) +
+                             " " + ShapeText(view.shape) + " with " +
+                             std::to_string(view.bytes.size()) + " bytes");
   std::vector<float> values(elements);
   for (std::size_t i = 0; i < elements; ++i) {
     const auto low = std::to_integer<std::uint16_t>(view.bytes[2 * i]);
@@ -175,8 +172,8 @@ std::vector<float> ResizeBicubicAntialias(std::span<const float> source,
                                           std::size_t channels,
                                           std::size_t height,
                                           std::size_t width) {
-  if (source_height == 0 || source_width == 0 || channels == 0 ||
-      height == 0 || width == 0)
+  if (source_height == 0 || source_width == 0 || channels == 0 || height == 0 ||
+      width == 0)
     throw std::invalid_argument(
         "unlimited-svg: interpolation sizes must be positive");
   if (source.size() !=
@@ -198,7 +195,8 @@ std::vector<float> ResizeBicubicAntialias(std::span<const float> source,
       float* out = next.data() + y * width * channels;
       for (std::size_t x = 0; x < width; ++x) {
         if (taps[x].first + taps[x].weights.size() > source_width)
-          throw std::logic_error("unlimited-svg: interpolation window overflows");
+          throw std::logic_error(
+              "unlimited-svg: interpolation window overflows");
         Accumulate(taps[x], row, channels, out + x * channels, channels);
       }
     }
@@ -241,14 +239,16 @@ std::vector<float> InterpolateLinear(std::span<const float> table,
     if (real < 0.0F)
       real = 0.0F;
     // guard_index_and_lambda and compute_source_index_and_lambda.
-    const auto index0 =
-        std::min<std::int64_t>(static_cast<std::int64_t>(std::floor(real)), last);
+    const auto index0 = std::min<std::int64_t>(
+        static_cast<std::int64_t>(std::floor(real)), last);
     const float lambda1 =
         std::min(std::max(real - static_cast<float>(index0), 0.0F), 1.0F);
     const auto index1 = index0 + (index0 < last ? 1 : 0);
     const float lambda0 = 1.0F - lambda1;
-    const float* t0 = table.data() + static_cast<std::size_t>(index0) * channels;
-    const float* t1 = table.data() + static_cast<std::size_t>(index1) * channels;
+    const float* t0 =
+        table.data() + static_cast<std::size_t>(index0) * channels;
+    const float* t1 =
+        table.data() + static_cast<std::size_t>(index1) * channels;
     float* out = result.data() + i * channels;
     // t0 * w0 + t1 * w1, with the first product fused.
     for (std::size_t c = 0; c < channels; ++c)
@@ -302,8 +302,8 @@ VisionTables BuildVisionTables(const TensorLookup& tensors) {
   // get_abs_pos: row 0 (the class position) unchanged; rows 1..256 as a
   // 16x16 grid, antialiased bicubic to 32x32.
   const auto grid = ResizeBicubicAntialias(
-      std::span<const float>(clip_source).subspan(clip.width),
-      clip.native_grid, clip.native_grid, clip.width, clip.grid, clip.grid);
+      std::span<const float>(clip_source).subspan(clip.width), clip.native_grid,
+      clip.native_grid, clip.width, clip.grid, clip.grid);
   tables.clip_positions.reserve(CheckedMul(clip.tokens, clip.width));
   for (std::size_t c = 0; c < clip.width; ++c)
     tables.clip_positions.push_back(RoundToBf16(clip_source[c]));

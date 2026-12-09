@@ -73,9 +73,8 @@ void LinearBias() {
   std::vector<float> input(rows * in), weight(out * in), bias(out);
   for (std::size_t r = 0; r < rows; ++r)
     for (std::size_t i = 0; i < in; ++i)
-      input[r * in + i] =
-          r == 0 ? std::vector<float>{1.F, 0.00390625F, 0.F}[i]
-                 : float(int((r * 3 + i) % 7) - 3) / 4.F;
+      input[r * in + i] = r == 0 ? std::vector<float>{1.F, 0.00390625F, 0.F}[i]
+                                 : float(int((r * 3 + i) % 7) - 3) / 4.F;
   for (std::size_t o = 0; o < out; ++o) {
     for (std::size_t i = 0; i < in; ++i)
       weight[o * in + i] = o == 0 ? std::vector<float>{1.F, 1.F, 0.F}[i]
@@ -97,8 +96,8 @@ void LinearBias() {
              bias_gpu = Upload(bias_bits);
   // Stale contents must not leak into the result: fill with a sentinel.
   DeviceBuffer output(rows * out * sizeof(Bf16));
-  unlimited_svg::native::Check(
-      hipMemset(output.data(), 0x5a, output.size()), "fill LinearBias output");
+  unlimited_svg::native::Check(hipMemset(output.data(), 0x5a, output.size()),
+                               "fill LinearBias output");
   unlimited_svg::native::Blas blas;
   blas.LinearBias(input_gpu.data(), weight_gpu.data(), bias_gpu.data(),
                   output.data(), rows, out, in, nullptr);
@@ -114,11 +113,11 @@ void LinearBias() {
       const auto expected = Round(sum);
       if (Read(actual[r * out + o]) != Read(expected))
         mismatches += " row=" + std::to_string(r) +
-                      " output=" + std::to_string(o) + " actual=" +
-                      Exact(Read(actual[r * out + o])) +
+                      " output=" + std::to_string(o) +
+                      " actual=" + Exact(Read(actual[r * out + o])) +
                       " (bf16 word " + std::to_string(actual[r * out + o]) +
-                      ") expected=" + Exact(Read(expected)) +
-                      " (bf16 word " + std::to_string(expected) + ");";
+                      ") expected=" + Exact(Read(expected)) + " (bf16 word " +
+                      std::to_string(expected) + ");";
       if (r == 0 && o == 0) {
         float unbiased = 0.F;
         for (std::size_t i = 0; i < in; ++i)
@@ -190,11 +189,10 @@ void BatchedProducts() {
         if (got != expected)
           ++inexact_scores;
         if (!(std::fabs(got - expected) <= std::ldexp(magnitude, -20)))
-          score_mismatches += " batch=" + std::to_string(b) +
-                              " query=" + std::to_string(q) +
-                              " key=" + std::to_string(k) + " actual=" +
-                              Exact(got) + " expected=" + Exact(expected) +
-                              ";";
+          score_mismatches +=
+              " batch=" + std::to_string(b) + " query=" + std::to_string(q) +
+              " key=" + std::to_string(k) + " actual=" + Exact(got) +
+              " expected=" + Exact(expected) + ";";
       }
   std::cout << "BatchedScores: " << inexact_scores << " of "
             << batch * queries * keys
@@ -216,8 +214,8 @@ void BatchedProducts() {
   auto output = Upload(filled);
   blas.BatchedApply(probability_gpu.data(),
                     static_cast<const Bf16*>(value_gpu.data()) + key_offset,
-                    dim, width, output.data(), dim, width, batch, queries,
-                    keys, dim, nullptr);
+                    dim, width, output.data(), dim, width, batch, queries, keys,
+                    dim, nullptr);
   unlimited_svg::native::Check(hipDeviceSynchronize(), "BatchedApply");
   const auto actual = Readback<Bf16>(output, queries * width);
   std::string apply_mismatches;
@@ -231,8 +229,8 @@ void BatchedProducts() {
         if (Read(actual[q * width + b * dim + d]) != Read(Round(expected)))
           apply_mismatches +=
               " batch=" + std::to_string(b) + " query=" + std::to_string(q) +
-              " dimension=" + std::to_string(d) + " actual=" +
-              Exact(Read(actual[q * width + b * dim + d])) +
+              " dimension=" + std::to_string(d) +
+              " actual=" + Exact(Read(actual[q * width + b * dim + d])) +
               " expected=" + Exact(expected) + ";";
       }
     for (std::size_t c = key_offset; c < width; ++c)
@@ -253,8 +251,7 @@ void RopeTable() {
     const auto bits = std::bit_cast<std::uint32_t>(actual[i]);
     Require(bits == unlimited_svg::native::detail::kRopeInverseFrequencyBits[i],
             "RoPE table upload differs from rope_table.hpp");
-    const float scalar =
-        1.0F / std::pow(10000.0F, float(2 * i) / 128.0F);
+    const float scalar = 1.0F / std::pow(10000.0F, float(2 * i) / 128.0F);
     if (std::bit_cast<std::uint32_t>(scalar) != bits)
       throw std::runtime_error("RoPE table differs from powf at index " +
                                std::to_string(i));

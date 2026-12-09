@@ -40,7 +40,7 @@ class Adapter;
 class Slot final : public gufo::cache::Slot {
 public:
   Slot(std::shared_ptr<const SessionLayout> layout,
-               gufo::cache::MutationGuard& guard);
+       gufo::cache::MutationGuard& guard);
   ~Slot() override;
   bool IsValid() const noexcept override { return !restoring && !failed; }
   bool ExecutionComplete() const noexcept override;
@@ -75,7 +75,7 @@ private:
 class Adapter final : public gufo::cache::Adapter {
 public:
   Adapter(std::shared_ptr<const SessionLayout> layout,
-                  gufo::cache::Identity identity);
+          gufo::cache::Identity identity);
   std::vector<gufo::cache::BackingClass> BackingPlan(
       std::size_t ram) const override;
   gufo::cache::Capabilities GetCapabilities() const override;

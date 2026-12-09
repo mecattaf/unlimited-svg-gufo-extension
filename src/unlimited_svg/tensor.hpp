@@ -42,8 +42,8 @@ enum class StageDtype { kBf16, kFloat32, kUint32, kUint8 };
 //            layer.<N>.router.weights (float32, rows x 6), layer.<N>.mlp_out,
 //            layer.<N>.out, final_norm, logits (float32, 1 x 129280)
 // Stages are bf16 unless marked otherwise.
-using StageObserver = std::function<void(std::string_view stage,
-                                         const void* values, std::size_t rows,
-                                         std::size_t width, StageDtype dtype)>;
+using StageObserver =
+    std::function<void(std::string_view stage, const void* values,
+                       std::size_t rows, std::size_t width, StageDtype dtype)>;
 
 }  // namespace unlimited_svg

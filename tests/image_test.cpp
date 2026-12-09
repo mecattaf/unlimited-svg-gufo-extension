@@ -101,10 +101,12 @@ std::vector<std::uint8_t> Generate(const gufo::json::Value& entry) {
     for (std::size_t y = 0; y < height; ++y)
       for (std::size_t x = 0; x < width; ++x) {
         auto* pixel = image.data() + (y * width + x) * channels;
-        pixel[0] = static_cast<std::uint8_t>(x * 255 / std::max<std::size_t>(width - 1, 1));
-        pixel[1] = static_cast<std::uint8_t>(y * 255 / std::max<std::size_t>(height - 1, 1));
-        pixel[2] = static_cast<std::uint8_t>((x + y) * 255 /
-                                             std::max<std::size_t>(width + height - 2, 1));
+        pixel[0] = static_cast<std::uint8_t>(
+            x * 255 / std::max<std::size_t>(width - 1, 1));
+        pixel[1] = static_cast<std::uint8_t>(
+            y * 255 / std::max<std::size_t>(height - 1, 1));
+        pixel[2] = static_cast<std::uint8_t>(
+            (x + y) * 255 / std::max<std::size_t>(width + height - 2, 1));
         if (channels == 4)
           pixel[3] = static_cast<std::uint8_t>((x * 7 + y * 13 + seed) & 255);
       }
@@ -146,7 +148,8 @@ void CheckPrepared(const unlimited_svg::PreparedImage& prepared,
             std::to_string(prepared.content_height) + " at (" +
             std::to_string(prepared.content_x) + "," +
             std::to_string(prepared.content_y) + ")");
-  Check(prepared.pixels.size() == unlimited_svg::kImageSide * unlimited_svg::kImageSide * 3,
+  Check(prepared.pixels.size() ==
+            unlimited_svg::kImageSide * unlimited_svg::kImageSide * 3,
         name + ": prepared size");
   Check(Sha256(prepared.pixels) == expect.member_str("sha256"),
         name + ": pixels differ from Pillow's");
@@ -276,10 +279,10 @@ constexpr std::array<std::uint8_t, 8> kSignature{0x89, 'P',  'N',  'G',
 
 // Little-endian TIFF with one IFD entry: Orientation (0x0112), SHORT, value.
 std::vector<std::uint8_t> ExifOrientation(std::uint8_t value) {
-  return {'I', 'I', 42, 0, 8, 0, 0, 0,          // header, IFD at 8
-          1, 0,                                 // one entry
-          0x12, 0x01, 3, 0, 1, 0, 0, 0, value, 0, 0, 0,  // Orientation
-          0, 0, 0, 0};                          // no next IFD
+  return {'I',  'I',  42, 0, 8, 0, 0, 0,                  // header, IFD at 8
+          1,    0,                                        // one entry
+          0x12, 0x01, 3,  0, 1, 0, 0, 0, value, 0, 0, 0,  // Orientation
+          0,    0,    0,  0};                             // no next IFD
 }
 
 struct Chunk {
@@ -294,7 +297,8 @@ std::vector<Chunk> Chunks(std::span<const std::uint8_t> png) {
   while (png.size() - offset >= 12) {
     const std::size_t length = (std::size_t{png[offset]} << 24) |
                                (std::size_t{png[offset + 1]} << 16) |
-                               (std::size_t{png[offset + 2]} << 8) | png[offset + 3];
+                               (std::size_t{png[offset + 2]} << 8) |
+                               png[offset + 3];
     if (length > png.size() - offset - 12)
       throw std::runtime_error("malformed sample PNG");
     chunks.push_back(
@@ -344,7 +348,8 @@ void CheckPngHasExifChunk() {
   using unlimited_svg::PngHasExifChunk;
   Check(PngHasExifChunk(png({"IHDR", "eXIf", "IDAT", "IEND"})),
         "PngHasExifChunk: eXIf before IDAT");
-  Check(PngHasExifChunk(png({"eXIf"})), "PngHasExifChunk: eXIf as the only chunk");
+  Check(PngHasExifChunk(png({"eXIf"})),
+        "PngHasExifChunk: eXIf as the only chunk");
   Check(!PngHasExifChunk(png({"IHDR", "IDAT", "IEND"})),
         "PngHasExifChunk: no eXIf");
   Check(!PngHasExifChunk(png({"IHDR", "IDAT", "eXIf", "IEND"})),
@@ -367,7 +372,7 @@ void CheckPngHasExifChunk() {
   Check(!PngHasExifChunk(truncated), "PngHasExifChunk: truncated eXIf");
 }
 
-template <typename Function>
+template<typename Function>
 void CheckThrowsInvalid(Function function, const std::string& name,
                         std::string_view message = {}) {
   try {
@@ -388,14 +393,17 @@ void CheckPrepareImageErrors(const std::filesystem::path& directory) {
   CheckThrowsInvalid(
       [&] {
         (void)PrepareImage(std::span<const std::uint8_t>(
-            reinterpret_cast<const std::uint8_t*>(garbage.data()), garbage.size()));
+            reinterpret_cast<const std::uint8_t*>(garbage.data()),
+            garbage.size()));
       },
-      "PrepareImage(garbage)", "unlimited-svg: the image could not be decoded: ");
+      "PrepareImage(garbage)",
+      "unlimited-svg: the image could not be decoded: ");
   CheckThrowsInvalid([&] { (void)PrepareImage({}); }, "PrepareImage(empty)",
                      "unlimited-svg: the image could not be decoded: ");
   const auto diagram = ReadBytes(directory / "sample-diagram.png");
   const std::span<const std::uint8_t> half(diagram.data(), diagram.size() / 2);
-  CheckThrowsInvalid([&] { (void)PrepareImage(half); }, "PrepareImage(truncated PNG)",
+  CheckThrowsInvalid([&] { (void)PrepareImage(half); },
+                     "PrepareImage(truncated PNG)",
                      "unlimited-svg: the image could not be decoded: ");
   const std::span<const std::uint8_t> header_only(diagram.data(), 20);
   CheckThrowsInvalid([&] { (void)PrepareImage(header_only); },
@@ -414,16 +422,20 @@ void CheckPrepareImageErrors(const std::filesystem::path& directory) {
       "unlimited-svg: a transparent PNG with EXIF metadata is not supported";
   const auto exif = ExifOrientation(1);
   CheckThrowsInvalid([&] { (void)PrepareImage(WithExif(logo, "IDAT", exif)); },
-                     "PrepareImage(transparent PNG, eXIf before IDAT)", kExifMessage);
+                     "PrepareImage(transparent PNG, eXIf before IDAT)",
+                     kExifMessage);
   CheckThrowsInvalid([&] { (void)PrepareImage(WithExif(logo, "IEND", exif)); },
-                     "PrepareImage(transparent PNG, eXIf after IDAT)", kExifMessage);
+                     "PrepareImage(transparent PNG, eXIf after IDAT)",
+                     kExifMessage);
 
   // An opaque PNG with eXIf is prepared in display orientation.
   const auto upright = unlimited_svg::PrepareImage(diagram);
-  const auto same = unlimited_svg::PrepareImage(WithExif(diagram, "IDAT", exif));
-  Check(same.pixels == upright.pixels, "PrepareImage(opaque PNG, orientation 1)");
-  const auto rotated =
-      unlimited_svg::PrepareImage(WithExif(diagram, "IDAT", ExifOrientation(6)));
+  const auto same =
+      unlimited_svg::PrepareImage(WithExif(diagram, "IDAT", exif));
+  Check(same.pixels == upright.pixels,
+        "PrepareImage(opaque PNG, orientation 1)");
+  const auto rotated = unlimited_svg::PrepareImage(
+      WithExif(diagram, "IDAT", ExifOrientation(6)));
   Check(rotated.source_width == upright.source_height &&
             rotated.source_height == upright.source_width &&
             rotated.content_width == upright.content_height &&
@@ -444,7 +456,8 @@ void CheckPureHelpers() {
   image.pixels.back() ^= 0x80;
   const auto last = unlimited_svg::PixelDigest(image);
   image.pixels.back() ^= 0x80;
-  Check(last != unlimited_svg::PixelDigest(image), "PixelDigest covers the last byte");
+  Check(last != unlimited_svg::PixelDigest(image),
+        "PixelDigest covers the last byte");
   image.pixels.pop_back();
   CheckThrowsInvalid([&] { (void)unlimited_svg::PixelDigest(image); },
                      "PixelDigest(wrong size)");
@@ -453,15 +466,19 @@ void CheckPureHelpers() {
   const RgbImage two{2, 1, {0, 128, 255, 10, 20, 30}};
   const std::array<std::uint8_t, 2> alpha{0, 255};
   const auto composited = unlimited_svg::CompositeOnWhite(two, alpha);
-  Check((composited.pixels == std::vector<std::uint8_t>{255, 255, 255, 10, 20, 30}),
+  Check((composited.pixels ==
+         std::vector<std::uint8_t>{255, 255, 255, 10, 20, 30}),
         "CompositeOnWhite at alpha 0 and 255");
   const std::array<std::uint8_t, 1> half_alpha{128};
-  const auto mid = unlimited_svg::CompositeOnWhite(RgbImage{1, 1, {0, 100, 255}}, half_alpha);
+  const auto mid = unlimited_svg::CompositeOnWhite(
+      RgbImage{1, 1, {0, 100, 255}}, half_alpha);
   // DIV255(c * 128 + 255 * 127): 127, 177 (127 + 50.2 rounded), 255.
   Check((mid.pixels == std::vector<std::uint8_t>{127, 177, 255}),
         "CompositeOnWhite at alpha 128");
   CheckThrowsInvalid(
-      [&] { (void)unlimited_svg::CompositeOnWhite(two, std::span(alpha).first(1)); },
+      [&] {
+        (void)unlimited_svg::CompositeOnWhite(two, std::span(alpha).first(1));
+      },
       "CompositeOnWhite(alpha size mismatch)");
 
   // ResizeBicubicPil keeps an image of the requested size and rejects sizes 0.
@@ -470,8 +487,9 @@ void CheckPureHelpers() {
         "ResizeBicubicPil at the same size is a copy");
   CheckThrowsInvalid([&] { (void)unlimited_svg::ResizeBicubicPil(four, 0, 2); },
                      "ResizeBicubicPil(width 0)");
-  CheckThrowsInvalid([&] { (void)unlimited_svg::PadToSquare(RgbImage{2, 2, {1, 2, 3}}); },
-                     "PadToSquare(short buffer)");
+  CheckThrowsInvalid(
+      [&] { (void)unlimited_svg::PadToSquare(RgbImage{2, 2, {1, 2, 3}}); },
+      "PadToSquare(short buffer)");
   // A uniform image stays uniform through the 22-bit coefficients.
   const RgbImage flat{3, 5, std::vector<std::uint8_t>(3 * 5 * 3, 77)};
   const auto resized = unlimited_svg::ResizeBicubicPil(flat, 7, 2);
@@ -485,13 +503,14 @@ void CheckPureHelpers() {
 
 int main(int argc, char** argv) {
   if (argc != 3) {
-    std::cerr << "usage: unlimited_svg_image_test <preprocess_cases.json> <fixtures dir>\n";
+    std::cerr << "usage: unlimited_svg_image_test <preprocess_cases.json> "
+                 "<fixtures dir>\n";
     return 1;
   }
   try {
     const auto text = ReadBytes(argv[1]);
-    const auto fixture = gufo::json::parse(
-        std::string_view(reinterpret_cast<const char*>(text.data()), text.size()));
+    const auto fixture = gufo::json::parse(std::string_view(
+        reinterpret_cast<const char*>(text.data()), text.size()));
     Check(fixture.member_str("preprocessing_version") ==
               unlimited_svg::kPreprocessingVersion,
           "fixture preprocessing_version");

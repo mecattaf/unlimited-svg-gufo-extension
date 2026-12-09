@@ -374,9 +374,9 @@ public:
                                  state.image_rows.data(), image_bytes,
                                  hipMemcpyDeviceToDevice, slot.stream),
                   "insert unlimited-svg image rows");
-    const auto output = text_.Forward(embeddings, prompt.size(), 0,
-                                      slot.TargetKv(), false, slot.stream,
-                                      cancelled);
+    const auto output =
+        text_.Forward(embeddings, prompt.size(), 0, slot.TargetKv(), false,
+                      slot.stream, cancelled);
     SaveFrontier(slot, output, prompt.size() - 1);
     native::Check(hipStreamSynchronize(slot.stream),
                   "finish unlimited-svg prefill");
@@ -443,10 +443,10 @@ private:
     if (canvas_mode_ != CanvasMode::kSource || !state.input)
       return SvgCanvas();
     const auto& image = state.input->image;
-    return SvgCanvas(CanvasMode::kSource,
-                     CanvasBox{image.source_width, image.source_height,
-                               image.content_x, image.content_y,
-                               image.content_width, image.content_height});
+    return SvgCanvas(
+        CanvasMode::kSource,
+        CanvasBox{image.source_width, image.source_height, image.content_x,
+                  image.content_y, image.content_width, image.content_height});
   }
   std::unique_ptr<e::ComponentCacheResources> Resources(
       gufo::cache::ResourceLedger& ledger, std::size_t sessions) const {
@@ -479,10 +479,9 @@ private:
         row * config.hidden;
     const auto* logits =
         output.logits + (output.logit_rows == 1 ? 0 : row * config.vocabulary);
-    native::Check(
-        hipMemcpyAsync(slot.Hidden(), hidden, config.hidden * 2,
-                       hipMemcpyDeviceToDevice, slot.stream),
-        "save unlimited-svg hidden frontier");
+    native::Check(hipMemcpyAsync(slot.Hidden(), hidden, config.hidden * 2,
+                                 hipMemcpyDeviceToDevice, slot.stream),
+                  "save unlimited-svg hidden frontier");
     native::Check(hipMemcpyAsync(slot.Logits(), logits,
                                  host_logits_.size() * sizeof(float),
                                  hipMemcpyDeviceToDevice, slot.stream),
@@ -515,8 +514,8 @@ private:
                   "read unlimited-svg logits");
     native::Check(hipStreamSynchronize(slot.stream),
                   "finish unlimited-svg logit read");
-    const auto valid_logits = std::span<const float>(host_logits_).first(
-        detokenizer_.VocabularySize());
+    const auto valid_logits = std::span<const float>(host_logits_)
+                                  .first(detokenizer_.VocabularySize());
     const auto token = sampler.Sample(valid_logits);
     const auto stop = stop_at_eos && detokenizer_.IsStop(token);
     return {.stop = stop,
@@ -566,17 +565,16 @@ std::shared_ptr<e::TextModelRunner> CreateRunner(
           "unlimited-svg: speculative decoding is not supported; the "
           "checkpoint has no draft head");
     // --svg-canvas (plan 12 A2): source by default.
-    const auto* canvas = e::FindOption<std::string>(options.provider_options,
-                                                    "--svg-canvas");
+    const auto* canvas =
+        e::FindOption<std::string>(options.provider_options, "--svg-canvas");
     const auto canvas_mode =
         canvas ? ParseCanvasMode(*canvas) : CanvasMode::kSource;
     const std::size_t context =
         options.max_context ? options.max_context : kNativeContext;
     if (context < kPromptTokens + 1 || context > kNativeContext)
-      throw std::invalid_argument(
-          "unlimited-svg: --context must be between " +
-          std::to_string(kPromptTokens + 1) + " and " +
-          std::to_string(kNativeContext));
+      throw std::invalid_argument("unlimited-svg: --context must be between " +
+                                  std::to_string(kPromptTokens + 1) + " and " +
+                                  std::to_string(kNativeContext));
     auto files = std::make_shared<ModelFiles>(options.model_path);
     ValidateConfig(files->config());
     return std::make_shared<Runner>(std::move(files), context, canvas_mode);

@@ -218,7 +218,8 @@ void WriteBytes(const fs::path& path, const void* data, std::size_t size) {
   std::ofstream file(path, std::ios::binary | std::ios::trunc);
   if (!file)
     throw std::runtime_error("cannot create " + path.string());
-  file.write(static_cast<const char*>(data), static_cast<std::streamsize>(size));
+  file.write(static_cast<const char*>(data),
+             static_cast<std::streamsize>(size));
   if (!file)
     throw std::runtime_error("cannot write " + path.string());
 }
@@ -278,8 +279,8 @@ std::vector<float> ReadNpyFloat32(const fs::path& path,
   static_assert(std::endian::native == std::endian::little);
   const auto bytes = ReadFile(path);
   constexpr std::array<std::uint8_t, 6> kMagic{0x93, 'N', 'U', 'M', 'P', 'Y'};
-  if (bytes.size() < 10 || !std::equal(kMagic.begin(), kMagic.end(),
-                                       bytes.begin()))
+  if (bytes.size() < 10 ||
+      !std::equal(kMagic.begin(), kMagic.end(), bytes.begin()))
     throw std::runtime_error(path.string() + " is not a .npy file");
   if (bytes[6] != 1 || bytes[7] != 0)
     throw std::runtime_error(path.string() + ": only .npy version 1.0");
@@ -290,7 +291,8 @@ std::vector<float> ReadNpyFloat32(const fs::path& path,
                            bytes.begin() + 10 + header_size);
   const auto value_of = [&](std::string_view key) {
     const auto at = header.find(key);
-    if (at == std::string::npos || header.find(key, at + 1) != std::string::npos)
+    if (at == std::string::npos ||
+        header.find(key, at + 1) != std::string::npos)
       throw std::runtime_error(path.string() + ": .npy header lacks " +
                                std::string(key));
     auto begin = at + key.size();
@@ -531,9 +533,9 @@ j::Value TokenIdsJson(const std::vector<Token>& ids) {
 
 // token_ids.json and raw.txt. raw.txt holds the decoded bytes of the
 // generated ids without a final EOS, as the served text.
-void WriteGeneration(const fs::path& out, const std::vector<Token>& ids,
-                     const std::function<std::string(std::span<const Token>)>&
-                         decode) {
+void WriteGeneration(
+    const fs::path& out, const std::vector<Token>& ids,
+    const std::function<std::string(std::span<const Token>)>& decode) {
   WriteJson(out / "token_ids.json", TokenIdsJson(ids));
   auto text_ids = std::span<const Token>(ids);
   if (!text_ids.empty() && text_ids.back() == u::kEosToken)
@@ -613,8 +615,8 @@ void RunRunner(const Options& options) {
   runner->SetPromptContext(*state, prepared->context);
   state->SetPrefillPromptEnd(prepared->tokens.size());
   const auto prefill_begin = Clock::now();
-  const auto step = runner->Prefill(*state, prepared->tokens, 0,
-                                    runner->Descriptor().scheduling.pass_tokens);
+  const auto step = runner->Prefill(
+      *state, prepared->tokens, 0, runner->Descriptor().scheduling.pass_tokens);
   if (step.consumed_tokens != prepared->tokens.size() || !step.decode_ready)
     throw std::runtime_error("prefill did not complete");
   state->SetPrefillPromptEnd(0);
@@ -744,9 +746,9 @@ public:
   const float* Prefill(const void* embeddings, const u::StageObserver& observer,
                        Timing& timing) {
     const auto begin = Clock::now();
-    const auto output = text_.Forward(embeddings, u::kPromptTokens, 0, Kv(),
-                                      false, stream(), kNeverCancelled,
-                                      observer);
+    const auto output =
+        text_.Forward(embeddings, u::kPromptTokens, 0, Kv(), false, stream(),
+                      kNeverCancelled, observer);
     n::Check(hipStreamSynchronize(stream()), "finish prefill");
     timing.prefill_ms = Milliseconds(begin, Clock::now());
     if (output.logit_rows != 1 || !output.logits)
@@ -758,8 +760,8 @@ public:
     if (position >= capacity_ || token >= config().vocabulary)
       throw std::invalid_argument("decode exceeds the context or vocabulary");
     UploadTokens(std::span(&token, 1));
-    const auto* embeddings = text_.Embed(
-        static_cast<const Token*>(tokens_.data()), 1, stream());
+    const auto* embeddings =
+        text_.Embed(static_cast<const Token*>(tokens_.data()), 1, stream());
     const auto output = text_.Forward(embeddings, 1, position, Kv(), false,
                                       stream(), kNeverCancelled);
     n::Check(hipStreamSynchronize(stream()), "finish decode");
@@ -827,11 +829,10 @@ void RunDirect(const Options& options) {
   std::vector<Token> reference;
   if (!options.teacher.empty())
     reference = ReadTokenIds(options.teacher);
-  const auto steps =
-      reference.empty() ? options.max_tokens
-                        : std::min(reference.size(), options.max_tokens);
-  const auto capacity =
-      std::min(options.context, u::kPromptTokens + steps);
+  const auto steps = reference.empty()
+                         ? options.max_tokens
+                         : std::min(reference.size(), options.max_tokens);
+  const auto capacity = std::min(options.context, u::kPromptTokens + steps);
   std::optional<u::PreparedImage> image;
   const auto load_begin = Clock::now();
   Direct direct(options, capacity);
@@ -842,8 +843,8 @@ void RunDirect(const Options& options) {
   std::unique_ptr<StageWriter> writer;
   u::StageObserver observer;
   if (options.dump) {
-    writer = std::make_unique<StageWriter>(options.out / "stages",
-                                           direct.stream());
+    writer =
+        std::make_unique<StageWriter>(options.out / "stages", direct.stream());
     observer = writer->Observer();
   }
   timing.request_start = Clock::now();
@@ -907,10 +908,10 @@ void RunDirect(const Options& options) {
     forced["reference_ids"] = Count(reference.size());
     forced["positions"] = Count(predicted.size());
     forced["agree"] = Count(agree);
-    forced["agreement"] =
-        predicted.empty() ? j::Value(nullptr)
-                          : Number(static_cast<double>(agree) /
-                                   static_cast<double>(predicted.size()));
+    forced["agreement"] = predicted.empty()
+                              ? j::Value(nullptr)
+                              : Number(static_cast<double>(agree) /
+                                       static_cast<double>(predicted.size()));
     forced["first_disagreement"] =
         first_disagreement ? Count(*first_disagreement) : j::Value(nullptr);
     forced["first_token"] =

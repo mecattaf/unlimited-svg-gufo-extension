@@ -119,8 +119,7 @@ __global__ void NormKernel(const Bf16* input, const Bf16* weight,
 // is needed. The PyTorch BSD notice is retained in third_party/.
 __global__ void TorchRmsKernel(const Bf16* input, const Bf16* weight,
                                Bf16* output, std::size_t rows,
-                               std::size_t width, float factor,
-                               float epsilon) {
+                               std::size_t width, float factor, float epsilon) {
   __shared__ float shared[512];
   const auto x = threadIdx.x;
   const auto row = std::size_t(blockIdx.x) * blockDim.y + threadIdx.y;
@@ -344,9 +343,8 @@ __global__ void EagerScaleMaskKernel(Bf16* scores, std::size_t count,
   const auto block = std::size_t(blockIdx.y) * gridDim.x + blockIdx.x;
   const auto i = block * blockDim.x + threadIdx.x;
   if (i < count) {
-    const auto query_row = head_major_queries
-                               ? i / keys % head_major_queries
-                               : i / keys / heads;
+    const auto query_row =
+        head_major_queries ? i / keys % head_major_queries : i / keys / heads;
     const auto key_row = i % keys;
     scores[i] = causal && key_row > start + query_row
                     ? static_cast<Bf16>(0xff7fU)
@@ -757,8 +755,7 @@ DeviceBuffer RopeFrequencies(std::size_t dimension, float theta) {
         "unlimited-svg: RoPE requires head width 128 and theta 10000");
   std::vector<float> frequencies(dimension / 2);
   for (std::size_t i = 0; i < frequencies.size(); ++i)
-    frequencies[i] =
-        std::bit_cast<float>(detail::kRopeInverseFrequencyBits[i]);
+    frequencies[i] = std::bit_cast<float>(detail::kRopeInverseFrequencyBits[i]);
   DeviceBuffer result;
   result.Upload(std::as_bytes(std::span(frequencies)));
   return result;
@@ -1003,7 +1000,8 @@ struct Blas::Impl {
   //         * B = query[h] (dim x queries, ld heads*dim, stride dim)
   //   PV: D = output[h] (dim x queries, ld dim, stride queries*dim)
   //       = A = value[h] (dim x keys, ld heads*dim, stride dim)
-  //         * B = probabilities[h] (keys x queries, ld keys, stride queries*keys)
+  //         * B = probabilities[h] (keys x queries, ld keys, stride
+  //         queries*keys)
   // Measured on 2026-12-09 with HIPBLASLT_LOG_MASK=32: Torch issues exactly
   // these two problems for this model's prefill.
   Plan& ResolveHeadMajor(bool query_key, std::size_t queries, std::size_t keys,
@@ -1033,22 +1031,21 @@ struct Blas::Impl {
       std::int64_t ld, stride;
     };
     const Shape a{dimension, keys, token, static_cast<std::int64_t>(dimension)};
-    const Shape b =
-        query_key
-            ? Shape{dimension, queries, token,
-                    static_cast<std::int64_t>(dimension)}
-            : Shape{keys, queries, static_cast<std::int64_t>(keys),
-                    static_cast<std::int64_t>(queries * keys)};
+    const Shape b = query_key
+                        ? Shape{dimension, queries, token,
+                                static_cast<std::int64_t>(dimension)}
+                        : Shape{keys, queries, static_cast<std::int64_t>(keys),
+                                static_cast<std::int64_t>(queries * keys)};
     const Shape d =
-        query_key ? Shape{keys, queries, static_cast<std::int64_t>(keys),
-                          static_cast<std::int64_t>(queries * keys)}
-                  : Shape{dimension, queries,
-                          static_cast<std::int64_t>(dimension),
-                          static_cast<std::int64_t>(queries * dimension)};
+        query_key
+            ? Shape{keys, queries, static_cast<std::int64_t>(keys),
+                    static_cast<std::int64_t>(queries * keys)}
+            : Shape{dimension, queries, static_cast<std::int64_t>(dimension),
+                    static_cast<std::int64_t>(queries * dimension)};
     const int batch = Int(heads);
-    for (auto [layout, shape] : {std::pair{&plan->weight, a},
-                                 std::pair{&plan->input, b},
-                                 std::pair{&plan->output, d}}) {
+    for (auto [layout, shape] :
+         {std::pair{&plan->weight, a}, std::pair{&plan->input, b},
+          std::pair{&plan->output, d}}) {
       LtCheck(hipblasLtMatrixLayoutCreate(layout, HIP_R_16BF, shape.rows,
                                           shape.columns, shape.ld),
               "create unlimited-svg head-major layout");
@@ -1117,11 +1114,11 @@ struct Blas::Impl {
                                      b_row_stride, d_stride, d_row_stride);
     if (auto found = batched_plans.find(key); found != batched_plans.end())
       return *found->second;
-    const auto shape = std::string(scores ? "scores" : "apply") + " batch=" +
-                       std::to_string(batch) + " queries=" +
-                       std::to_string(queries) + " keys=" +
-                       std::to_string(keys) + " dimension=" +
-                       std::to_string(dimension);
+    const auto shape = std::string(scores ? "scores" : "apply") +
+                       " batch=" + std::to_string(batch) +
+                       " queries=" + std::to_string(queries) +
+                       " keys=" + std::to_string(keys) +
+                       " dimension=" + std::to_string(dimension);
     auto plan = std::make_unique<Plan>();
     LtCheck(hipblasLtMatmulDescCreate(&plan->operation, HIPBLAS_COMPUTE_32F,
                                       HIP_R_32F),
@@ -1146,10 +1143,9 @@ struct Blas::Impl {
                                         Int(b_row_stride)),
             "create unlimited-svg batched B layout");
     // D: FP32 scores (keys x queries) or bf16 output (dimension x queries).
-    LtCheck(hipblasLtMatrixLayoutCreate(&plan->output,
-                                        scores ? HIP_R_32F : HIP_R_16BF,
-                                        scores ? keys : dimension, queries,
-                                        Int(d_row_stride)),
+    LtCheck(hipblasLtMatrixLayoutCreate(
+                &plan->output, scores ? HIP_R_32F : HIP_R_16BF,
+                scores ? keys : dimension, queries, Int(d_row_stride)),
             "create unlimited-svg batched D layout");
     const int count = Int(batch);
     for (const auto [layout, stride] :
@@ -1244,12 +1240,12 @@ void Blas::BatchedScores(const void* query, std::size_t query_stride,
                                      key_stride, key_row_stride, query_stride,
                                      query_row_stride, score_stride, keys);
   constexpr float alpha = 1.F, beta = 0.F;
-  LtCheck(hipblasLtMatmul(impl_->handle, plan.operation, &alpha, key,
-                          plan.weight, query, plan.input, &beta, scores,
-                          plan.output, scores, plan.output, &plan.algorithm,
-                          impl_->workspace.data(), impl_->workspace.size(),
-                          stream),
-          "unlimited-svg batched scores");
+  LtCheck(
+      hipblasLtMatmul(impl_->handle, plan.operation, &alpha, key, plan.weight,
+                      query, plan.input, &beta, scores, plan.output, scores,
+                      plan.output, &plan.algorithm, impl_->workspace.data(),
+                      impl_->workspace.size(), stream),
+      "unlimited-svg batched scores");
 }
 void Blas::BatchedApply(const void* probabilities, const void* value,
                         std::size_t value_stride, std::size_t value_row_stride,
@@ -1267,12 +1263,12 @@ void Blas::BatchedApply(const void* probabilities, const void* value,
       false, batch, queries, keys, dimension, value_stride, value_row_stride,
       probability_stride, keys, output_stride, output_row_stride);
   constexpr float alpha = 1.F, beta = 0.F;
-  LtCheck(hipblasLtMatmul(impl_->handle, plan.operation, &alpha, value,
-                          plan.weight, probabilities, plan.input, &beta, output,
-                          plan.output, output, plan.output, &plan.algorithm,
-                          impl_->workspace.data(), impl_->workspace.size(),
-                          stream),
-          "unlimited-svg batched apply");
+  LtCheck(
+      hipblasLtMatmul(impl_->handle, plan.operation, &alpha, value, plan.weight,
+                      probabilities, plan.input, &beta, output, plan.output,
+                      output, plan.output, &plan.algorithm,
+                      impl_->workspace.data(), impl_->workspace.size(), stream),
+      "unlimited-svg batched apply");
 }
 void Blas::Attention(
     const void* query, const void* key, const void* value, void* output,
@@ -1296,22 +1292,20 @@ void Blas::Attention(
   // workspace. No additional BLAS handle or hidden handle workspace is needed.
   constexpr float alpha = 1.F, beta = 0.F;
   const auto group_heads = heads / key_heads;
-  // Multi-head prefill: Torch's own strided-batched problems (ResolveHeadMajor);
-  // scores and the PV result are head-major. Grouped heads and one-query
-  // decode keep the per-head calls below.
+  // Multi-head prefill: Torch's own strided-batched problems
+  // (ResolveHeadMajor); scores and the PV result are head-major. Grouped heads
+  // and one-query decode keep the per-head calls below.
   const bool head_major = key_heads == heads && queries > 1;
   if (head_major) {
-    auto& plan =
-        impl_->ResolveHeadMajor(true, queries, keys, heads, dimension);
-    LtCheck(hipblasLtMatmul(impl_->handle, plan.operation, &alpha, key,
-                            plan.weight, query, plan.input, &beta, scores,
-                            plan.output, scores, plan.output, &plan.algorithm,
-                            impl_->workspace.data(), impl_->workspace.size(),
-                            stream),
-            "unlimited-svg head-major QK bmm");
+    auto& plan = impl_->ResolveHeadMajor(true, queries, keys, heads, dimension);
+    LtCheck(
+        hipblasLtMatmul(impl_->handle, plan.operation, &alpha, key, plan.weight,
+                        query, plan.input, &beta, scores, plan.output, scores,
+                        plan.output, &plan.algorithm, impl_->workspace.data(),
+                        impl_->workspace.size(), stream),
+        "unlimited-svg head-major QK bmm");
   }
-  for (std::size_t kv_head = 0; !head_major && kv_head < key_heads;
-       ++kv_head) {
+  for (std::size_t kv_head = 0; !head_major && kv_head < key_heads; ++kv_head) {
     auto& qk = impl_->ResolveAttention(true, queries, keys, heads, key_heads,
                                        dimension);
     const auto head = kv_head * group_heads;
@@ -1378,12 +1372,11 @@ void Blas::Attention(
     auto& plan =
         impl_->ResolveHeadMajor(false, queries, keys, heads, dimension);
     auto* heads_output = static_cast<Bf16*>(impl_->repeated_values.data());
-    LtCheck(hipblasLtMatmul(impl_->handle, plan.operation, &alpha, value,
-                            plan.weight, scores, plan.input, &beta,
-                            heads_output, plan.output, heads_output,
-                            plan.output, &plan.algorithm,
-                            impl_->workspace.data(), impl_->workspace.size(),
-                            stream),
+    LtCheck(hipblasLtMatmul(
+                impl_->handle, plan.operation, &alpha, value, plan.weight,
+                scores, plan.input, &beta, heads_output, plan.output,
+                heads_output, plan.output, &plan.algorithm,
+                impl_->workspace.data(), impl_->workspace.size(), stream),
             "unlimited-svg head-major PV bmm");
     const auto count = queries * heads * dimension;
     const auto grid = PointwiseLaunchGrid(count, kThreads);

@@ -169,13 +169,13 @@ inline native::DeviceBuffer LoadGateUp(const TensorLookup& tensors,
 }
 
 struct LayerWeights {
-  native::DeviceBuffer input_norm, post_norm;        // [hidden]
-  native::DeviceBuffer query, key, value;            // [heads*head_dim][hidden]
-  native::DeviceBuffer output;                       // [hidden][heads*head_dim]
+  native::DeviceBuffer input_norm, post_norm;  // [hidden]
+  native::DeviceBuffer query, key, value;      // [heads*head_dim][hidden]
+  native::DeviceBuffer output;                 // [hidden][heads*head_dim]
   // Layer 0: the dense MLP. MoE layers: the shared experts as one MLP.
-  native::DeviceBuffer gate_up;                      // [2*width][hidden]
-  native::DeviceBuffer down;                         // [hidden][width]
-  native::DeviceBuffer router;                       // [experts][hidden]
+  native::DeviceBuffer gate_up;  // [2*width][hidden]
+  native::DeviceBuffer down;     // [hidden][width]
+  native::DeviceBuffer router;   // [experts][hidden]
   // Expert e: gate_up at e*2*expert_width*hidden elements, down at
   // e*hidden*expert_width elements.
   native::DeviceBuffer expert_gate_up, expert_down;
@@ -191,8 +191,8 @@ struct LayerWeights {
 // Uploads one decoder layer under `prefix` ("model.layers.N"): 9 tensors for
 // the dense layer, 6 + 1 + 3 + 3 * experts for a MoE layer.
 inline LayerWeights LoadLayer(const TensorLookup& tensors,
-                              const std::string& prefix,
-                              const DecoderConfig& c, bool sparse) {
+                              const std::string& prefix, const DecoderConfig& c,
+                              bool sparse) {
   LayerWeights w;
   const auto attention = CheckedMul(c.heads, c.head_dim);
   w.sparse = sparse;
@@ -245,14 +245,14 @@ inline LayerWeights LoadLayer(const TensorLookup& tensors,
 // function feeds both Scratch::Reserve and the resource claim, so the two
 // cannot drift apart.
 struct ScratchSizes {
-  std::size_t hidden = 0;      // state, norm, branch, shared: [rows][hidden]
-  std::size_t attention = 0;   // query, key, value, attention output
-  std::size_t gate_up = 0;     // [rows][2 * widest MLP]
-  std::size_t activation = 0;  // [rows][widest MLP]
-  std::size_t router_logits = 0;   // bf16 [rows][experts]
-  std::size_t routes = 0;          // uint32 or FP32 [rows][top_k]
-  std::size_t routing = 0;         // uint32 [2][rows * top_k]
-  std::size_t sorted = 0;          // bf16 [rows * top_k][hidden]
+  std::size_t hidden = 0;         // state, norm, branch, shared: [rows][hidden]
+  std::size_t attention = 0;      // query, key, value, attention output
+  std::size_t gate_up = 0;        // [rows][2 * widest MLP]
+  std::size_t activation = 0;     // [rows][widest MLP]
+  std::size_t router_logits = 0;  // bf16 [rows][experts]
+  std::size_t routes = 0;         // uint32 or FP32 [rows][top_k]
+  std::size_t routing = 0;        // uint32 [2][rows * top_k]
+  std::size_t sorted = 0;         // bf16 [rows * top_k][hidden]
   std::size_t Total() const {
     // state, normalized, norm, branch, shared and the embedding output.
     auto total = CheckedMul(hidden, 6);
@@ -278,7 +278,8 @@ inline ScratchSizes ScratchSizesForRows(std::size_t rows,
   ScratchSizes s;
   const auto routes = CheckedMul(rows, c.experts_per_token);
   s.hidden = CheckedMul(CheckedMul(rows, c.hidden), 2);
-  s.attention = CheckedMul(CheckedMul(rows, CheckedMul(c.heads, c.head_dim)), 2);
+  s.attention =
+      CheckedMul(CheckedMul(rows, CheckedMul(c.heads, c.head_dim)), 2);
   s.activation = CheckedMul(CheckedMul(rows, WidestMlp(c)), 2);
   s.gate_up = CheckedMul(s.activation, 2);
   s.router_logits = CheckedMul(CheckedMul(rows, c.experts), 2);
@@ -306,13 +307,10 @@ inline std::size_t DecoderScratchBytes(const DecoderConfig& c,
     throw std::invalid_argument(
         "unlimited-svg: decoder scratch needs 0 < rows <= keys");
   auto bytes = ScratchSizesForRows(max_rows, c).Total();
-  bytes = CheckedAdd(bytes,
-                     CheckedMul(CheckedMul(max_rows, c.vocabulary), 2));
+  bytes = CheckedAdd(bytes, CheckedMul(CheckedMul(max_rows, c.vocabulary), 2));
   bytes = CheckedAdd(bytes, CheckedMul(c.vocabulary, 4));
-  const auto score_columns =
-      std::max(CheckedMul(max_rows, max_rows), max_keys);
-  bytes = CheckedAdd(bytes,
-                     CheckedMul(CheckedMul(score_columns, c.heads), 2));
+  const auto score_columns = std::max(CheckedMul(max_rows, max_rows), max_keys);
+  bytes = CheckedAdd(bytes, CheckedMul(CheckedMul(score_columns, c.heads), 2));
   return CheckedAdd(
       bytes,
       CheckedMul(CheckedMul(CheckedMul(max_keys, c.heads), c.head_dim), 2));

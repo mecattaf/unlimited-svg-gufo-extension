@@ -11,8 +11,6 @@
 // statement, and the test is built for baseline x86-64, which has no fused
 // multiply-add for the compiler to contract them into.
 // Returns 0 on success and 1 on failure.
-#include "unlimited_svg/text.hpp"
-
 #include <hip/hip_runtime.h>
 
 #include <algorithm>
@@ -39,6 +37,7 @@
 #include "unlimited_svg/native_ops.hpp"
 #include "unlimited_svg/rope_table.hpp"
 #include "unlimited_svg/tensor.hpp"
+#include "unlimited_svg/text.hpp"
 #include "unlimited_svg/text_internal.hpp"
 
 namespace {
@@ -183,8 +182,9 @@ struct RouterStats {
 // bit (only where every exponential is exactly 0 or 1). Elsewhere device
 // expf (ROCm device library) and host expf (libm) may differ by an FP32
 // unit, so the weights are held to 2 units and the exact count is reported.
-RouterStats RouterCase(const std::string& name, const std::vector<float>& logits,
-                       std::size_t rows, std::size_t count, std::size_t top_k,
+RouterStats RouterCase(const std::string& name,
+                       const std::vector<float>& logits, std::size_t rows,
+                       std::size_t count, std::size_t top_k,
                        const std::vector<std::uint32_t>& expected,
                        const std::set<std::size_t>& exact_rows,
                        detail::RouterSumOrder order) {
@@ -196,10 +196,9 @@ RouterStats RouterCase(const std::string& name, const std::vector<float>& logits
   const auto input = Upload(bits);
   DeviceBuffer experts(rows * top_k * sizeof(std::uint32_t));
   DeviceBuffer weights(rows * top_k * sizeof(float));
-  detail::RouteSoftmaxTopK(input.data(),
-                           static_cast<std::uint32_t*>(experts.data()),
-                           static_cast<float*>(weights.data()), rows, count,
-                           top_k, order, nullptr);
+  detail::RouteSoftmaxTopK(
+      input.data(), static_cast<std::uint32_t*>(experts.data()),
+      static_cast<float*>(weights.data()), rows, count, top_k, order, nullptr);
   Synchronize("router");
   const auto ids = Readback<std::uint32_t>(experts.data(), rows * top_k);
   const auto values = Readback<float>(weights.data(), rows * top_k);
@@ -210,11 +209,11 @@ RouterStats RouterCase(const std::string& name, const std::vector<float>& logits
   for (std::size_t row = 0; row < rows; ++row)
     for (std::size_t k = 0; k < top_k; ++k) {
       const auto i = row * top_k + k;
-      const auto where = name + " row " + std::to_string(row) + " slot " +
-                         std::to_string(k);
-      Require(ids[i] == expected[i], where + ": expert " +
-                                         std::to_string(ids[i]) + ", expected " +
-                                         std::to_string(expected[i]));
+      const auto where =
+          name + " row " + std::to_string(row) + " slot " + std::to_string(k);
+      Require(ids[i] == expected[i],
+              where + ": expert " + std::to_string(ids[i]) + ", expected " +
+                  std::to_string(expected[i]));
       Require(std::isfinite(values[i]) && values[i] > 0.F,
               where + ": weight " + Text(values[i]));
       if (k)
@@ -257,17 +256,21 @@ void Router() {
   b[50] = 5.F;
   // (c) a tie across the sixth/seventh boundary: 9 and 45 share sixth
   // place; the lower id must win.
-  for (const auto& [expert, value] :
-       {std::pair<std::size_t, float>{40, 4.F}, {7, 3.5F}, {33, 3.F},
-        {12, 2.5F}, {58, 2.F}, {45, 1.5F}, {9, 1.5F}})
+  for (const auto& [expert, value] : {std::pair<std::size_t, float>{40, 4.F},
+                                      {7, 3.5F},
+                                      {33, 3.F},
+                                      {12, 2.5F},
+                                      {58, 2.F},
+                                      {45, 1.5F},
+                                      {9, 1.5F}})
     c[expert] = value;
-  const std::vector<std::uint32_t> expected{
-      19, 38, 57, 12, 31, 50,  // (a)
-      10, 50, 19, 38, 57, 12,  // (b)
-      40, 7,  33, 12, 58, 9,   // (c)
-      0,  1,  2,  3,  4,  5};  // (d)
+  const std::vector<std::uint32_t> expected{19, 38, 57, 12, 31, 50,  // (a)
+                                            10, 50, 19, 38, 57, 12,  // (b)
+                                            40, 7,  33, 12, 58, 9,   // (c)
+                                            0,  1,  2,  3,  4,  5};  // (d)
   // (d): every exponential is exp(0) = 1 and every weight exactly 1/64.
-  const std::vector<float> small8{0.5F, 1.F, 0.25F, 1.F, -1.F, 0.F, 0.5F, 0.75F};
+  const std::vector<float> small8{0.5F, 1.F, 0.25F, 1.F,
+                                  -1.F, 0.F, 0.5F,  0.75F};
   const std::vector<float> small6{0.F, 2.F, 1.F, 2.F, -1.F, 1.5F};
   for (const auto order :
        {detail::RouterSumOrder::kTorchWarp, detail::RouterSumOrder::kSerial}) {
@@ -277,11 +280,11 @@ void Router() {
     auto stats =
         RouterCase(label, logits, rows, experts, top_k, expected, {3}, order);
     // Eight experts, two per token (the toy decoder's router): 8 lanes.
-    const auto toy = RouterCase(label + " E=8", small8, 1, 8, 2, {1, 3}, {},
-                                order);
+    const auto toy =
+        RouterCase(label + " E=8", small8, 1, 8, 2, {1, 3}, {}, order);
     // Six experts: 8 lanes with two padded columns.
-    const auto padded = RouterCase(label + " E=6", small6, 1, 6, 3, {1, 3, 5},
-                                   {}, order);
+    const auto padded =
+        RouterCase(label + " E=6", small6, 1, 6, 3, {1, 3, 5}, {}, order);
     stats.weights += toy.weights + padded.weights;
     stats.exact += toy.exact + padded.exact;
     std::cout << label << ": ids exact; " << stats.exact << " of "
@@ -361,20 +364,20 @@ std::vector<Bf16> RunWeightedSum(const std::vector<Bf16>& values,
     position_gpu = Upload(positions);
   const std::vector<Bf16> filled(rows * width, 0xc29a);  // -77.0
   auto output = Upload(filled);
-  detail::WeightedSum(
-      value_gpu.data(),
-      positions.empty() ? nullptr
-                        : static_cast<const std::uint32_t*>(position_gpu.data()),
-      static_cast<const float*>(weight_gpu.data()), output.data(), rows, top_k,
-      width, order, nullptr);
+  detail::WeightedSum(value_gpu.data(),
+                      positions.empty() ? nullptr
+                                        : static_cast<const std::uint32_t*>(
+                                              position_gpu.data()),
+                      static_cast<const float*>(weight_gpu.data()),
+                      output.data(), rows, top_k, width, order, nullptr);
   Synchronize("weighted sum");
   return Readback<Bf16>(output.data(), rows * width);
 }
 
 void WeightedSum() {
   using Order = detail::ExpertSumOrder;
-  constexpr Order orders[] = {Order::kBlockY4, Order::kSerial,
-                              Order::kPairwise, Order::kThreadVt4};
+  constexpr Order orders[] = {Order::kBlockY4, Order::kSerial, Order::kPairwise,
+                              Order::kThreadVt4};
   // Six terms whose four associations give four different BF16 results
   // (B = 2^24; above it the FP32 spacing is 2, ties go to even):
   // kBlockY4 ((-B+1)+B)+((-3+1)+1) = 0; kSerial -B-3 = -B-4, then +B+1+1+1
@@ -386,11 +389,10 @@ void WeightedSum() {
   std::vector<Bf16> values(6);
   for (std::size_t s = 0; s < 6; ++s)
     values[s] = Round(terms[s]);
-  const std::map<Order, float> distinct{
-      {Order::kBlockY4, 0.F},
-      {Order::kSerial, -1.F},
-      {Order::kPairwise, -2.F},
-      {Order::kThreadVt4, 1.F}};
+  const std::map<Order, float> distinct{{Order::kBlockY4, 0.F},
+                                        {Order::kSerial, -1.F},
+                                        {Order::kPairwise, -2.F},
+                                        {Order::kThreadVt4, 1.F}};
   for (const auto order : orders) {
     Require(HostWeightedSum(terms, order) == distinct.at(order),
             "host weighted-sum twin: wrong association");
@@ -404,7 +406,8 @@ void WeightedSum() {
   // two-term toy shape, each against the host twin bit for bit.
   for (const auto& [rows, top_k, width] :
        {std::tuple<std::size_t, std::size_t, std::size_t>{3, 6, 40},
-        {2, 2, 8}, {2, 8, 5}}) {
+        {2, 2, 8},
+        {2, 8, 5}}) {
     const auto routes = rows * top_k;
     std::vector<Bf16> sorted(routes * width);
     std::vector<float> weights(routes);
@@ -588,7 +591,8 @@ std::vector<Bf16> HostLinear(const Bf16* input, std::size_t rows,
 std::vector<Bf16> HostRmsNorm(const Bf16* input, std::size_t rows,
                               std::size_t width, const ToyTensor& weight,
                               float epsilon) {
-  const std::size_t dim0 = std::min<std::size_t>(std::bit_floor(width / 4), 512);
+  const std::size_t dim0 =
+      std::min<std::size_t>(std::bit_floor(width / 4), 512);
   const std::size_t dim1 = std::min<std::size_t>(std::bit_floor(rows), 512);
   const std::size_t initial = std::min<std::size_t>(dim0, 32);
   const std::size_t height = std::min<std::size_t>(dim1, 512 / initial);
@@ -643,8 +647,7 @@ void HostRope(std::vector<Bf16>& values, std::size_t rows, std::size_t heads,
     for (std::size_t head = 0; head < heads; ++head) {
       Bf16* v = values.data() + (row * heads + head) * dimension;
       for (std::size_t i = 0; i < dimension / 2; ++i) {
-        const float angle =
-            float(start + row) * std::bit_cast<float>(table[i]);
+        const float angle = float(start + row) * std::bit_cast<float>(table[i]);
         const float cosine = Rounded(std::cos(angle));
         const float sine = Rounded(std::sin(angle));
         const float x = Read(v[i]);
@@ -742,8 +745,8 @@ std::vector<Bf16> HostMlp(const Bf16* input, std::size_t rows,
   const std::string gate_name = prefix + ".gate_proj.weight";
   const auto& gate = Tensor(model, gate_name);
   const auto gate_out = HostLinear(input, rows, hidden, gate);
-  const auto up_out =
-      HostLinear(input, rows, hidden, Tensor(model, prefix + ".up_proj.weight"));
+  const auto up_out = HostLinear(input, rows, hidden,
+                                 Tensor(model, prefix + ".up_proj.weight"));
   std::vector<Bf16> activation(gate_out.size());
   for (std::size_t i = 0; i < activation.size(); ++i) {
     const float x = Read(gate_out[i]);
@@ -871,8 +874,8 @@ void VerifyForward(const std::string& label, const ToyModel& model,
     observed.insert(name);
   Require(observed == expected, label + ": unexpected set of stages");
 
-  auto x = Get(stages, "input_embeds", rows, hidden, StageDtype::kBf16)
-               .As<Bf16>();
+  auto x =
+      Get(stages, "input_embeds", rows, hidden, StageDtype::kBf16).As<Bf16>();
   const auto& table = Tensor(model, "model.embed_tokens.weight").values;
   for (std::size_t r = 0; r < rows; ++r)
     Identical(label + " input_embeds row " + std::to_string(r),
@@ -881,9 +884,9 @@ void VerifyForward(const std::string& label, const ToyModel& model,
   for (std::size_t layer = 0; layer < c.layers; ++layer) {
     const auto stage = "layer." + std::to_string(layer);
     const auto p = "model.layers." + std::to_string(layer);
-    const auto n = HostRmsNorm(x.data(), rows, hidden,
-                               Tensor(model, p + ".input_layernorm.weight"),
-                               c.epsilon);
+    const auto n =
+        HostRmsNorm(x.data(), rows, hidden,
+                    Tensor(model, p + ".input_layernorm.weight"), c.epsilon);
     auto q = HostLinear(n.data(), rows, hidden,
                         Tensor(model, p + ".self_attn.q_proj.weight"));
     auto k = HostLinear(n.data(), rows, hidden,
@@ -892,16 +895,16 @@ void VerifyForward(const std::string& label, const ToyModel& model,
                               Tensor(model, p + ".self_attn.v_proj.weight"));
     HostRope(q, rows, c.heads, c.head_dim, start);
     HostRope(k, rows, c.heads, c.head_dim, start);
-    const auto written = std::span(kv.keys[layer]).subspan(start * width,
-                                                           rows * width);
+    const auto written =
+        std::span(kv.keys[layer]).subspan(start * width, rows * width);
     Compare(label + " " + stage + " K cache", written, k, 3.F, 1.F / 256.F);
     Compare(label + " " + stage + " V cache",
-            std::span(kv.values[layer]).subspan(start * width, rows * width),
-            v, 1.F, 1.F / 4096.F);
+            std::span(kv.values[layer]).subspan(start * width, rows * width), v,
+            1.F, 1.F / 4096.F);
     for (std::size_t i = (start + rows) * width; i < capacity * width; ++i)
-      Require(kv.keys[layer][i] == kSentinel &&
-                  kv.values[layer][i] == kSentinel,
-              label + ": KV written past the new rows");
+      Require(
+          kv.keys[layer][i] == kSentinel && kv.values[layer][i] == kSentinel,
+          label + ": KV written past the new rows");
     const auto attention = HostAttention(q, kv.keys[layer], kv.values[layer],
                                          rows, start, c.heads, c.head_dim);
     const auto attn_out =
@@ -935,7 +938,8 @@ void VerifyForward(const std::string& label, const ToyModel& model,
                                     detail::RouterSumOrder::kTorchWarp);
       std::size_t same = 0;
       for (std::size_t r = 0; r < rows; ++r) {
-        const float* probabilities = routes.probabilities.data() + r * c.experts;
+        const float* probabilities =
+            routes.probabilities.data() + r * c.experts;
         for (std::size_t s = 0; s < top_k; ++s) {
           const auto i = r * top_k + s;
           const auto where = label + " " + stage + " row " + std::to_string(r) +
@@ -968,9 +972,9 @@ void VerifyForward(const std::string& label, const ToyModel& model,
       for (std::size_t r = 0; r < rows; ++r) {
         std::vector<std::vector<Bf16>> outputs;
         for (std::size_t s = 0; s < top_k; ++s)
-          outputs.push_back(HostMlp(n2.data() + r * hidden, 1, hidden, model,
-                                    p + ".mlp.experts." +
-                                        std::to_string(ids[r * top_k + s])));
+          outputs.push_back(HostMlp(
+              n2.data() + r * hidden, 1, hidden, model,
+              p + ".mlp.experts." + std::to_string(ids[r * top_k + s])));
         for (std::size_t column = 0; column < hidden; ++column) {
           std::vector<float> products(top_k);
           for (std::size_t s = 0; s < top_k; ++s) {
@@ -978,8 +982,8 @@ void VerifyForward(const std::string& label, const ToyModel& model,
                 Read(outputs[s][column]) * weights[r * top_k + s];
             products[s] = product;
           }
-          weighted[r * hidden + column] = Round(
-              HostWeightedSum(products, detail::ExpertSumOrder::kSerial));
+          weighted[r * hidden + column] =
+              Round(HostWeightedSum(products, detail::ExpertSumOrder::kSerial));
         }
       }
       const auto shared =
@@ -989,8 +993,7 @@ void VerifyForward(const std::string& label, const ToyModel& model,
     const auto device_mlp =
         Get(stages, stage + ".mlp_out", rows, hidden, StageDtype::kBf16)
             .As<Bf16>();
-    Compare(label + " " + stage + ".mlp_out", device_mlp, mlp, 8.F,
-            1.F / 64.F);
+    Compare(label + " " + stage + ".mlp_out", device_mlp, mlp, 8.F, 1.F / 64.F);
     const auto out = HostAdd(h, device_mlp);
     x = Get(stages, stage + ".out", rows, hidden, StageDtype::kBf16).As<Bf16>();
     Identical(label + " " + stage + ".out", x, out);
@@ -1041,8 +1044,9 @@ void ToyDecoder() {
     names.insert(name);
     tensor_bytes += tensor.values.size() * sizeof(Bf16);
   }
-  Require(requested == names, "the decoder did not load exactly the toy "
-                              "checkpoint's tensors");
+  Require(requested == names,
+          "the decoder did not load exactly the toy "
+          "checkpoint's tensors");
   Require(names.size() == 46, "toy tensor count");
   Require(decoder.ResidentBytes() == tensor_bytes + 64 * sizeof(float),
           "ResidentBytes is not the uploaded tensor bytes");
@@ -1069,18 +1073,17 @@ void ToyDecoder() {
     values.push_back(Upload(sentinel));
     layers.push_back({keys.back().data(), values.back().data()});
   }
-  const unlimited_svg::KvView view{std::span<const unlimited_svg::LayerKv>(layers),
-                                   capacity};
+  const unlimited_svg::KvView view{
+      std::span<const unlimited_svg::LayerKv>(layers), capacity};
 
   // Prefill: five rows at position 0 (grouped experts, gather, positions).
   const std::vector<std::uint32_t> prompt_tokens{3, 0, 15, 7, 7};
   const auto token_gpu = Upload(prompt_tokens);
-  auto* embedded =
-      decoder.Embed(static_cast<const std::uint32_t*>(token_gpu.data()),
-                    prompt, nullptr);
+  auto* embedded = decoder.Embed(
+      static_cast<const std::uint32_t*>(token_gpu.data()), prompt, nullptr);
   Stages prefill;
-  const auto output = decoder.Forward(embedded, prompt, 0, view, false,
-                                      nullptr, {}, Recorder(prefill));
+  const auto output = decoder.Forward(embedded, prompt, 0, view, false, nullptr,
+                                      {}, Recorder(prefill));
   Synchronize("prefill");
   Require(output.rows == prompt && output.logit_rows == 1 && output.logits &&
               output.unnormalized_hidden && output.normalized_hidden,
@@ -1111,14 +1114,14 @@ void ToyDecoder() {
     Synchronize("decode");
     Require(result.rows == 1 && result.logit_rows == 1, "decode output rows");
     VerifyForward("decode at " + std::to_string(position), model, c, step,
-                  ReadKv(keys, values, capacity * width), position, 1,
-                  capacity, one);
+                  ReadKv(keys, values, capacity * width), position, 1, capacity,
+                  one);
     ++position;
   }
   // Everything the decoder and its attention hold stays within the claim.
-  Require(decoder.ScratchBytes() <=
-              decoder.ScratchBytesForRows(capacity, capacity),
-          "scratch in use exceeds ScratchBytesForRows");
+  Require(
+      decoder.ScratchBytes() <= decoder.ScratchBytesForRows(capacity, capacity),
+      "scratch in use exceeds ScratchBytesForRows");
 
   // Project of several rows: each row is lm_head of its normalized row.
   const auto normalized = prefill.at("final_norm").As<Bf16>();
@@ -1166,9 +1169,9 @@ void ToyDecoder() {
     const auto snapshot = ReadKv(fresh_keys, fresh_values, capacity * width);
     Require(snapshot.keys[0][0] != kSentinel,
             "cancellation: layer 0 did not run");
-    Require(snapshot.keys[1][0] == kSentinel &&
-                snapshot.values[1][0] == kSentinel,
-            "cancellation: layer 1 ran after cancellation");
+    Require(
+        snapshot.keys[1][0] == kSentinel && snapshot.values[1][0] == kSentinel,
+        "cancellation: layer 1 ran after cancellation");
   }
 
   // Arguments outside the KV view.
@@ -1180,7 +1183,9 @@ void ToyDecoder() {
   const unlimited_svg::KvView short_view{
       std::span<const unlimited_svg::LayerKv>(layers).first(1), capacity};
   (void)Throws<std::invalid_argument>(
-      [&] { (void)decoder.Forward(embedded, 1, 0, short_view, false, nullptr); },
+      [&] {
+        (void)decoder.Forward(embedded, 1, 0, short_view, false, nullptr);
+      },
       "Forward with one layer's KV");
   std::cout << "toy decoder: prefill, two decode steps, Project, "
                "cancellation and argument checks passed\n";
@@ -1223,7 +1228,9 @@ void Refusals() {
     auto config = c;
     mutate(config);
     (void)Throws<std::invalid_argument>(
-        [&] { unlimited_svg::TextDecoder decoder(Lookup(model), blas, config); },
+        [&] {
+          unlimited_svg::TextDecoder decoder(Lookup(model), blas, config);
+        },
         "an invalid decoder configuration");
   }
   std::cout << "refusals: wrong shape, wrong dtype and invalid "
