@@ -139,8 +139,105 @@
     "agreement": 0.9561,
     "first_disagreement": 205,
     "first_token": 127993
+   },
+   "charts-19e595f4:math": {
+    "variant": "math",
+    "positions": 806,
+    "steps": 806,
+    "agree": 786,
+    "agreement": 0.9752,
+    "first_disagreement": 141,
+    "first_token": 127993
+   },
+   "architecture-6e8bdc68:math": {
+    "variant": "math",
+    "positions": 868,
+    "steps": 868,
+    "agree": 850,
+    "agreement": 0.9793,
+    "first_disagreement": 68,
+    "first_token": 127993
+   },
+   "charts-010e8a68:math": {
+    "variant": "math",
+    "positions": 1397,
+    "steps": 1397,
+    "agree": 1351,
+    "agreement": 0.9671,
+    "first_disagreement": 112,
+    "first_token": 127993
+   },
+   "architecture-bc5b09f1:math": {
+    "variant": "math",
+    "positions": 2486,
+    "steps": 2486,
+    "agree": 2416,
+    "agreement": 0.9718,
+    "first_disagreement": 45,
+    "first_token": 127993
+   },
+   "science-364cf011:math": {
+    "variant": "math",
+    "positions": 3088,
+    "steps": 3088,
+    "agree": 2990,
+    "agreement": 0.9683,
+    "first_disagreement": 83,
+    "first_token": 127993
+   },
+   "cad-212c653c:math": {
+    "variant": "math",
+    "positions": 3091,
+    "steps": 3091,
+    "agree": 2993,
+    "agreement": 0.9683,
+    "first_disagreement": 304,
+    "first_token": 127993
    }
-  }
+  },
+  "ours_vs_reference_math": {
+   "charts-19e595f4": {
+    "reference_math": 0.9752,
+    "ours": 0.9702,
+    "ours_minus_reference_math": -0.005
+   },
+   "architecture-6e8bdc68": {
+    "reference_math": 0.9793,
+    "ours": 0.9654,
+    "ours_minus_reference_math": -0.0139
+   },
+   "cad-9814b04d": {
+    "reference_math": 0.9626,
+    "ours": 0.96,
+    "ours_minus_reference_math": -0.0026
+   },
+   "charts-19b91e6d": {
+    "reference_math": 0.8956,
+    "ours": 0.8863,
+    "ours_minus_reference_math": -0.0093
+   },
+   "charts-010e8a68": {
+    "reference_math": 0.9671,
+    "ours": 0.9714,
+    "ours_minus_reference_math": 0.0043
+   },
+   "architecture-bc5b09f1": {
+    "reference_math": 0.9718,
+    "ours": 0.9714,
+    "ours_minus_reference_math": -0.0004
+   },
+   "science-364cf011": {
+    "reference_math": 0.9683,
+    "ours": 0.9618,
+    "ours_minus_reference_math": -0.0065
+   },
+   "cad-212c653c": {
+    "reference_math": 0.9683,
+    "ours": 0.9676,
+    "ours_minus_reference_math": -0.0007
+   }
+  },
+  "mean_reference_math": 0.961
  },
  "t8_mean_agreement": 0.9568,
  "t8_end_to_end_commit": "553a2e9 (runs/t8b); before_fix5 = 3e60427 (runs/t8a)"
