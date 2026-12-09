@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "unlimited_svg",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "api_version": ">= 0.3.76",
   "entry": "unlimited_svg_register",
   "registration_target": "gufo_unlimited_svg",
