@@ -171,3 +171,27 @@ embeddings injected unless stated).
   BF16), which does not apply here. Plan 3.4's eager three-rounding form
   differed after rounding in 1,607,758 of 4,198,400 values. Fixed:
   `QuickGelu` is all FP32 with one rounding. clip_out 0.0637 -> 0.0627.
+- **Vision sensitivity (round 2, cad-9814b04d).** Replaying each SAM and
+  CLIP layer from the reference's own input reproduces it exactly; with our
+  attention arithmetic the per-layer error is 0.0007 to 0.0032, consistent
+  with rounding. clip_out's relative L2 is set by a few tokens: in ours the
+  top 1 % of rows carry 80 % of the squared error (rows 924 and 554 at
+  about 1.0), while the median row error is 0.0107. The reference's own
+  tower, run from its captured pixels with SDPA forced to PyTorch's MATH
+  backend instead of AOTriton, gives sam_out 0.0066 and clip_out 0.0431
+  (median row 0.0101). Other attention arithmetics measured on the same
+  tower land between 0.041 and 0.063: flash-style blocks of 32 keys 0.041,
+  ours 0.050, all-FP32 0.061. Upstream CLIP fed our sam_out (0.0070) gives
+  0.057. Teacher-forcing the reference against its own tokens with only its
+  vision SDPA changed gives 89.6 % (MATH) and 89.9 % (our arithmetic) on
+  charts-19b91e6d, and 96.3 % and 95.6 % on cad-9814b04d. Ours end to end
+  gives 88.6 % and 96.0 %. Plan R3's lever 2 (FP32 apply) lowers each
+  layer's error but raises clip_out (0.050 -> 0.061 in the tower), so it is
+  not applied. Lever 3 (FP32 bias) would move away from the reference,
+  because upstream passes `rel_h + rel_w` to SDPA as a BF16 tensor.
+  Emulating AOTriton's arithmetic (exp2 with a running maximum over blocks
+  of 32 keys, unnormalised BF16 probabilities, FP32 normaliser) matches
+  SAM's windowed block 1 for 99.2 % of outputs. It matches the global
+  blocks for only 75 % of outputs, and it moves the tower from 0.050 to
+  0.041. It is not implemented; that would be a new softmax arithmetic
+  plus an FP32 apply.
