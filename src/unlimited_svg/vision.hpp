@@ -13,10 +13,23 @@
 
 namespace unlimited_svg {
 
+// Arithmetic of the vision tower (plan 10, N1). The runner maps the provider
+// option --svg-precision onto this.
+enum class VisionPrecision {
+  // The card's run: BF16 weights under BF16 autocast, the rounding points of
+  // plan 04 section 3; bf16 image rows. 0.1.0's path, bit for bit.
+  kBf16,
+  // FP32 activations everywhere, BF16 weights widened exactly (PyTorch's
+  // model.float() up to summation order); FP32 image rows.
+  kFloat32,
+};
+
 struct VisionOutput {
-  const void* rows =
-      nullptr;  // device bf16 [kImageRows][1280], valid until the next Encode
+  // device [kImageRows][1280] of `dtype` (bf16 or FP32), valid until the
+  // next Encode
+  const void* rows = nullptr;
   std::size_t count = 0, width = 0;
+  StageDtype dtype = StageDtype::kBf16;
 };
 
 // SAM ViT-B at 2048, CLIP-L on SAM features, projector and token layout
@@ -25,10 +38,12 @@ class VisionEncoder {
 public:
   // Uploads SAM, CLIP and projector weights and the position tables. `blas`
   // must outlive this.
-  VisionEncoder(const TensorLookup& tensors, native::Blas& blas);
+  VisionEncoder(const TensorLookup& tensors, native::Blas& blas,
+                VisionPrecision precision = VisionPrecision::kBf16);
   ~VisionEncoder();
   VisionEncoder(const VisionEncoder&) = delete;
   VisionEncoder& operator=(const VisionEncoder&) = delete;
+  VisionPrecision precision() const noexcept;
   std::size_t ResidentBytes() const noexcept;
   std::size_t ScratchBytes()
       const noexcept;  // all scratch is allocated in the constructor

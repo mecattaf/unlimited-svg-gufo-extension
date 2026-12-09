@@ -80,8 +80,11 @@ constexpr std::string_view kUsage =
     "    [--seed S=0] [--dump-stages] [--inject-embeds FILE.npy]\n"
     "    [--teacher-forced TOKENS.json] [--ignore-eos] [--prepare-only]\n"
     "    [--svg-canvas source|model=model]\n"
+    "    [--vision-precision bf16|fp32=bf16] [--vision-repeat N=0]\n"
     "Exactly one of --image and --inject-embeds; --prepare-only needs only\n"
-    "--image and --out.\n";
+    "--image and --out. --vision-precision and --vision-repeat apply to the\n"
+    "direct modes (--dump-stages, --teacher-forced) with --image; fp32 image\n"
+    "rows are rounded to bf16 for the bf16 decoder.\n";
 
 struct UsageError final : std::invalid_argument {
   using std::invalid_argument::invalid_argument;
@@ -98,6 +101,12 @@ struct Options {
   // step reads raw text; with --svg-canvas the published reply is also
   // written to reply.txt.
   std::optional<std::string> svg_canvas;
+  // Plan 10 N1 (package VIS): the vision tower's arithmetic in the direct
+  // modes, and extra untimed-by-the-observer encodes timed one by one before
+  // the main one (vision_repeat_ms in timing.json).
+  u::VisionPrecision vision_precision = u::VisionPrecision::kBf16;
+  bool vision_precision_set = false;
+  std::size_t vision_repeat = 0;
   bool UsesDirect() const {
     return dump || !inject.empty() || !teacher.empty();
   }
@@ -146,6 +155,16 @@ Options ParseOptions(int argc, char** argv) {
     } else if (flag == "--svg-canvas") {
       (void)u::ParseCanvasMode(value);
       options.svg_canvas = value;
+    } else if (flag == "--vision-precision") {
+      if (value == "bf16")
+        options.vision_precision = u::VisionPrecision::kBf16;
+      else if (value == "fp32")
+        options.vision_precision = u::VisionPrecision::kFloat32;
+      else
+        throw UsageError("--vision-precision must be bf16 or fp32");
+      options.vision_precision_set = true;
+    } else if (flag == "--vision-repeat") {
+      options.vision_repeat = ParseSize(flag, value);
     } else if (flag == "--context") {
       options.context = ParseSize(flag, value);
     } else if (flag == "--max-tokens") {
@@ -182,6 +201,11 @@ Options ParseOptions(int argc, char** argv) {
     throw UsageError("--max-tokens must be at least 1");
   if (options.svg_canvas && options.UsesDirect())
     throw UsageError("--svg-canvas applies to plain generation only");
+  if ((options.vision_precision_set || options.vision_repeat) &&
+      (!options.UsesDirect() || !seen_image))
+    throw UsageError(
+        "--vision-precision and --vision-repeat need --image and a direct "
+        "mode (--dump-stages or --teacher-forced)");
   return options;
 }
 
@@ -478,6 +502,7 @@ struct Timing {
   std::optional<Clock::time_point> first, last;
   double load_seconds = 0;
   std::optional<double> prepare_ms, vision_ms, prefill_ms;
+  std::vector<double> vision_repeat_ms;
   std::size_t tokens = 0;
   std::size_t device_after_load = 0, device_peak = 0;
   j::Value trace = j::Value::array();
@@ -504,6 +529,10 @@ struct Timing {
     };
     value["prepare_ms"] = optional(prepare_ms);
     value["vision_ms"] = optional(vision_ms);
+    auto repeats = j::Value::array();
+    for (const auto ms : vision_repeat_ms)
+      repeats.push_back(Number(ms));
+    value["vision_repeat_ms"] = std::move(repeats);
     value["prefill_ms"] = optional(prefill_ms);
     value["ttft_ms"] =
         first ? Number(Milliseconds(request_start, *first)) : j::Value(nullptr);
@@ -669,7 +698,8 @@ public:
         text_(files_.Lookup(), blas_, u::DecoderConfig{}),
         capacity_(capacity) {
     if (!options.image.empty())
-      vision_ = std::make_unique<u::VisionEncoder>(files_.Lookup(), blas_);
+      vision_ = std::make_unique<u::VisionEncoder>(
+          files_.Lookup(), blas_, options.vision_precision);
     const auto& config = text_.config();
     text_.Reserve(u::kPromptTokens, capacity_);
     const auto kv_bytes = Product(
@@ -698,6 +728,11 @@ public:
         vision_ ? Count(vision_->ResidentBytes()) : j::Value(nullptr);
     value["vision_scratch_bytes"] =
         vision_ ? Count(vision_->ScratchBytes()) : j::Value(nullptr);
+    value["vision_precision"] =
+        !vision_ ? j::Value(nullptr)
+        : vision_->precision() == u::VisionPrecision::kFloat32
+            ? j::Value("fp32")
+            : j::Value("bf16");
     value["kv_capacity_rows"] = Count(capacity_ + 8);
     return value;
   }
@@ -705,18 +740,38 @@ public:
   // Embeddings of the fixed prompt with the image rows overwritten, as the
   // runner's Prefill builds them.
   void* ImageEmbeddings(const u::PreparedImage& image,
-                        const u::StageObserver& observer, Timing& timing) {
+                        const u::StageObserver& observer, Timing& timing,
+                        std::size_t repeat = 0) {
     if (!vision_)
       throw std::logic_error("probe has no vision encoder");
+    for (std::size_t r = 0; r < repeat; ++r) {
+      const auto start = Clock::now();
+      (void)vision_->Encode(image, stream(), kNeverCancelled);
+      n::Check(hipStreamSynchronize(stream()), "finish vision");
+      timing.vision_repeat_ms.push_back(Milliseconds(start, Clock::now()));
+      timing.Sample();
+    }
     const auto begin = Clock::now();
-    const auto rows =
-        vision_->Encode(image, stream(), kNeverCancelled, observer);
+    auto rows = vision_->Encode(image, stream(), kNeverCancelled, observer);
     n::Check(hipStreamSynchronize(stream()), "finish vision");
     timing.vision_ms = Milliseconds(begin, Clock::now());
+    timing.Sample();
     const auto row_bytes = config().hidden * sizeof(std::uint16_t);
     if (!rows.rows || rows.count != u::kImageRows ||
         rows.width != config().hidden)
       throw std::runtime_error("vision output shape differs from the prompt");
+    if (rows.dtype == u::StageDtype::kFloat32) {
+      // This branch's decoder is bf16: round the FP32 rows once (RNE), as
+      // the reference's v32 variant does.
+      const auto count = u::kImageRows * config().hidden;
+      rounded_.Resize(count * sizeof(std::uint16_t));
+      n::FloatToBf16(static_cast<const float*>(rows.rows), rounded_.data(),
+                     count, stream());
+      rows.rows = rounded_.data();
+      rows.dtype = u::StageDtype::kBf16;
+    } else if (rows.dtype != u::StageDtype::kBf16) {
+      throw std::runtime_error("vision rows have an unexpected dtype");
+    }
     const auto prompt = u::FixedPromptTokens();
     if (prompt.size() != u::kPromptTokens)
       throw std::runtime_error("fixed prompt has the wrong size");
@@ -820,7 +875,7 @@ private:
   std::size_t capacity_;
   std::vector<n::DeviceBuffer> keys_, values_;
   std::vector<u::LayerKv> layers_;
-  n::DeviceBuffer tokens_, argmax_, injected_;
+  n::DeviceBuffer tokens_, argmax_, injected_, rounded_;
   std::vector<float> host_logits_;
 };
 
@@ -855,7 +910,8 @@ void RunDirect(const Options& options) {
   } else {
     image = Prepare(options.image);
     timing.prepare_ms = Milliseconds(timing.request_start, Clock::now());
-    embeddings = direct.ImageEmbeddings(*image, observer, timing);
+    embeddings =
+        direct.ImageEmbeddings(*image, observer, timing, options.vision_repeat);
   }
   const auto hidden = direct.config().hidden;
   const auto vocabulary = direct.config().vocabulary;

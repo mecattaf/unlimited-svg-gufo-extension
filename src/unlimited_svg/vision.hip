@@ -14,8 +14,10 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <initializer_list>
 #include <limits>
+#include <optional>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -100,6 +102,8 @@ struct VisionEncoder::Impl {
   };
 
   native::Blas& blas;
+  const VisionPrecision precision;
+  const bool fp32 = precision == VisionPrecision::kFloat32;
   const SamConfig sam{};
   const ClipConfig clip{};
   const std::size_t hidden = DecoderConfig{}.hidden;  // projector output, 1280
@@ -155,12 +159,33 @@ struct VisionEncoder::Impl {
   DeviceBuffer projected;        // bf16 [1024][1280]
   DeviceBuffer image_rows;       // bf16 [1057][1280]
 
-  Impl(const TensorLookup& tensors, native::Blas& blas_) : blas(blas_) {
+  // fp32 mode only (plan 10 N1): FP32 GEMMs, the widened weight of the
+  // current GEMM, and FP32 scratch in the shapes of the bf16 buffers above.
+  // The softmax runs in place on the scores, so there is no probability
+  // buffer.
+  struct FloatScratch {
+    native::FloatBlas blas;
+    DeviceBuffer weight;
+    DeviceBuffer sam_x, sam_norm, windows, qkv, attention, projection,
+        hidden_rows, rel_h, rel_w, scores, neck_a, neck_b, net2, sam_out,
+        clip_embeddings, clip_x, clip_norm, features, projected, image_rows;
+  };
+  std::unique_ptr<FloatScratch> f;
+
+  Impl(const TensorLookup& tensors, native::Blas& blas_,
+       VisionPrecision precision_)
+      : blas(blas_), precision(precision_) {
+    if (precision != VisionPrecision::kBf16 &&
+        precision != VisionPrecision::kFloat32)
+      throw std::invalid_argument("unlimited-svg: unknown vision precision");
     CheckGeometry();
     LoadSam(tensors);
     LoadClip(tensors);
     LoadProjector(tensors);
-    AllocateScratch();
+    if (fp32)
+      AllocateFloatScratch();
+    else
+      AllocateScratch();
   }
 
   void CheckGeometry() const {
@@ -194,6 +219,32 @@ struct VisionEncoder::Impl {
     resident_bytes = Sum(resident_bytes, buffer.size());
     return buffer;
   }
+  // fp32 mode: FP32 values, or a BF16 tensor widened exactly on the host.
+  DeviceBuffer UploadFloats(std::span<const float> values,
+                            std::size_t expected, const char* what) {
+    if (values.size() != expected)
+      throw std::runtime_error(std::string("unlimited-svg: ") + what + " has " +
+                               std::to_string(values.size()) +
+                               " values, expected " + std::to_string(expected));
+    DeviceBuffer buffer;
+    buffer.Upload(std::as_bytes(values));
+    resident_bytes = Sum(resident_bytes, buffer.size());
+    return buffer;
+  }
+  static std::vector<float> Widen(const TensorView& tensor) {
+    std::vector<float> values(tensor.bytes.size() / sizeof(Bf16));
+    for (std::size_t i = 0; i < values.size(); ++i) {
+      Bf16 bits;
+      std::memcpy(&bits, tensor.bytes.data() + i * sizeof(Bf16), sizeof(bits));
+      values[i] = Bf16ToFloat(bits);
+    }
+    return values;
+  }
+  DeviceBuffer LoadWidened(const TensorLookup& tensors, const std::string& name,
+                           std::initializer_list<std::uint64_t> shape) {
+    const auto values = Widen(Require(tensors, name, shape));
+    return UploadFloats(values, values.size(), name.c_str());
+  }
   DeviceBuffer Allocate(std::size_t elements, std::size_t element_bytes) {
     DeviceBuffer buffer(Multiply(elements, element_bytes));
     scratch_bytes = Sum(scratch_bytes, buffer.size());
@@ -216,9 +267,20 @@ struct VisionEncoder::Impl {
                         {width, 3, sam.patch, sam.patch});
     patch_bias = Load(tensors, p + "patch_embed.proj.bias", {width});
 
-    const auto tables = BuildVisionTables(tensors);
-    sam_positions = UploadBits(tables.sam_positions, Multiply(tokens, width),
-                               "the SAM position table");
+    // bf16: the tables of section 3.2 rounded to BF16 (0.1.0). fp32: the
+    // same tables before rounding, and the window tables widened.
+    std::optional<VisionTables> tables;
+    std::optional<VisionTablesFloat> float_tables;
+    if (fp32) {
+      float_tables = BuildVisionTablesFloat(tensors);
+      sam_positions =
+          UploadFloats(float_tables->sam_positions, Multiply(tokens, width),
+                       "the FP32 SAM position table");
+    } else {
+      tables = BuildVisionTables(tensors);
+      sam_positions = UploadBits(tables->sam_positions, Multiply(tokens, width),
+                                 "the SAM position table");
+    }
 
     const auto window_table = 2 * sam.window - 1;  // 27
     const auto global_table = 2 * sam.grid - 1;    // 255
@@ -235,15 +297,29 @@ struct VisionEncoder::Impl {
       w.qkv_bias = Load(tensors, b + "attn.qkv.bias", {qkv_width});
       w.proj_weight = Load(tensors, b + "attn.proj.weight", {width, width});
       w.proj_bias = Load(tensors, b + "attn.proj.bias", {width});
-      if (w.global) {
+      if (w.global && fp32) {
         const auto slot =
             static_cast<std::size_t>(global - sam.global_blocks.begin());
-        w.rel_h = UploadBits(tables.global_rel_h[slot],
+        w.rel_h = UploadFloats(float_tables->global_rel_h[slot],
+                               Multiply(global_table, sam.head_dim),
+                               "a global FP32 rel_pos_h table");
+        w.rel_w = UploadFloats(float_tables->global_rel_w[slot],
+                               Multiply(global_table, sam.head_dim),
+                               "a global FP32 rel_pos_w table");
+      } else if (w.global) {
+        const auto slot =
+            static_cast<std::size_t>(global - sam.global_blocks.begin());
+        w.rel_h = UploadBits(tables->global_rel_h[slot],
                              Multiply(global_table, sam.head_dim),
                              "a global rel_pos_h table");
-        w.rel_w = UploadBits(tables.global_rel_w[slot],
+        w.rel_w = UploadBits(tables->global_rel_w[slot],
                              Multiply(global_table, sam.head_dim),
                              "a global rel_pos_w table");
+      } else if (fp32) {
+        w.rel_h = LoadWidened(tensors, b + "attn.rel_pos_h",
+                              {window_table, sam.head_dim});
+        w.rel_w = LoadWidened(tensors, b + "attn.rel_pos_w",
+                              {window_table, sam.head_dim});
       } else {
         w.rel_h =
             Load(tensors, b + "attn.rel_pos_h", {window_table, sam.head_dim});
@@ -271,9 +347,14 @@ struct VisionEncoder::Impl {
         Load(tensors, p + "net_3.weight", {sam.down2, sam.down1, 3, 3});
 
     // The CLIP position table comes from the same BuildVisionTables call.
-    clip_positions =
-        UploadBits(tables.clip_positions, Multiply(clip.tokens, clip.width),
-                   "the CLIP position table");
+    if (fp32)
+      clip_positions = UploadFloats(float_tables->clip_positions,
+                                    Multiply(clip.tokens, clip.width),
+                                    "the FP32 CLIP position table");
+    else
+      clip_positions =
+          UploadBits(tables->clip_positions, Multiply(clip.tokens, clip.width),
+                     "the CLIP position table");
   }
 
   void LoadClip(const TensorLookup& tensors) {
@@ -281,7 +362,9 @@ struct VisionEncoder::Impl {
     const auto width = clip.width;
     // embeddings.patch_embedding.weight is unused by the reference (CLIP
     // takes SAM's features as its patch embeddings) and is not uploaded.
-    class_embedding = Load(tensors, p + "embeddings.class_embedding", {width});
+    class_embedding =
+        fp32 ? LoadWidened(tensors, p + "embeddings.class_embedding", {width})
+             : Load(tensors, p + "embeddings.class_embedding", {width});
     pre_norm_weight = Load(tensors, p + "pre_layrnorm.weight", {width});
     pre_norm_bias = Load(tensors, p + "pre_layrnorm.bias", {width});
     layers.reserve(clip.layers);
@@ -314,6 +397,17 @@ struct VisionEncoder::Impl {
     // model.image_newline closes each of the kGrid rows; it is repeated here
     // so that one strided copy places all of them.
     const auto newline = Require(tensors, "model.image_newline", {hidden});
+    if (fp32) {
+      const auto row = Widen(newline);
+      std::vector<float> rows;
+      rows.reserve(Multiply(kGrid, row.size()));
+      for (std::size_t r = 0; r < kGrid; ++r)
+        rows.insert(rows.end(), row.begin(), row.end());
+      newline_rows =
+          UploadFloats(rows, Multiply(kGrid, hidden), "the FP32 newline rows");
+      separator = LoadWidened(tensors, "model.view_seperator", {hidden});
+      return;
+    }
     std::vector<std::byte> repeated(Multiply(kGrid, newline.bytes.size()));
     for (std::size_t r = 0; r < kGrid; ++r)
       std::copy(newline.bytes.begin(), newline.bytes.end(),
@@ -366,6 +460,65 @@ struct VisionEncoder::Impl {
     features = Allocate(Multiply(out_tokens, feature_width), two);
     projected = Allocate(Multiply(out_tokens, hidden), two);
     image_rows = Allocate(Multiply(kImageRows, hidden), two);
+  }
+
+  // fp32 mode: the bf16 buffers' shapes in FP32 (twice the bytes), no
+  // probability buffer (the softmax is in place), one widened-weight buffer
+  // the size of the largest weight.
+  void AllocateFloatScratch() {
+    f = std::make_unique<FloatScratch>();
+    scratch_bytes = Sum(scratch_bytes, f->blas.ScratchBytes());
+    const auto four = sizeof(float);
+    const auto rows = std::max(tokens, window_tokens);
+    const auto clip_rows = Multiply(clip.tokens, clip.width);
+    pixels = Allocate(Multiply(kImageSide * kImageSide, 3), 1);
+    f->weight = Allocate(
+        std::max({Multiply(qkv_width, sam.width), Multiply(sam.mlp, sam.width),
+                  Multiply(sam.neck, sam.neck * 9),
+                  Multiply(sam.down1, sam.neck * 9),
+                  Multiply(sam.down2, sam.down1 * 9),
+                  Multiply(clip_qkv_width, clip.width),
+                  Multiply(clip.mlp, clip.width),
+                  Multiply(hidden, feature_width)}),
+        four);
+    f->sam_x = Allocate(Multiply(tokens, sam.width), four);
+    f->sam_norm = Allocate(Multiply(tokens, sam.width), four);
+    f->windows = Allocate(Multiply(window_tokens, sam.width), four);
+    f->qkv = Allocate(std::max(Multiply(rows, qkv_width),
+                               Multiply(clip.tokens, clip_qkv_width)),
+                      four);
+    f->attention =
+        Allocate(std::max(Multiply(rows, sam.width), clip_rows), four);
+    f->projection =
+        Allocate(std::max(Multiply(rows, sam.width), clip_rows), four);
+    f->hidden_rows = Allocate(
+        std::max({Multiply(tokens, sam.mlp),
+                  Multiply(Multiply(neck_grid, neck_grid), sam.neck * 9),
+                  Multiply(Multiply(net2_grid, net2_grid), sam.neck * 9),
+                  Multiply(out_tokens, sam.down1 * 9),
+                  Multiply(clip.tokens, clip.mlp)}),
+        four);
+    const auto rel_elements =
+        std::max(Multiply(Multiply(sam.heads, window_tokens), sam.window),
+                 Multiply(Multiply(sam.heads, tokens), sam.grid));
+    f->rel_h = Allocate(rel_elements, four);
+    f->rel_w = Allocate(rel_elements, four);
+    f->scores = Allocate(
+        std::max({Multiply(Multiply(sam.heads, window_count),
+                           window_area * window_area),
+                  Multiply(Multiply(sam.heads, kGlobalChunkRows), tokens),
+                  Multiply(Multiply(clip.heads, clip.tokens), clip.tokens)}),
+        four);
+    f->neck_a = Allocate(Multiply(tokens, sam.neck), four);
+    f->neck_b = Allocate(Multiply(tokens, sam.neck), four);
+    f->net2 = Allocate(Multiply(net2_grid * net2_grid, sam.down1), four);
+    f->sam_out = Allocate(Multiply(out_tokens, sam.down2), four);
+    f->clip_embeddings = Allocate(clip_rows, four);
+    f->clip_x = Allocate(clip_rows, four);
+    f->clip_norm = Allocate(clip_rows, four);
+    f->features = Allocate(Multiply(out_tokens, feature_width), four);
+    f->projected = Allocate(Multiply(out_tokens, hidden), four);
+    f->image_rows = Allocate(Multiply(kImageRows, hidden), four);
   }
 
   // ---- Encode -------------------------------------------------------------
@@ -520,6 +673,8 @@ struct VisionEncoder::Impl {
   VisionOutput Encode(const PreparedImage& image, hipStream_t stream,
                       const std::function<bool()>& cancelled,
                       const StageObserver& observer) {
+    if (fp32)
+      return EncodeFloat(image, stream, cancelled, observer);
     if (image.pixels.size() != pixels.size())
       throw std::invalid_argument(
           "unlimited-svg: the prepared image must hold 2048x2048 RGB8 pixels");
@@ -640,13 +795,309 @@ struct VisionEncoder::Impl {
                                  hipMemcpyDeviceToDevice, stream),
                   "place unlimited-svg view separator");
     observe("image_rows", image_rows.data(), kImageRows, hidden, bf16);
-    return {image_rows.data(), kImageRows, hidden};
+    return {image_rows.data(), kImageRows, hidden, StageDtype::kBf16};
+  }
+
+  // ---- fp32 mode (plan 10 N1) ---------------------------------------------
+  // The steps of Encode with every activation in FP32 and nothing rounded to
+  // BF16: what upstream deepencoder.py and modeling_unlimitedsvg.py compute
+  // after model.float(), with the card's bf16 pixel values widened. Same
+  // chunking of the global attention as the bf16 path.
+
+  static float* F(DeviceBuffer& buffer) {
+    return static_cast<float*>(buffer.data());
+  }
+
+  // output[rows][out] = input * float(weight)^T (+ float(bias)): the bf16
+  // weight is widened into f->weight first; the bias preloads the output and
+  // joins the GEMM with beta 1.
+  void Linear32(const float* input, const DeviceBuffer& weight,
+                const DeviceBuffer* bias, float* output, std::size_t rows,
+                std::size_t out, std::size_t in, hipStream_t stream) {
+    const auto elements = Multiply(out, in);
+    if (weight.size() != elements * sizeof(Bf16) ||
+        f->weight.size() < elements * sizeof(float))
+      throw std::logic_error("unlimited-svg: FP32 linear weight size");
+    native::Bf16ToFloat(weight.data(), F(f->weight), elements, stream);
+    if (bias)
+      native::BroadcastWiden(bias->data(), output, rows, out, stream);
+    f->blas.Linear(input, F(f->weight), output, rows, out, in,
+                   bias ? 1.F : 0.F, stream);
+  }
+
+  void WindowAttentionFloat(const SamBlockWeights& w, hipStream_t stream) {
+    const auto side = sam.window;
+    const auto* qkv32 = F(f->qkv);
+    native::RelPosTermsFloat(qkv32, qkv_width,
+                             static_cast<const float*>(w.rel_h.data()),
+                             static_cast<const float*>(w.rel_w.data()),
+                             F(f->rel_h), F(f->rel_w), window_count, sam.heads,
+                             side, sam.head_dim, stream);
+    const auto window_stride = window_area * qkv_width;
+    const auto head_scores = window_count * window_area * window_area;
+    auto* score_base = F(f->scores);
+    for (std::size_t h = 0; h < sam.heads; ++h)
+      f->blas.BatchedScores(qkv32 + h * sam.head_dim, window_stride, qkv_width,
+                            qkv32 + sam.width + h * sam.head_dim,
+                            window_stride, qkv_width,
+                            score_base + h * head_scores, window_count,
+                            window_area, window_area, sam.head_dim, stream);
+    native::BiasSoftmaxFloat(score_base, F(f->rel_h), F(f->rel_w), score_base,
+                             sam.heads * window_count * window_area,
+                             window_area, side, Scale(sam.head_dim), stream);
+    for (std::size_t h = 0; h < sam.heads; ++h)
+      f->blas.BatchedApply(score_base + h * head_scores,
+                           qkv32 + 2 * sam.width + h * sam.head_dim,
+                           window_stride, qkv_width,
+                           F(f->attention) + h * sam.head_dim,
+                           window_area * sam.width, sam.width, window_count,
+                           window_area, window_area, sam.head_dim, stream);
+  }
+
+  void GlobalAttentionFloat(const SamBlockWeights& w, hipStream_t stream) {
+    const auto side = sam.grid;
+    const auto* qkv32 = F(f->qkv);
+    native::RelPosTermsFloat(qkv32, qkv_width,
+                             static_cast<const float*>(w.rel_h.data()),
+                             static_cast<const float*>(w.rel_w.data()),
+                             F(f->rel_h), F(f->rel_w), 1, sam.heads, side,
+                             sam.head_dim, stream);
+    const auto chunk_scores = kGlobalChunkRows * tokens;
+    auto* score_base = F(f->scores);
+    for (std::size_t q0 = 0; q0 < tokens; q0 += kGlobalChunkRows) {
+      f->blas.BatchedScores(qkv32 + q0 * qkv_width, sam.head_dim, qkv_width,
+                            qkv32 + sam.width, sam.head_dim, qkv_width,
+                            score_base, sam.heads, kGlobalChunkRows, tokens,
+                            sam.head_dim, stream);
+      for (std::size_t h = 0; h < sam.heads; ++h) {
+        const auto rel_row = (h * tokens + q0) * side;
+        native::BiasSoftmaxFloat(score_base + h * chunk_scores,
+                                 F(f->rel_h) + rel_row, F(f->rel_w) + rel_row,
+                                 score_base + h * chunk_scores,
+                                 kGlobalChunkRows, tokens, side,
+                                 Scale(sam.head_dim), stream);
+      }
+      f->blas.BatchedApply(score_base, qkv32 + 2 * sam.width, sam.head_dim,
+                           qkv_width, F(f->attention) + q0 * sam.width,
+                           sam.head_dim, sam.width, sam.heads,
+                           kGlobalChunkRows, tokens, sam.head_dim, stream);
+    }
+  }
+
+  void SamBlockFloat(const SamBlockWeights& w, hipStream_t stream) {
+    const auto count = tokens * sam.width;
+    native::LayerNormFloatToFloat(F(f->sam_x), w.norm1_weight.data(),
+                                  w.norm1_bias.data(), F(f->sam_norm), tokens,
+                                  sam.width, sam.epsilon, stream);
+    const float* input = F(f->sam_norm);
+    std::size_t rows = tokens;
+    if (!w.global) {
+      native::WindowPartitionFloat(F(f->sam_norm), F(f->windows), sam.grid,
+                                   sam.window, sam.windows_per_side, sam.width,
+                                   stream);
+      input = F(f->windows);
+      rows = window_tokens;
+    }
+    Linear32(input, w.qkv_weight, &w.qkv_bias, F(f->qkv), rows, qkv_width,
+             sam.width, stream);
+    if (w.global)
+      GlobalAttentionFloat(w, stream);
+    else
+      WindowAttentionFloat(w, stream);
+    Linear32(F(f->attention), w.proj_weight, &w.proj_bias, F(f->projection),
+             rows, sam.width, sam.width, stream);
+    const float* attended = F(f->projection);
+    if (!w.global) {
+      native::WindowUnpartitionFloat(F(f->projection), F(f->sam_norm),
+                                     sam.grid, sam.window, sam.windows_per_side,
+                                     sam.width, stream);
+      attended = F(f->sam_norm);
+    }
+    native::AddFloat(F(f->sam_x), attended, F(f->sam_x), count, stream);
+    native::LayerNormFloatToFloat(F(f->sam_x), w.norm2_weight.data(),
+                                  w.norm2_bias.data(), F(f->sam_norm), tokens,
+                                  sam.width, sam.epsilon, stream);
+    Linear32(F(f->sam_norm), w.lin1_weight, &w.lin1_bias, F(f->hidden_rows),
+             tokens, sam.mlp, sam.width, stream);
+    native::GeluFloat(F(f->hidden_rows), F(f->hidden_rows), tokens * sam.mlp,
+                      stream);
+    Linear32(F(f->hidden_rows), w.lin2_weight, &w.lin2_bias, F(f->projection),
+             tokens, sam.width, sam.mlp, stream);
+    native::AddFloat(F(f->sam_x), F(f->projection), F(f->sam_x), count, stream);
+  }
+
+  void ClipLayerFloat(const ClipLayerWeights& w, hipStream_t stream) {
+    const auto rows = clip.tokens;
+    const auto count = rows * clip.width;
+    auto* qkv32 = F(f->qkv);
+    native::LayerNormFloatToFloat(F(f->clip_x), w.norm1_weight.data(),
+                                  w.norm1_bias.data(), F(f->clip_norm), rows,
+                                  clip.width, clip.epsilon, stream);
+    Linear32(F(f->clip_norm), w.qkv_weight, &w.qkv_bias, qkv32, rows,
+             clip_qkv_width, clip.width, stream);
+    f->blas.BatchedScores(qkv32, clip.head_dim, clip_qkv_width,
+                          qkv32 + clip.width, clip.head_dim, clip_qkv_width,
+                          F(f->scores), clip.heads, rows, rows, clip.head_dim,
+                          stream);
+    native::BiasSoftmaxFloat(F(f->scores), nullptr, nullptr, F(f->scores),
+                             clip.heads * rows, rows, 0, Scale(clip.head_dim),
+                             stream);
+    f->blas.BatchedApply(F(f->scores), qkv32 + 2 * clip.width, clip.head_dim,
+                         clip_qkv_width, F(f->attention), clip.head_dim,
+                         clip.width, clip.heads, rows, rows, clip.head_dim,
+                         stream);
+    Linear32(F(f->attention), w.out_weight, &w.out_bias, F(f->projection),
+             rows, clip.width, clip.width, stream);
+    native::AddFloat(F(f->clip_x), F(f->projection), F(f->clip_x), count,
+                     stream);
+    native::LayerNormFloatToFloat(F(f->clip_x), w.norm2_weight.data(),
+                                  w.norm2_bias.data(), F(f->clip_norm), rows,
+                                  clip.width, clip.epsilon, stream);
+    Linear32(F(f->clip_norm), w.fc1_weight, &w.fc1_bias, F(f->hidden_rows),
+             rows, clip.mlp, clip.width, stream);
+    native::QuickGeluFloat(F(f->hidden_rows), F(f->hidden_rows),
+                           rows * clip.mlp, stream);
+    Linear32(F(f->hidden_rows), w.fc2_weight, &w.fc2_bias, F(f->projection),
+             rows, clip.width, clip.mlp, stream);
+    native::AddFloat(F(f->clip_x), F(f->projection), F(f->clip_x), count,
+                     stream);
+  }
+
+  VisionOutput EncodeFloat(const PreparedImage& image, hipStream_t stream,
+                           const std::function<bool()>& cancelled,
+                           const StageObserver& observer) {
+    if (image.pixels.size() != pixels.size())
+      throw std::invalid_argument(
+          "unlimited-svg: the prepared image must hold 2048x2048 RGB8 pixels");
+    const auto observe = [&](std::string_view stage, const void* values,
+                             std::size_t rows, std::size_t width,
+                             StageDtype dtype) {
+      if (!observer)
+        return;
+      native::Check(hipStreamSynchronize(stream),
+                    "finish unlimited-svg vision stage");
+      observer(stage, values, rows, width, dtype);
+    };
+    const auto poll = [&] {
+      if (cancelled && cancelled())
+        throw std::runtime_error("generation cancelled");
+    };
+    const auto fp = StageDtype::kFloat32;
+
+    poll();
+    native::Check(
+        hipMemcpyAsync(pixels.data(), image.pixels.data(), image.pixels.size(),
+                       hipMemcpyHostToDevice, stream),
+        "upload unlimited-svg image");
+    native::Check(hipStreamSynchronize(stream), "upload unlimited-svg image");
+    observe("pixels", pixels.data(), kImageSide * kImageSide, 3,
+            StageDtype::kUint8);
+
+    // SAM.
+    native::PatchifyFloat(static_cast<const std::uint8_t*>(pixels.data()),
+                          lut.data(), F(f->sam_norm), stream);
+    Linear32(F(f->sam_norm), patch_weight, &patch_bias, F(f->sam_x), tokens,
+             sam.width, sam.width, stream);
+    observe("sam.patch_embed", f->sam_x.data(), tokens, sam.width, fp);
+    native::AddFloat(F(f->sam_x), F(sam_positions), F(f->sam_x),
+                     tokens * sam.width, stream);
+    observe("sam.pos_added", f->sam_x.data(), tokens, sam.width, fp);
+    for (std::size_t i = 0; i < blocks.size(); ++i) {
+      SamBlockFloat(blocks[i], stream);
+      observe("sam.block." + std::to_string(i), f->sam_x.data(), tokens,
+              sam.width, fp);
+      poll();
+    }
+
+    // Neck and downsampling.
+    Linear32(F(f->sam_x), neck0, nullptr, F(f->neck_a), tokens, sam.neck,
+             sam.width, stream);
+    native::LayerNorm2dFloat(F(f->neck_a), neck1_weight.data(),
+                             neck1_bias.data(), F(f->neck_b), tokens, sam.neck,
+                             sam.epsilon, stream);
+    native::Im2Col3x3Float(F(f->neck_b), F(f->hidden_rows), neck_grid,
+                           neck_grid, sam.neck, 1, stream);
+    Linear32(F(f->hidden_rows), neck2, nullptr, F(f->neck_a), tokens, sam.neck,
+             sam.neck * 9, stream);
+    native::LayerNorm2dFloat(F(f->neck_a), neck3_weight.data(),
+                             neck3_bias.data(), F(f->neck_b), tokens, sam.neck,
+                             sam.epsilon, stream);
+    observe("sam.neck", f->neck_b.data(), tokens, sam.neck, fp);
+    native::Im2Col3x3Float(F(f->neck_b), F(f->hidden_rows), neck_grid,
+                           neck_grid, sam.neck, 2, stream);
+    Linear32(F(f->hidden_rows), net2_weight, nullptr, F(f->net2),
+             net2_grid * net2_grid, sam.down1, sam.neck * 9, stream);
+    observe("sam.net_2", f->net2.data(), net2_grid * net2_grid, sam.down1, fp);
+    native::Im2Col3x3Float(F(f->net2), F(f->hidden_rows), net2_grid, net2_grid,
+                           sam.down1, 2, stream);
+    Linear32(F(f->hidden_rows), net3_weight, nullptr, F(f->sam_out),
+             out_tokens, sam.down2, sam.down1 * 9, stream);
+    observe("sam_out", f->sam_out.data(), out_tokens, sam.down2, fp);
+    poll();
+
+    // CLIP: embeddings = [class; sam_out] + positions, all FP32.
+    native::AddFloat(F(class_embedding), F(clip_positions),
+                     F(f->clip_embeddings), clip.width, stream);
+    native::AddFloat(F(f->sam_out), F(clip_positions) + clip.width,
+                     F(f->clip_embeddings) + clip.width,
+                     out_tokens * clip.width, stream);
+    observe("clip.embeddings", f->clip_embeddings.data(), clip.tokens,
+            clip.width, fp);
+    native::LayerNormFloatToFloat(F(f->clip_embeddings), pre_norm_weight.data(),
+                                  pre_norm_bias.data(), F(f->clip_x),
+                                  clip.tokens, clip.width, clip.epsilon,
+                                  stream);
+    for (std::size_t i = 0; i < layers.size(); ++i) {
+      ClipLayerFloat(layers[i], stream);
+      observe("clip.layer." + std::to_string(i), f->clip_x.data(), clip.tokens,
+              clip.width, fp);
+      poll();
+    }
+    observe("clip_out", f->clip_x.data(), clip.tokens, clip.width, fp);
+
+    // Projector and layout: CLIP features without the class row, then SAM's.
+    const auto clip_bytes = clip.width * sizeof(float);
+    const auto feature_bytes = feature_width * sizeof(float);
+    native::Check(hipMemcpy2DAsync(f->features.data(), feature_bytes,
+                                   F(f->clip_x) + clip.width, clip_bytes,
+                                   clip_bytes, out_tokens,
+                                   hipMemcpyDeviceToDevice, stream),
+                  "place unlimited-svg FP32 CLIP features");
+    const auto sam_bytes = sam.down2 * sizeof(float);
+    native::Check(hipMemcpy2DAsync(F(f->features) + clip.width, feature_bytes,
+                                   f->sam_out.data(), sam_bytes, sam_bytes,
+                                   out_tokens, hipMemcpyDeviceToDevice, stream),
+                  "place unlimited-svg FP32 SAM features");
+    Linear32(F(f->features), projector_weight, &projector_bias,
+             F(f->projected), out_tokens, hidden, feature_width, stream);
+    observe("projected", f->projected.data(), out_tokens, hidden, fp);
+    const auto row_bytes = hidden * sizeof(float);
+    native::Check(hipMemcpy2DAsync(f->image_rows.data(),
+                                   (kGrid + 1) * row_bytes, f->projected.data(),
+                                   kGrid * row_bytes, kGrid * row_bytes, kGrid,
+                                   hipMemcpyDeviceToDevice, stream),
+                  "place unlimited-svg FP32 image rows");
+    native::Check(hipMemcpy2DAsync(F(f->image_rows) + kGrid * hidden,
+                                   (kGrid + 1) * row_bytes, newline_rows.data(),
+                                   row_bytes, row_bytes, kGrid,
+                                   hipMemcpyDeviceToDevice, stream),
+                  "place unlimited-svg FP32 image newlines");
+    native::Check(hipMemcpyAsync(F(f->image_rows) + (kImageRows - 1) * hidden,
+                                 separator.data(), row_bytes,
+                                 hipMemcpyDeviceToDevice, stream),
+                  "place unlimited-svg FP32 view separator");
+    observe("image_rows", f->image_rows.data(), kImageRows, hidden, fp);
+    return {f->image_rows.data(), kImageRows, hidden, StageDtype::kFloat32};
   }
 };
 
-VisionEncoder::VisionEncoder(const TensorLookup& tensors, native::Blas& blas)
-    : impl_(std::make_unique<Impl>(tensors, blas)) {}
+VisionEncoder::VisionEncoder(const TensorLookup& tensors, native::Blas& blas,
+                             VisionPrecision precision)
+    : impl_(std::make_unique<Impl>(tensors, blas, precision)) {}
 VisionEncoder::~VisionEncoder() = default;
+VisionPrecision VisionEncoder::precision() const noexcept {
+  return impl_->precision;
+}
 std::size_t VisionEncoder::ResidentBytes() const noexcept {
   return impl_->resident_bytes;
 }
