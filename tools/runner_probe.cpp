@@ -81,10 +81,12 @@ constexpr std::string_view kUsage =
     "    [--teacher-forced TOKENS.json] [--ignore-eos] [--prepare-only]\n"
     "    [--svg-canvas source|model=model]\n"
     "    [--vision-precision bf16|fp32=bf16] [--vision-repeat N=0]\n"
+    "    [--vision-stage-times]\n"
     "Exactly one of --image and --inject-embeds; --prepare-only needs only\n"
     "--image and --out. --vision-precision and --vision-repeat apply to the\n"
     "direct modes (--dump-stages, --teacher-forced) with --image; fp32 image\n"
-    "rows are rounded to bf16 for the bf16 decoder.\n";
+    "rows are rounded to bf16 for the bf16 decoder. --vision-stage-times\n"
+    "(not with --dump-stages) times the main encode stage by stage.\n";
 
 struct UsageError final : std::invalid_argument {
   using std::invalid_argument::invalid_argument;
@@ -107,6 +109,7 @@ struct Options {
   u::VisionPrecision vision_precision = u::VisionPrecision::kBf16;
   bool vision_precision_set = false;
   std::size_t vision_repeat = 0;
+  bool vision_stage_times = false;
   bool UsesDirect() const {
     return dump || !inject.empty() || !teacher.empty();
   }
@@ -135,6 +138,10 @@ Options ParseOptions(int argc, char** argv) {
     }
     if (flag == "--prepare-only") {
       options.prepare_only = true;
+      continue;
+    }
+    if (flag == "--vision-stage-times") {
+      options.vision_stage_times = true;
       continue;
     }
     if (i + 1 >= argc)
@@ -201,7 +208,10 @@ Options ParseOptions(int argc, char** argv) {
     throw UsageError("--max-tokens must be at least 1");
   if (options.svg_canvas && options.UsesDirect())
     throw UsageError("--svg-canvas applies to plain generation only");
-  if ((options.vision_precision_set || options.vision_repeat) &&
+  if (options.vision_stage_times && options.dump)
+    throw UsageError("--vision-stage-times does not combine with --dump-stages");
+  if ((options.vision_precision_set || options.vision_repeat ||
+       options.vision_stage_times) &&
       (!options.UsesDirect() || !seen_image))
     throw UsageError(
         "--vision-precision and --vision-repeat need --image and a direct "
@@ -503,6 +513,9 @@ struct Timing {
   double load_seconds = 0;
   std::optional<double> prepare_ms, vision_ms, prefill_ms;
   std::vector<double> vision_repeat_ms;
+  // (stage, ms since the start of the main encode), when the encode
+  // synchronises at each stage for an observer that only takes the time.
+  j::Value vision_stage_ms = j::Value::array();
   std::size_t tokens = 0;
   std::size_t device_after_load = 0, device_peak = 0;
   j::Value trace = j::Value::array();
@@ -533,6 +546,7 @@ struct Timing {
     for (const auto ms : vision_repeat_ms)
       repeats.push_back(Number(ms));
     value["vision_repeat_ms"] = std::move(repeats);
+    value["vision_stage_ms"] = vision_stage_ms;
     value["prefill_ms"] = optional(prefill_ms);
     value["ttft_ms"] =
         first ? Number(Milliseconds(request_start, *first)) : j::Value(nullptr);
@@ -741,7 +755,7 @@ public:
   // runner's Prefill builds them.
   void* ImageEmbeddings(const u::PreparedImage& image,
                         const u::StageObserver& observer, Timing& timing,
-                        std::size_t repeat = 0) {
+                        std::size_t repeat = 0, bool stage_times = false) {
     if (!vision_)
       throw std::logic_error("probe has no vision encoder");
     for (std::size_t r = 0; r < repeat; ++r) {
@@ -752,7 +766,17 @@ public:
       timing.Sample();
     }
     const auto begin = Clock::now();
-    auto rows = vision_->Encode(image, stream(), kNeverCancelled, observer);
+    u::StageObserver timer;
+    if (stage_times && !observer)
+      timer = [&](std::string_view stage, const void*, std::size_t,
+                  std::size_t, u::StageDtype) {
+        auto point = j::Value::array();
+        point.push_back(j::Value(std::string(stage)));
+        point.push_back(Number(Milliseconds(begin, Clock::now())));
+        timing.vision_stage_ms.push_back(std::move(point));
+      };
+    auto rows = vision_->Encode(image, stream(), kNeverCancelled,
+                                observer ? observer : timer);
     n::Check(hipStreamSynchronize(stream()), "finish vision");
     timing.vision_ms = Milliseconds(begin, Clock::now());
     timing.Sample();
@@ -911,7 +935,8 @@ void RunDirect(const Options& options) {
     image = Prepare(options.image);
     timing.prepare_ms = Milliseconds(timing.request_start, Clock::now());
     embeddings =
-        direct.ImageEmbeddings(*image, observer, timing, options.vision_repeat);
+        direct.ImageEmbeddings(*image, observer, timing, options.vision_repeat,
+                               options.vision_stage_times);
   }
   const auto hidden = direct.config().hidden;
   const auto vocabulary = direct.config().vocabulary;
