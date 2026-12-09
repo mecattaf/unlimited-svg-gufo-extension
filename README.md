@@ -168,7 +168,7 @@ and are skipped without it. GPU tests carry the `gpu` label.
 
 ## License and maintainer
 
-Apache-2.0 (SPDX `Apache-2.0 AND BSD-3-Clause`: the kernels adapted from
+MIT (SPDX `MIT AND BSD-3-Clause`: the kernels adapted from
 hymemory incorporate PyTorch BSD-3-Clause material; see
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). Maintained by
 [mecattaf](https://github.com/mecattaf). The weights are Baidu's, under MIT,

@@ -1,4 +1,5 @@
-// Adapted from mecattaf/hy-memory-gufo-extension (Apache-2.0).
+// Adapted from mecattaf/hy-memory-gufo-extension by its author; MIT in this
+// repository.
 #include "unlimited_svg/launch_geometry.hpp"
 
 #include <algorithm>

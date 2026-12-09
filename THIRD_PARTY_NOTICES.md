@@ -1,22 +1,22 @@
 # Third-party notices
 
-This extension is licensed under Apache-2.0. Some kernels incorporate
-PyTorch BSD-3-Clause material, so the SPDX expression for the extension is
-`Apache-2.0 AND BSD-3-Clause`. The repository contains no model weights.
+This extension is licensed under MIT, the model's licence. Some kernels
+incorporate PyTorch BSD-3-Clause material, so the SPDX expression for the
+extension is `MIT AND BSD-3-Clause`. The repository contains no model weights.
 
 | Project | Used for | License | Revision | Source |
 | --- | --- | --- | --- | --- |
 | PyTorch | Reduction order of the RMSNorm and LayerNorm kernels in `src/unlimited_svg/native_ops.hip` (inherited from hy-memory-gufo-extension); the antialiased bicubic weights, separable pass order and linear-interpolation source indices that `src/unlimited_svg/position_tables.cpp` ports from ATen | `BSD-3-Clause` | `a8ec1f47c5b233927bf23f5cd8f68db3475af226` | [pytorch/pytorch](https://github.com/pytorch/pytorch) |
 | Pillow | `src/unlimited_svg/image.cpp` reimplements the documented behaviour of `Image.resize(BICUBIC)`, `ImageOps.pad` and alpha compositing; no code copied | `MIT-CMU` | `12.3.0` | [python-pillow/Pillow](https://github.com/python-pillow/Pillow) |
 | Hugging Face tokenizers | `src/unlimited_svg/detokenizer.cpp` reimplements the ByteLevel decode rule; no code copied | `Apache-2.0` | `0.20.3` | [huggingface/tokenizers](https://github.com/huggingface/tokenizers) |
-| hy-memory-gufo-extension | Own work by the same author: the BF16 kernels and `Blas` (`native_ops.*`), `launch_geometry.hpp`, the session adapter (`session.*`), the safetensors loader, runner and provider structure, `tests/launch_geometry_test.cpp`, `tests/native_ops_test.cpp`, `tests/session_test.cpp`, the attention fixture and `tools/reference/capture_attention_fixture.py` | `Apache-2.0` | `ee41e9269991b8c0d68a93f1c3c551538854786c` | [mecattaf/hy-memory-gufo-extension](https://github.com/mecattaf/hy-memory-gufo-extension) |
-| granite-gufo-extension | Own work by the same author: the Pillow-exact bicubic resize (`image.cpp`) and the image prompt context of the runner | `Apache-2.0` | `6d0d70f947c5818a4b1bce1c41980e0148932a5b` | [mecattaf/granite-gufo-extension](https://github.com/mecattaf/granite-gufo-extension) |
+| hy-memory-gufo-extension | Own work by the same author: the BF16 kernels and `Blas` (`native_ops.*`), `launch_geometry.hpp`, the session adapter (`session.*`), the safetensors loader, runner and provider structure, `tests/launch_geometry_test.cpp`, `tests/native_ops_test.cpp`, `tests/session_test.cpp`, the attention fixture and `tools/reference/capture_attention_fixture.py` | Apache-2.0 upstream; the same author's own work, licensed here under MIT | `ee41e9269991b8c0d68a93f1c3c551538854786c` | [mecattaf/hy-memory-gufo-extension](https://github.com/mecattaf/hy-memory-gufo-extension) |
+| granite-gufo-extension | Own work by the same author: the Pillow-exact bicubic resize (`image.cpp`) and the image prompt context of the runner | Apache-2.0 upstream; the same author's own work, licensed here under MIT | `6d0d70f947c5818a4b1bce1c41980e0148932a5b` | [mecattaf/granite-gufo-extension](https://github.com/mecattaf/granite-gufo-extension) |
 | Unlimited-SVG model code | The upstream Python (`modeling_unlimitedsvg.py`, `modeling_deepseekv2.py`, `deepencoder.py`) is the specification the C++ follows; no code copied | `MIT` | `b639846504cd82058351bd2db65da17c4a848b6c` | [baidu/Unlimited-SVG](https://huggingface.co/baidu/Unlimited-SVG) |
 | ROCm HIP, hipBLAS, hipBLASLt | Linked from the Gufo SDK's ROCm; not vendored | `MIT` | the SDK's | [ROCm](https://github.com/ROCm) |
 
 | License text | Projects |
 | --- | --- |
-| [LICENSE](LICENSE) | this extension, hy-memory-gufo-extension, granite-gufo-extension (Apache-2.0) |
+| [LICENSE](LICENSE) | this extension, including the files adapted from hy-memory-gufo-extension and granite-gufo-extension (MIT) |
 | [third_party/pytorch-LICENSE](third_party/pytorch-LICENSE) | PyTorch |
 
 `LICENSE` and `third_party/pytorch-LICENSE` are installed with the module.

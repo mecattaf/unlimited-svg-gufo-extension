@@ -2,7 +2,8 @@
 // thread per output element or per row, FP32 accumulation, no shared-memory
 // tiling. The block reduction used by BiasSoftmax and the FP32 layer norms is
 // copied from the inherited TorchSoftmaxBlockReduce scaffolding in
-// native_ops.hip (mecattaf/hy-memory-gufo-extension, Apache-2.0, after
+// native_ops.hip (mecattaf/hy-memory-gufo-extension by its author, MIT in this
+// repository, after
 // PyTorch's SoftMax.cu; BSD-3-Clause notice under third_party/).
 #include "vision_ops.hpp"
 

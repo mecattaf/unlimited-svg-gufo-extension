@@ -1,5 +1,5 @@
-// Adapted from mecattaf/hy-memory-gufo-extension (Apache-2.0), with the image
-// prompt context of mecattaf/granite-gufo-extension (Apache-2.0).
+// Adapted from mecattaf/hy-memory-gufo-extension by its author, with the image
+// prompt context of mecattaf/granite-gufo-extension; MIT in this repository.
 //
 // The text runner of plan section 3.8: one fixed 1060-token prompt per
 // request, whose rows 1..1057 are the vision tower's output; whole-prompt

@@ -1,7 +1,8 @@
 // VisionEncoder: SAM ViT-B at 2048, CLIP-L on SAM features, projector and
 // image-row layout (plan sections 3.2 to 3.5; upstream deepencoder.py and
 // modeling_unlimitedsvg.py). Weight checks follow
-// mecattaf/hy-memory-gufo-extension text_internal.hpp (Apache-2.0).
+// mecattaf/hy-memory-gufo-extension text_internal.hpp by its author; MIT in
+// this repository.
 //
 // Not bit-identical to the reference: every GEMM is a hipBLASLt call and the
 // attention is unfused (scores in FP32, bias softmax, BF16 probabilities,

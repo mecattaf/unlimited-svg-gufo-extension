@@ -1,4 +1,5 @@
-// Adapted from mecattaf/hy-memory-gufo-extension (Apache-2.0),
+// Adapted from mecattaf/hy-memory-gufo-extension by its author (MIT in this
+// repository),
 // src/hymemory/text_internal.hpp: tensor checks, weight upload, per-layer
 // buffers and the decoder's scratch layout. Without hymemory's asynchronous
 // weight uploader: weights are copied synchronously from the mapped file.

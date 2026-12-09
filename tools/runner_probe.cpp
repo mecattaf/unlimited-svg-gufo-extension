@@ -1,6 +1,6 @@
 // Development probe for the unlimited-svg runner (plan section 5.13).
 // Adapted from mecattaf/hy-memory-gufo-extension's runner_probe.cpp and
-// eval_probe.cpp (Apache-2.0).
+// eval_probe.cpp by its author; MIT in this repository.
 //
 // Plain generation drives the production runner through the calls the host
 // makes (PreparePrompt, SetPromptContext, Prefill, SelectNext, Advance).

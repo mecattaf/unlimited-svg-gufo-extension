@@ -1,4 +1,5 @@
-// Adapted from mecattaf/hy-memory-gufo-extension (Apache-2.0): renamed, with
+// Adapted from mecattaf/hy-memory-gufo-extension by its author; MIT in this
+// repository. Renamed, with
 // the geometry taken from DecoderConfig (query heads == key/value heads).
 #pragma once
 

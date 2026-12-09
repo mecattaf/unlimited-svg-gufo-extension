@@ -1,5 +1,5 @@
-// Adapted from mecattaf/hy-memory-gufo-extension (Apache-2.0), itself adapted
-// from mecattaf/granite-gufo-extension (Apache-2.0).
+// Adapted from mecattaf/hy-memory-gufo-extension by its author, itself adapted
+// from mecattaf/granite-gufo-extension; MIT in this repository.
 #pragma once
 
 #include <filesystem>

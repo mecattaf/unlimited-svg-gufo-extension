@@ -43,7 +43,7 @@ another account is not a fallback.
 5. **Registry entry.** In the fork of `gufo-org/gufo-extension`, on a branch
    synced with upstream `main`, write `extensions/unlimited_svg.json`: name
    `unlimited_svg`, the public repository URL, license expression
-   `Apache-2.0 AND BSD-3-Clause`, maintainer `@mecattaf`, version equal to
+   `MIT AND BSD-3-Clause`, maintainer `@mecattaf`, version equal to
    `extension.json`, the full commit hash, the exact tree digest, API floor
    `>= 0.3.76`, platform `linux` only, and concise notes grounded in the
    retained evidence. Run `tools/registry.py index`, `check` and

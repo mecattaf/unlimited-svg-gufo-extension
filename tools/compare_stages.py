@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Compare an unlimited_svg_runner_probe stage dump with reference tensors.
 
-Adapted from mecattaf/hy-memory-gufo-extension's tools/compare_forward.py
-(Apache-2.0). Every metric uses float64 arithmetic on the recorded values.
+Adapted from mecattaf/hy-memory-gufo-extension's tools/compare_forward.py by
+its author; MIT in this repository. Every metric uses float64 arithmetic on the recorded values.
 
 Modes (plan 3.10, T5 and T6):
 

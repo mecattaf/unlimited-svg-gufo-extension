@@ -1,5 +1,6 @@
 // The DeepSeek-V2 MoE decoder of plan section 3.6. Adapted from
-// mecattaf/hy-memory-gufo-extension (Apache-2.0), src/hymemory/text.hip:
+// mecattaf/hy-memory-gufo-extension by its author (MIT in this repository),
+// src/hymemory/text.hip:
 // hymemory's Forward and kernel call sequence, with this model's layer
 // structure (query heads equal to key/value heads, a dense layer 0,
 // softmax-routed MoE layers with shared experts and no expert-correction

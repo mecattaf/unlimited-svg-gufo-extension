@@ -1,5 +1,5 @@
-# Adapted from mecattaf/hy-memory-gufo-extension (Apache-2.0), without its
-# tokenizer-rs parts: this extension only decodes token ids, in C++.
+# Adapted from mecattaf/hy-memory-gufo-extension by its author; MIT in this
+# repository. Without its tokenizer-rs parts: this extension only decodes token ids, in C++.
 gufo_extension_target(
   NAME gufo_unlimited_svg
   SOURCES src/unlimited_svg/provider.cpp

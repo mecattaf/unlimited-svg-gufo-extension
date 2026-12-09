@@ -1,5 +1,6 @@
 // BF16 primitives adapted from mecattaf/granite-gufo-extension by way of
-// mecattaf/hy-memory-gufo-extension (both Apache-2.0). The kernels keep
+// mecattaf/hy-memory-gufo-extension by their author; MIT in this repository.
+// The kernels keep
 // hymemory's operation order, which reproduces PyTorch-ROCm arithmetic.
 // PyTorch reduction ordering adaptations retain their upstream BSD license.
 #include <hipblaslt/hipblaslt.h>

@@ -1,5 +1,5 @@
-// Adapted from mecattaf/hy-memory-gufo-extension (Apache-2.0), itself adapted
-// from mecattaf/granite-gufo-extension (Apache-2.0). The mapping, the
+// Adapted from mecattaf/hy-memory-gufo-extension by its author, itself adapted
+// from mecattaf/granite-gufo-extension; MIT in this repository. The mapping, the
 // safetensors index and the lazy identity follow hymemory; the configuration
 // validator and the probe are written for Unlimited-SVG (plan section 2).
 #include "model_files.hpp"

@@ -4,7 +4,8 @@
 // function for function).
 //
 // The coefficient and two-pass resize code is adapted from the Pillow (kPil)
-// path of mecattaf/granite-gufo-extension src/granite/image.cpp (Apache-2.0).
+// path of mecattaf/granite-gufo-extension src/granite/image.cpp by its
+// author; MIT in this repository.
 // Pillow's algorithm (Resample.c, Paste.c) is reimplemented from its
 // behaviour; no Pillow code is copied.
 #include "image.hpp"
