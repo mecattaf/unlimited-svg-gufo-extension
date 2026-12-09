@@ -2,6 +2,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 
@@ -31,7 +32,37 @@ inline constexpr std::uint32_t kImageToken = 128815;
 inline constexpr std::uint32_t kSvgToken = 125430;  // "ĠSVG"
 inline constexpr std::uint32_t kColonToken = 28;    // ":"
 
+// --svg-precision (plan 10 N1): the arithmetic of the activations. kFp32 keeps
+// every activation, the KV cache and the logits in FP32 with the BF16 weights
+// widened exactly; kBf16 is 0.1.0's path, bit-identical to the model card's
+// PyTorch BF16 run. The runner parses the option once and hands this value to
+// the decoder and the vision encoder.
+enum class Precision { kFp32, kBf16 };
+inline constexpr std::string_view kFp32NumericProfile = "unlimited-svg-fp32-v1";
+
+inline Precision ParsePrecision(std::string_view value) {
+  if (value == "fp32")
+    return Precision::kFp32;
+  if (value == "bf16")
+    return Precision::kBf16;
+  throw std::invalid_argument(
+      "unlimited-svg: --svg-precision must be fp32 or bf16");
+}
+inline std::string_view PrecisionName(Precision precision) {
+  return precision == Precision::kFp32 ? "fp32" : "bf16";
+}
+// The state ABI and cache identity: states of the two modes never mix.
+inline std::string_view NumericProfile(Precision precision) {
+  return precision == Precision::kFp32 ? kFp32NumericProfile : kNumericProfile;
+}
+// Bytes of one decoder activation, KV or hidden-frontier element.
+inline constexpr std::size_t ActivationBytes(Precision precision) {
+  return precision == Precision::kFp32 ? 4 : 2;
+}
+
 struct DecoderConfig {
+  // bf16 unless the runner (or a test) asks for fp32.
+  Precision precision = Precision::kBf16;
   std::size_t hidden = 1280;
   std::size_t intermediate = 6848;  // dense layer 0
   std::size_t expert_intermediate = 896;

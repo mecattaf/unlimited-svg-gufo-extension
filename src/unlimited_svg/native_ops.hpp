@@ -154,7 +154,40 @@ public:
                     std::size_t queries, std::size_t keys,
                     std::size_t dimension, hipStream_t stream);
 
-  // Device bytes currently held: workspace, attention scores, value copy.
+  // New for --svg-precision fp32 (plan 10 N1; float_ops.hpp).
+  // output[rows][out] (FP32) = input[rows][in] (FP32) * weight[out][in]^T
+  // (bf16, widened exactly). The input is split into three bf16 terms whose
+  // sum is the input exactly (float_ops.hpp detail::SplitF32); each term's
+  // products with the bf16 weights are exact in FP32 and hipBLASLt
+  // accumulates them in FP32 (bf16 in, FP32 out); the three partial results
+  // are added smallest first, (p3 + p2) + p1. FP32 arithmetic up to
+  // summation order. Up to kStackedRows rows the three terms run as one GEMM
+  // of 3 * rows rows (the weights are read once); above, as three GEMMs that
+  // accumulate into `output` (beta 1), so no partial buffer is needed.
+  void LinearF32(const float* input, const void* weight, float* output,
+                 std::size_t rows, std::size_t output_width,
+                 std::size_t input_width, hipStream_t stream);
+  // FP32 causal attention, query heads == key heads. query [queries][heads]
+  // [head_dim], key/value [keys][heads][head_dim] (token-major, read in
+  // place), output [queries][heads][head_dim], all FP32: scores = FP32 GEMM,
+  // times scale, keys after start + query masked, FP32 softmax, FP32 PV.
+  void AttentionF32(const float* query, const float* key, const float* value,
+                    float* output, std::size_t queries, std::size_t keys,
+                    std::size_t heads, std::size_t head_dim, float scale,
+                    std::size_t start, hipStream_t stream);
+  // Grows the FP32 scratch to these bounds (after waiting for the device),
+  // so that later LinearF32 and AttentionF32 calls within them allocate
+  // nothing.
+  void ReserveF32(std::size_t max_rows, std::size_t max_input,
+                  std::size_t max_output, std::size_t max_score_elements);
+  static std::size_t ScratchBytesForF32(std::size_t max_rows,
+                                        std::size_t max_input,
+                                        std::size_t max_output,
+                                        std::size_t max_score_elements);
+  static constexpr std::size_t kStackedRows = 8;
+
+  // Device bytes currently held: workspace, attention scores, value copy and
+  // the FP32 scratch.
   std::size_t ScratchBytes() const noexcept;
   static std::size_t ScratchBytesForAttention(std::size_t max_queries,
                                               std::size_t max_keys,

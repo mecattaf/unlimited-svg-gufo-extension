@@ -32,7 +32,10 @@ struct SessionLayout {
   std::vector<gufo::cache::ComponentDescriptor> components;
 
   SessionLayout(DecoderConfig config, std::size_t max_context);
-  std::size_t RowBytes() const { return text.heads * text.head_dim * 2; }
+  // One K or V row: bf16, or FP32 in fp32 precision.
+  std::size_t RowBytes() const {
+    return text.heads * text.head_dim * ActivationBytes(text.precision);
+  }
 };
 
 class Adapter;

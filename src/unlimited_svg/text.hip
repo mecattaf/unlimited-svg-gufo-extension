@@ -26,6 +26,7 @@
 #include <utility>
 #include <vector>
 
+#include "float_ops.hpp"
 #include "launch_geometry.hpp"
 #include "native_ops.hpp"
 #include "text.hpp"
@@ -55,6 +56,20 @@ __device__ Bf16 Round(float value) {
   return static_cast<Bf16>((bits + 0x7fffU + ((bits >> 16) & 1U)) >> 16);
 }
 
+// Router logits and expert values: bf16 (widened exactly) or FP32.
+__device__ float Load(Bf16 value) {
+  return Read(value);
+}
+__device__ float Load(float value) {
+  return value;
+}
+__device__ void Store(Bf16& destination, float value) {
+  destination = Round(value);
+}
+__device__ void Store(float& destination, float value) {
+  destination = value;
+}
+
 unsigned GridRows(std::size_t rows) {
   if (rows > std::size_t(std::numeric_limits<int>::max()))
     throw std::overflow_error("unlimited-svg: decoder grid exceeds int");
@@ -67,9 +82,10 @@ unsigned GridRows(std::size_t rows) {
 // maximum, then expf(x - maximum) summed per lane from 0, then XOR
 // butterflies for the maximum and the sum, then x / sum. The router logits
 // are BF16 (autocast runs the gate's F.linear in BF16); softmax(dtype=f32)
-// widens them exactly, so the FP32 kernel sees the same values.
-template<unsigned Iterations>
-__global__ void RouteSoftmaxTopKKernel(const Bf16* logits,
+// widens them exactly, so the FP32 kernel sees the same values. In fp32
+// precision the logits are FP32 (Logit = float).
+template<unsigned Iterations, typename Logit>
+__global__ void RouteSoftmaxTopKKernel(const Logit* logits,
                                        std::uint32_t* experts, float* weights,
                                        std::size_t expert_count,
                                        std::size_t top_k, bool serial) {
@@ -78,13 +94,13 @@ __global__ void RouteSoftmaxTopKKernel(const Bf16* logits,
   const auto row = std::size_t(blockIdx.x);
   const unsigned lane = threadIdx.x;
   const unsigned lanes = blockDim.x;
-  const Bf16* input = logits + row * expert_count;
+  const Logit* input = logits + row * expert_count;
   float values[Iterations];
   float maximum = -INFINITY;
 #pragma unroll
   for (unsigned i = 0; i < Iterations; ++i) {
     const std::size_t column = lane + i * lanes;
-    values[i] = column < expert_count ? Read(input[column]) : -INFINITY;
+    values[i] = column < expert_count ? Load(input[column]) : -INFINITY;
     maximum = maximum > values[i] ? maximum : values[i];
   }
   for (unsigned offset = lanes / 2; offset; offset /= 2) {
@@ -152,9 +168,11 @@ __global__ void RouteSoftmaxTopKKernel(const Bf16* logits,
 // Plan 3.6 step 8d. One thread per (token, column): products in FP32, each
 // its own statement (contraction is off for this file), summed in `order`,
 // rounded once, as moe_infer's .type(f32).mul_(w).sum(dim=1).type(bf16).
-__global__ void WeightedSumKernel(const Bf16* values,
+// In fp32 precision (Value = Output = float) nothing is rounded.
+template<typename Value, typename Output>
+__global__ void WeightedSumKernel(const Value* values,
                                   const std::uint32_t* positions,
-                                  const float* weights, Bf16* output,
+                                  const float* weights, Output* output,
                                   std::size_t count, std::size_t top_k,
                                   std::size_t width, ExpertSumOrder order) {
   const auto block = std::size_t(blockIdx.y) * gridDim.x + blockIdx.x;
@@ -167,7 +185,7 @@ __global__ void WeightedSumKernel(const Bf16* values,
   for (std::size_t s = 0; s < top_k; ++s) {
     const auto flat = row * top_k + s;
     const auto source = positions ? std::size_t(positions[flat]) : flat;
-    const float value = Read(values[source * width + column]);
+    const float value = Load(values[source * width + column]);
     const float weight = weights[flat];
     const float product = value * weight;
     terms[s] = product;
@@ -220,14 +238,14 @@ __global__ void WeightedSumKernel(const Bf16* values,
       sum = left + right;
     }
   }
-  output[i] = Round(sum);
+  Store(output[i], sum);
 }
-}  // namespace
 
-void RouteSoftmaxTopK(const void* logits, std::uint32_t* experts,
-                      float* weights, std::size_t rows,
-                      std::size_t expert_count, std::size_t top_k,
-                      RouterSumOrder order, hipStream_t stream) {
+template<typename Logit>
+void LaunchRouter(const Logit* input, std::uint32_t* experts, float* weights,
+                  std::size_t rows, std::size_t expert_count,
+                  std::size_t top_k, RouterSumOrder order,
+                  hipStream_t stream) {
   if (!expert_count || expert_count > kMaxRouterExperts || !top_k ||
       top_k > expert_count || top_k > kMaxExpertsPerToken)
     throw std::invalid_argument(
@@ -242,7 +260,6 @@ void RouteSoftmaxTopK(const void* logits, std::uint32_t* experts,
       static_cast<unsigned>(std::min<std::size_t>(columns, kWave));
   const auto iterations = columns / lanes;
   const bool serial = order == RouterSumOrder::kSerial;
-  const auto* input = static_cast<const Bf16*>(logits);
   const dim3 grid(GridRows(rows));
   switch (iterations) {
     case 1:
@@ -263,10 +280,11 @@ void RouteSoftmaxTopK(const void* logits, std::uint32_t* experts,
   native::Check(hipGetLastError(), "unlimited-svg: launch router");
 }
 
-void WeightedSum(const void* values, const std::uint32_t* positions,
-                 const float* weights, void* output, std::size_t rows,
-                 std::size_t top_k, std::size_t width, ExpertSumOrder order,
-                 hipStream_t stream) {
+template<typename Value, typename Output>
+void LaunchWeightedSum(const Value* values, const std::uint32_t* positions,
+                       const float* weights, Output* output, std::size_t rows,
+                       std::size_t top_k, std::size_t width,
+                       ExpertSumOrder order, hipStream_t stream) {
   if (!top_k || top_k > kMaxExpertsPerToken)
     throw std::invalid_argument(
         "unlimited-svg: the weighted expert sum takes 1 to 8 experts");
@@ -278,9 +296,40 @@ void WeightedSum(const void* values, const std::uint32_t* positions,
   const auto count = CheckedMul(rows, width);
   const auto grid = native::PointwiseLaunchGrid(count, kThreads);
   WeightedSumKernel<<<dim3(grid.x, grid.y), kThreads, 0, stream>>>(
-      static_cast<const Bf16*>(values), positions, weights,
-      static_cast<Bf16*>(output), count, top_k, width, order);
+      values, positions, weights, output, count, top_k, width, order);
   native::Check(hipGetLastError(), "unlimited-svg: launch weighted expert sum");
+}
+}  // namespace
+
+void RouteSoftmaxTopK(const void* logits, std::uint32_t* experts,
+                      float* weights, std::size_t rows,
+                      std::size_t expert_count, std::size_t top_k,
+                      RouterSumOrder order, hipStream_t stream) {
+  LaunchRouter(static_cast<const Bf16*>(logits), experts, weights, rows,
+               expert_count, top_k, order, stream);
+}
+void RouteSoftmaxTopKF32(const float* logits, std::uint32_t* experts,
+                         float* weights, std::size_t rows,
+                         std::size_t expert_count, std::size_t top_k,
+                         RouterSumOrder order, hipStream_t stream) {
+  LaunchRouter(logits, experts, weights, rows, expert_count, top_k, order,
+               stream);
+}
+
+void WeightedSum(const void* values, const std::uint32_t* positions,
+                 const float* weights, void* output, std::size_t rows,
+                 std::size_t top_k, std::size_t width, ExpertSumOrder order,
+                 hipStream_t stream) {
+  LaunchWeightedSum(static_cast<const Bf16*>(values), positions, weights,
+                    static_cast<Bf16*>(output), rows, top_k, width, order,
+                    stream);
+}
+void WeightedSumF32(const float* values, const std::uint32_t* positions,
+                    const float* weights, float* output, std::size_t rows,
+                    std::size_t top_k, std::size_t width, ExpertSumOrder order,
+                    hipStream_t stream) {
+  LaunchWeightedSum(values, positions, weights, output, rows, top_k, width,
+                    order, stream);
 }
 
 }  // namespace unlimited_svg::detail
@@ -410,11 +459,13 @@ struct TextDecoder::Impl {
                   "unlimited-svg: wait before growing decoder scratch");
     scratch.Reserve(rows, config);
   }
+  bool Fp32() const noexcept { return config.precision == Precision::kFp32; }
   void GrowEmbedded(std::size_t rows) {
     if (rows <= embedded_rows)
       return;
-    const auto bytes =
-        detail::CheckedMul(detail::CheckedMul(rows, config.hidden), 2);
+    const auto bytes = detail::CheckedMul(
+        detail::CheckedMul(rows, config.hidden),
+        ActivationBytes(config.precision));
     native::Check(hipDeviceSynchronize(),
                   "unlimited-svg: wait before growing the embedding buffer");
     embedded_rows = 0;  // a failed Resize leaves the buffer empty
@@ -447,6 +498,14 @@ struct TextDecoder::Impl {
     (void)detail::DecoderScratchBytes(config, max_rows, max_keys);
     GrowRows(max_rows);
     GrowEmbedded(max_rows);
+    if (Fp32()) {
+      // FP32 logits only (Project writes them directly), and the Blas FP32
+      // scratch of DecoderScratchBytes.
+      GrowLogits(0, 1);
+      blas.ReserveF32(max_rows, detail::WidestInput(config), config.vocabulary,
+                      detail::ScoreElements(config, max_rows, max_keys));
+      return;
+    }
     GrowLogits(max_rows, 1);
   }
 
@@ -455,6 +514,13 @@ struct TextDecoder::Impl {
     if (!tokens || !rows)
       throw std::invalid_argument("unlimited-svg: Embed needs token ids");
     GrowEmbedded(rows);
+    if (Fp32()) {
+      // The table row widened exactly (model.float()).
+      native::EmbeddingF32(embedding.data(), tokens,
+                           static_cast<float*>(embedded.data()), rows,
+                           config.hidden, stream);
+      return embedded.data();
+    }
     // bf16(table[id] * 1) is the table row itself.
     native::Embedding(embedding.data(), tokens, embedded.data(), rows,
                       config.hidden, 1.F, stream);
@@ -468,6 +534,15 @@ struct TextDecoder::Impl {
     if (!input || !rows || first >= rows)
       throw std::invalid_argument("unlimited-svg: Project needs hidden rows");
     const auto vocabulary = config.vocabulary;
+    if (Fp32()) {
+      // FP32 logits of rows first..rows-1 only: in FP32 the head's problem
+      // shape changes the summation order, not the arithmetic.
+      GrowLogits(0, rows - first);
+      blas.LinearF32(static_cast<const float*>(input) + first * config.hidden,
+                     head.data(), static_cast<float*>(logits_float.data()),
+                     rows - first, vocabulary, config.hidden, stream);
+      return static_cast<const float*>(logits_float.data());
+    }
     GrowLogits(rows, rows - first);
     blas.Linear(input, head.data(), logits_bf16.data(), rows, vocabulary,
                 config.hidden, stream);
@@ -614,6 +689,207 @@ struct TextDecoder::Impl {
                 rows * c.hidden, 1.F, stream);
   }
 
+  // --svg-precision fp32 (plan 10 N1): the same layer structure with every
+  // activation in FP32 (float_ops.hpp); the bf16 weights are widened exactly
+  // inside Blas::LinearF32. Scratch buffers hold FP32 values.
+  static float* F(native::DeviceBuffer& buffer) {
+    return static_cast<float*>(buffer.data());
+  }
+  // activation = silu(gate) * up (FP32), output = down(activation). gate and
+  // up are one GEMM over the packed [gate; up] weights: in FP32 that changes
+  // nothing but the launch count.
+  void MlpF32(const float* input, const void* gate_up, const void* down,
+              float* output, std::size_t rows, std::size_t width,
+              hipStream_t stream) {
+    auto& s = scratch;
+    blas.LinearF32(input, gate_up, F(s.gate_up), rows, 2 * width,
+                   config.hidden, stream);
+    native::PackedSwiGluF32(F(s.gate_up), F(s.activation), rows, width,
+                            stream);
+    blas.LinearF32(F(s.activation), down, output, rows, config.hidden, width,
+                   stream);
+  }
+  // Moe in FP32: FP32 router logits and softmax, FP32 experts, the FP32
+  // weighted sum in the same association, FP32 shared experts and sum.
+  void MoeF32(const detail::LayerWeights& w, std::size_t rows,
+              hipStream_t stream, const StageObserver& observer,
+              const std::string& prefix) {
+    auto& s = scratch;
+    const auto& c = config;
+    const auto top_k = c.experts_per_token;
+    const auto routes = rows * top_k;
+    blas.LinearF32(F(s.norm), w.router.data(), F(s.router_logits), rows,
+                   c.experts, c.hidden, stream);
+    auto* selected = static_cast<std::uint32_t*>(s.selected.data());
+    auto* route_weights = static_cast<float*>(s.route_weights.data());
+    detail::RouteSoftmaxTopKF32(F(s.router_logits), selected, route_weights,
+                                rows, c.experts, top_k, kRouterSumOrder,
+                                stream);
+    if (observer) {
+      Observe(observer, stream, prefix + ".router.experts", selected, rows,
+              top_k, StageDtype::kUint32);
+      Observe(observer, stream, prefix + ".router.weights", route_weights, rows,
+              top_k, StageDtype::kFloat32);
+    }
+    native::Check(hipMemcpyAsync(s.host_selected.data(), selected,
+                                 routes * sizeof(std::uint32_t),
+                                 hipMemcpyDeviceToHost, stream),
+                  "unlimited-svg: read routed experts");
+    native::Check(hipStreamSynchronize(stream),
+                  "unlimited-svg: group routed experts");
+    std::fill(s.counts.begin(), s.counts.end(), std::size_t{0});
+    for (std::size_t i = 0; i < routes; ++i) {
+      const auto expert = s.host_selected[i];
+      if (expert >= c.experts)
+        throw std::runtime_error("unlimited-svg: router selected expert " +
+                                 std::to_string(expert) + " of " +
+                                 std::to_string(c.experts));
+      ++s.counts[expert];
+    }
+    s.offsets[0] = 0;
+    for (std::size_t e = 0; e < c.experts; ++e)
+      s.offsets[e + 1] = s.offsets[e] + s.counts[e];
+    const auto gate_up_stride = 2 * c.expert_intermediate * c.hidden;
+    const auto down_stride = c.hidden * c.expert_intermediate;
+    const auto* expert_gate_up =
+        static_cast<const Bf16*>(w.expert_gate_up.data());
+    const auto* expert_down = static_cast<const Bf16*>(w.expert_down.data());
+    auto* sorted_output = F(s.sorted_output);
+    const std::uint32_t* positions = nullptr;
+    if (rows == 1) {
+      std::array<std::size_t, detail::kMaxExpertsPerToken> slots{};
+      std::iota(slots.begin(), slots.begin() + top_k, std::size_t{0});
+      std::sort(slots.begin(), slots.begin() + top_k,
+                [&](std::size_t a, std::size_t b) {
+                  return std::pair(s.host_selected[a], a) <
+                         std::pair(s.host_selected[b], b);
+                });
+      for (std::size_t i = 0; i < top_k; ++i) {
+        const auto slot = slots[i];
+        const auto expert = s.host_selected[slot];
+        MlpF32(F(s.norm), expert_gate_up + expert * gate_up_stride,
+               expert_down + expert * down_stride,
+               sorted_output + slot * c.hidden, 1, c.expert_intermediate,
+               stream);
+      }
+    } else {
+      auto* source_rows = s.host_routing.data();
+      auto* sorted_positions = source_rows + routes;
+      std::copy(s.offsets.begin(), s.offsets.end() - 1, s.next.begin());
+      for (std::size_t i = 0; i < routes; ++i) {
+        const auto position = s.next[s.host_selected[i]]++;
+        source_rows[position] = static_cast<std::uint32_t>(i / top_k);
+        sorted_positions[i] = static_cast<std::uint32_t>(position);
+      }
+      native::Check(hipMemcpyAsync(s.routing.data(), source_rows,
+                                   2 * routes * sizeof(std::uint32_t),
+                                   hipMemcpyHostToDevice, stream),
+                    "unlimited-svg: upload expert grouping");
+      const auto* device_routing =
+          static_cast<const std::uint32_t*>(s.routing.data());
+      // An FP32 row of `hidden` values is 2 * hidden bf16-sized words: the
+      // gather is a bit copy.
+      native::Gather(s.norm.data(), device_routing, s.sorted_input.data(),
+                     routes, 2 * c.hidden, stream);
+      const auto* sorted_input = F(s.sorted_input);
+      for (std::size_t expert = 0; expert < c.experts; ++expert) {
+        const auto count = s.counts[expert];
+        if (!count)
+          continue;
+        const auto offset = s.offsets[expert] * c.hidden;
+        MlpF32(sorted_input + offset, expert_gate_up + expert * gate_up_stride,
+               expert_down + expert * down_stride, sorted_output + offset,
+               count, c.expert_intermediate, stream);
+      }
+      positions = device_routing + routes;
+    }
+    detail::WeightedSumF32(sorted_output, positions, route_weights,
+                           F(s.branch), rows, top_k, c.hidden, kExpertSumOrder,
+                           stream);
+    MlpF32(F(s.norm), w.gate_up.data(), w.down.data(), F(s.shared), rows,
+           w.width, stream);
+    native::AddF32(F(s.branch), F(s.shared), F(s.branch), rows * c.hidden,
+                   stream);
+  }
+
+  TextOutput ForwardF32(const void* input, std::size_t rows, std::size_t start,
+                        KvView cache, bool all_logits, hipStream_t stream,
+                        const std::function<bool()>& cancelled,
+                        const StageObserver& observer) {
+    auto& s = scratch;
+    const auto& c = config;
+    const auto attention_width = c.heads * c.head_dim;
+    const auto values = rows * c.hidden;
+    const float scale = 1.F / std::sqrt(float(c.head_dim));
+    const auto* inverse_frequencies =
+        static_cast<const float*>(frequencies.data());
+    auto* state = F(s.state);
+    if (input != state)
+      native::Check(hipMemcpyAsync(state, input, values * sizeof(float),
+                                   hipMemcpyDeviceToDevice, stream),
+                    "unlimited-svg: load decoder input");
+    if (observer)
+      Observe(observer, stream, "input_embeds", state, rows, c.hidden,
+              StageDtype::kFloat32);
+    for (std::size_t i = 0; i < c.layers; ++i) {
+      if (cancelled && cancelled())
+        throw std::runtime_error("generation cancelled");
+      const auto& w = layers[i];
+      const auto& kv = cache.layers[i];
+      const std::string prefix =
+          observer ? "layer." + std::to_string(i) : std::string();
+      native::RmsNormF32(state, w.input_norm.data(), F(s.norm), rows, c.hidden,
+                         c.epsilon, stream);
+      blas.LinearF32(F(s.norm), w.query.data(), F(s.query), rows,
+                     attention_width, c.hidden, stream);
+      blas.LinearF32(F(s.norm), w.key.data(), F(s.key), rows, attention_width,
+                     c.hidden, stream);
+      blas.LinearF32(F(s.norm), w.value.data(), F(s.value), rows,
+                     attention_width, c.hidden, stream);
+      native::RopeF32(F(s.query), F(s.key), rows, c.heads, c.heads, c.head_dim,
+                      start, inverse_frequencies, stream);
+      native::WriteKvF32(F(s.key), F(s.value), kv.key, kv.value, rows,
+                         attention_width, start, stream);
+      blas.AttentionF32(F(s.query), static_cast<const float*>(kv.key),
+                        static_cast<const float*>(kv.value), F(s.attention),
+                        rows, start + rows, c.heads, c.head_dim, scale, start,
+                        stream);
+      blas.LinearF32(F(s.attention), w.output.data(), F(s.branch), rows,
+                     c.hidden, attention_width, stream);
+      if (observer)
+        Observe(observer, stream, prefix + ".attn_out", F(s.branch), rows,
+                c.hidden, StageDtype::kFloat32);
+      native::AddF32(state, F(s.branch), state, values, stream);
+      native::RmsNormF32(state, w.post_norm.data(), F(s.norm), rows, c.hidden,
+                         c.epsilon, stream);
+      if (w.sparse)
+        MoeF32(w, rows, stream, observer, prefix);
+      else
+        MlpF32(F(s.norm), w.gate_up.data(), w.down.data(), F(s.branch), rows,
+               w.width, stream);
+      if (observer)
+        Observe(observer, stream, prefix + ".mlp_out", F(s.branch), rows,
+                c.hidden, StageDtype::kFloat32);
+      native::AddF32(state, F(s.branch), state, values, stream);
+      if (observer)
+        Observe(observer, stream, prefix + ".out", state, rows, c.hidden,
+                StageDtype::kFloat32);
+    }
+    native::RmsNormF32(state, final_norm.data(), F(s.normalized), rows,
+                       c.hidden, c.epsilon, stream);
+    if (observer)
+      Observe(observer, stream, "final_norm", F(s.normalized), rows, c.hidden,
+              StageDtype::kFloat32);
+    const auto logit_rows = all_logits ? rows : std::size_t{1};
+    const auto* logits =
+        Project(s.normalized.data(), rows, rows - logit_rows, stream);
+    if (observer)
+      Observe(observer, stream, "logits", logits, logit_rows, c.vocabulary,
+              StageDtype::kFloat32);
+    native::Check(hipGetLastError(), "unlimited-svg: launch decoder");
+    return {state, s.normalized.data(), logits, rows, logit_rows};
+  }
+
   TextOutput Forward(const void* input, std::size_t rows, std::size_t start,
                      KvView cache, bool all_logits, hipStream_t stream,
                      const std::function<bool()>& cancelled,
@@ -746,6 +1022,9 @@ TextOutput TextDecoder::Forward(const void* input_embeddings, std::size_t rows,
           "unlimited-svg: decoder needs the K and V buffers of every layer");
   impl_->GrowRows(rows);
   try {
+    if (impl_->Fp32())
+      return impl_->ForwardF32(input_embeddings, rows, start_position, cache,
+                               all_logits, stream, cancelled, observer);
     return impl_->Forward(input_embeddings, rows, start_position, cache,
                           all_logits, stream, cancelled, observer);
   } catch (...) {
