@@ -1,0 +1,23 @@
+{
+  "schema": "hymemory.independent-attention-fixture.v1",
+  "reference": "Unmodified Torch matmul, causal BF16 mask, FP32 softmax, BF16 probabilities, matmul",
+  "torch": "2.13.0+rocm10.1.0",
+  "torch_git_version": "a8ec1f47c5b233927bf23f5cd8f68db3475af226",
+  "gpu": "AMD Radeon 8060S Graphics",
+  "generator_sha256": "b8c59cd9f791886148f55be07d0f8f667a4a313f8cf004286ddf997607c12ca7",
+  "shape": {
+    "queries": 3,
+    "keys": 3,
+    "query_heads": 4,
+    "kv_heads": 2,
+    "head_dim": 128
+  },
+  "inputs_sha256": {
+    "query_token_major": "746751a378fdb80ffa0d4e44d7de8876e78fe0da8e4a046d8f2d5794402c82fb",
+    "key_token_major": "87ecb1d18666e3ba0b473be0cd4eec8072634b03b8d68992ed81c4b2b82dabbc",
+    "value_token_major": "f84dcf691bf9b40ee2622f852424d1e436d015c596432378ecf86b3f69954753"
+  },
+  "output_dtype": "BF16 little-endian uint16 representation",
+  "output_bytes": 3072,
+  "output_sha256": "ed0c3cc95627f623611ef0b11d5ee7069fa158f59b94dac7acfb40bd9f25aea6"
+}

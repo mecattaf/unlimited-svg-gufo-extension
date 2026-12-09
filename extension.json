@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "name": "unlimited_svg",
+  "version": "0.1.0",
+  "api_version": ">= 0.3.76",
+  "entry": "unlimited_svg_register",
+  "registration_target": "gufo_unlimited_svg",
+  "depends": [],
+  "platforms": ["linux"],
+  "providers": [
+    {
+      "id": "unlimited-svg",
+      "capability": "text_generation",
+      "keys": ["safetensors:UnlimitedSVGForCausalLM"],
+      "model_ids": ["unlimited-svg"],
+      "target": "gufo_unlimited_svg_hip",
+      "entry": "unlimited_svg_provider_register",
+      "serving": {"hip": true}
+    }
+  ],
+  "models": [
+    {
+      "id": "unlimited-svg",
+      "provider": "unlimited-svg",
+      "license": "mit",
+      "description": "Baidu Unlimited-SVG, original BF16 image-to-SVG model: DeepEncoder vision tower and a 12-layer MoE decoder",
+      "components": [
+        {
+          "role": "weights",
+          "option": "--model",
+          "install": "required",
+          "entry": ".",
+          "source": {"hf": "baidu/Unlimited-SVG", "revision": "b639846504cd82058351bd2db65da17c4a848b6c"},
+          "include": ["config.json", "model-*.safetensors", "tokenizer.json", "LICENSE", "README.md"]
+        }
+      ]
+    }
+  ],
+  "options": [],
+  "targets": {
+    "gufo_unlimited_svg": {"requires": []},
+    "gufo_unlimited_svg_hip": {"requires": ["hip", "linux"]},
+    "unlimited_svg_model_contract_test": {"requires": ["linux", "testing"], "role": "test"},
+    "unlimited_svg_prompt_test": {"requires": ["linux", "testing"], "role": "test"},
+    "unlimited_svg_detokenizer_test": {"requires": ["linux", "testing"], "role": "test"},
+    "unlimited_svg_image_test": {"requires": ["linux", "testing"], "role": "test"},
+    "unlimited_svg_position_tables_test": {"requires": ["linux", "testing"], "role": "test"},
+    "unlimited_svg_launch_geometry_test": {"requires": ["linux", "testing"], "role": "test"},
+    "unlimited_svg_native_ops_test": {"requires": ["hip", "linux", "testing"], "role": "test"},
+    "unlimited_svg_session_test": {"requires": ["hip", "linux", "testing"], "role": "test"},
+    "unlimited_svg_vision_ops_test": {"requires": ["hip", "linux", "testing"], "role": "test"},
+    "unlimited_svg_text_ops_test": {"requires": ["hip", "linux", "testing"], "role": "test"},
+    "unlimited_svg_runner_probe": {"requires": ["hip", "linux", "testing"], "role": "test"}
+  },
+  "tests": [
+    {"target": "unlimited_svg_model_contract_test", "ctest": "unlimited_svg\\.model_contract"},
+    {"target": "unlimited_svg_prompt_test", "ctest": "unlimited_svg\\.prompt"},
+    {"target": "unlimited_svg_detokenizer_test", "ctest": "unlimited_svg\\.detokenizer"},
+    {"target": "unlimited_svg_image_test", "ctest": "unlimited_svg\\.image"},
+    {"target": "unlimited_svg_position_tables_test", "ctest": "unlimited_svg\\.position_tables"},
+    {"target": "unlimited_svg_launch_geometry_test", "ctest": "unlimited_svg\\.launch_geometry"},
+    {"target": "unlimited_svg_native_ops_test", "ctest": "unlimited_svg\\.native_ops"},
+    {"target": "unlimited_svg_session_test", "ctest": "unlimited_svg\\.session"},
+    {"target": "unlimited_svg_vision_ops_test", "ctest": "unlimited_svg\\.vision_ops"},
+    {"target": "unlimited_svg_text_ops_test", "ctest": "unlimited_svg\\.text_ops"}
+  ],
+  "test_labels": ["unlimited_svg"],
+  "licenses": ["LICENSE", "THIRD_PARTY_NOTICES.md", "third_party/pytorch-LICENSE"],
+  "production_paths": {
+    "include": ["src/", "extension.*", "models.lock.json"],
+    "exclude": ["tests/", "tools/", "docs/"]
+  },
+  "docs": {
+    "title": "Unlimited-SVG",
+    "inputs": "Original BF16 safetensors; one PNG, JPEG or WebP image per request",
+    "guide": "docs/MODEL-CONTRACTS.md"
+  }
+}

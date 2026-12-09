@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "models": {
+    "unlimited-svg": {
+      "weights": {
+        "source": {
+          "hf": "baidu/Unlimited-SVG",
+          "revision": "b639846504cd82058351bd2db65da17c4a848b6c"
+        },
+        "include": [
+          "config.json",
+          "model-*.safetensors",
+          "tokenizer.json",
+          "LICENSE",
+          "README.md"
+        ],
+        "exclude": [],
+        "files": [
+          {
+            "path": "LICENSE",
+            "size": 1060,
+            "sha256": "574897fbc28338fab9e68c92e2ee17b5a011e0e7dca3dab94974a1db80863c56"
+          },
+          {
+            "path": "README.md",
+            "size": 11152,
+            "sha256": "424d8349e669966c6ffe0ee9998da95ff6c2e9bbf44bae1f4ba2fad638c18177"
+          },
+          {
+            "path": "config.json",
+            "size": 2898,
+            "sha256": "3e2add1fd92fdb163f02be3af1ae9b765f3e1bf3cd018ea0b6fbce9207ca3f7f"
+          },
+          {
+            "path": "model-00001-of-000001.safetensors",
+            "size": 6672547088,
+            "sha256": "50b172bc0f6537cb5c941f3fd0e449e0a96758f2dafde79d42799c648f818cdc"
+          },
+          {
+            "path": "tokenizer.json",
+            "size": 10350376,
+            "sha256": "1c48b414abc79b697aeda45882188988393557ac349850e684fa1cd5c47304ad"
+          }
+        ]
+      }
+    }
+  }
+}
