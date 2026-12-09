@@ -40,6 +40,7 @@ if(TARGET gufo_unlimited_svg_hip)
   gufo_extension_hip_sources(gufo_unlimited_svg_hip
     SOURCES
       src/unlimited_svg/native_ops.hip
+      src/unlimited_svg/float_ops.hip
       src/unlimited_svg/vision_ops.hip
       src/unlimited_svg/vision.hip
       src/unlimited_svg/text.hip)

@@ -79,7 +79,7 @@ constexpr std::string_view kUsage =
     "    [--context N=32768] [--max-tokens N=30000] [--temperature T=0]\n"
     "    [--seed S=0] [--dump-stages] [--inject-embeds FILE.npy]\n"
     "    [--teacher-forced TOKENS.json] [--ignore-eos] [--prepare-only]\n"
-    "    [--svg-canvas source|model=model]\n"
+    "    [--svg-canvas source|model=model] [--svg-precision fp32|bf16=fp32]\n"
     "Exactly one of --image and --inject-embeds; --prepare-only needs only\n"
     "--image and --out.\n";
 
@@ -98,6 +98,9 @@ struct Options {
   // step reads raw text; with --svg-canvas the published reply is also
   // written to reply.txt.
   std::optional<std::string> svg_canvas;
+  // Plan 10 N1, as the runner: fp32 unless --svg-precision bf16 (the
+  // 0.1.0 parity tests T6-decoder, T7 and T8 need bf16).
+  u::Precision precision = u::Precision::kFp32;
   bool UsesDirect() const {
     return dump || !inject.empty() || !teacher.empty();
   }
@@ -146,6 +149,12 @@ Options ParseOptions(int argc, char** argv) {
     } else if (flag == "--svg-canvas") {
       (void)u::ParseCanvasMode(value);
       options.svg_canvas = value;
+    } else if (flag == "--svg-precision") {
+      try {
+        options.precision = u::ParsePrecision(value);
+      } catch (const std::invalid_argument& error) {
+        throw UsageError(error.what());
+      }
     } else if (flag == "--context") {
       options.context = ParseSize(flag, value);
     } else if (flag == "--max-tokens") {
@@ -578,6 +587,8 @@ void RunRunner(const Options& options) {
   runner_options.speculative.backend = e::TextSpeculativeBackend::kDisabled;
   runner_options.provider_options["--svg-canvas"] =
       options.svg_canvas.value_or("model");
+  runner_options.provider_options["--svg-precision"] =
+      std::string(u::PrecisionName(options.precision));
   std::string error;
   const auto runner = u::CreateRunner(runner_options, &error);
   if (!runner)
@@ -653,10 +664,17 @@ void RunRunner(const Options& options) {
   report["mode"] = "runner";
   report["prefill_includes_vision"] = true;
   report["context"] = Count(options.context);
+  report["precision"] = std::string(u::PrecisionName(options.precision));
   report["resource_claim"] = claim_json;
   WriteJson(options.out / "timing.json", report);
   WriteJson(options.out / "content_box.json",
             ContentBox(Prepare(options.image)));
+}
+
+u::DecoderConfig DecoderSettings(u::Precision precision) {
+  u::DecoderConfig config;
+  config.precision = precision;
+  return config;
 }
 
 // VisionEncoder and TextDecoder driven directly: stage dumps, injected
@@ -666,14 +684,15 @@ public:
   Direct(const Options& options, std::size_t capacity)
       : files_(options.model),
         detokenizer_((ValidateFiles(files_), options.model / "tokenizer.json")),
-        text_(files_.Lookup(), blas_, u::DecoderConfig{}),
+        text_(files_.Lookup(), blas_, DecoderSettings(options.precision)),
         capacity_(capacity) {
     if (!options.image.empty())
       vision_ = std::make_unique<u::VisionEncoder>(files_.Lookup(), blas_);
     const auto& config = text_.config();
     text_.Reserve(u::kPromptTokens, capacity_);
-    const auto kv_bytes = Product(
-        Product(capacity_ + 8, Product(config.heads, config.head_dim)), 2);
+    const auto kv_bytes =
+        Product(Product(capacity_ + 8, Product(config.heads, config.head_dim)),
+                u::ActivationBytes(config.precision));
     keys_.reserve(config.layers);
     values_.reserve(config.layers);
     for (std::size_t i = 0; i < config.layers; ++i) {
@@ -723,19 +742,31 @@ public:
     UploadTokens(prompt);
     auto* embeddings = text_.Embed(static_cast<const Token*>(tokens_.data()),
                                    prompt.size(), stream());
-    n::Check(hipMemcpyAsync(static_cast<std::byte*>(embeddings) +
-                                u::kImageSpanBegin * row_bytes,
-                            rows.rows, u::kImageRows * row_bytes,
-                            hipMemcpyDeviceToDevice, stream()),
-             "insert image rows");
+    if (config().precision == u::Precision::kFp32)
+      // As the runner: the bf16 image rows widened into FP32 embeddings.
+      n::Bf16ToFloat(rows.rows,
+                     static_cast<float*>(embeddings) +
+                         u::kImageSpanBegin * config().hidden,
+                     u::kImageRows * config().hidden, stream());
+    else
+      n::Check(hipMemcpyAsync(static_cast<std::byte*>(embeddings) +
+                                  u::kImageSpanBegin * row_bytes,
+                              rows.rows, u::kImageRows * row_bytes,
+                              hipMemcpyDeviceToDevice, stream()),
+               "insert image rows");
     n::Check(hipStreamSynchronize(stream()), "finish prompt embeddings");
     return embeddings;
   }
-  // The reference's input_embeds (float32), rounded to bf16 on the host.
+  // The reference's input_embeds (float32): as they are in fp32 precision,
+  // rounded to bf16 on the host in bf16 precision.
   const void* InjectedEmbeddings(const fs::path& path) {
     const std::array<std::size_t, 3> shape{1, u::kPromptTokens,
                                            config().hidden};
     const auto values = ReadNpyFloat32(path, shape);
+    if (config().precision == u::Precision::kFp32) {
+      injected_.Upload(std::as_bytes(std::span(values)));
+      return injected_.data();
+    }
     std::vector<std::uint16_t> bits(values.size());
     std::transform(values.begin(), values.end(), bits.begin(),
                    [](float value) { return u::RoundToBf16(value); });
@@ -861,7 +892,9 @@ void RunDirect(const Options& options) {
   const auto vocabulary = direct.config().vocabulary;
   if (writer)
     writer->Write("input_embeds", embeddings, u::kPromptTokens, hidden,
-                  u::StageDtype::kBf16);
+                  direct.config().precision == u::Precision::kFp32
+                      ? u::StageDtype::kFloat32
+                      : u::StageDtype::kBf16);
   const float* logits = direct.Prefill(embeddings, observer, timing);
   timing.Sample();
   std::size_t position = u::kPromptTokens;
@@ -953,6 +986,7 @@ void RunDirect(const Options& options) {
     report[key] = value;
   report["prefill_includes_vision"] = false;
   report["context"] = Count(options.context);
+  report["precision"] = std::string(u::PrecisionName(options.precision));
   report["sizes"] = direct.Sizes();
   WriteJson(options.out / "timing.json", report);
   if (image)

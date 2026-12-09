@@ -43,6 +43,13 @@
       "commands": ["serve"],
       "providers": ["unlimited-svg"],
       "help": "Canvas of the returned SVG: source (default) maps the drawing back to the input image's own size; model returns the model's 1024x1024 canvas unchanged"
+    },
+    {
+      "name": "--svg-precision",
+      "type": "string",
+      "commands": ["serve"],
+      "providers": ["unlimited-svg"],
+      "help": "Arithmetic of the activations: fp32 (default) computes them in FP32 from the BF16 weights, which draws best; bf16 reproduces the model card's BF16 PyTorch run bit for bit"
     }
   ],
   "targets": {

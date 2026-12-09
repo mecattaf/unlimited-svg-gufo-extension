@@ -9,6 +9,7 @@
 #include <bit>
 #include <cmath>
 #include <cstdio>
+#include <initializer_list>
 #include <limits>
 #include <map>
 #include <stdexcept>
@@ -17,6 +18,7 @@
 #include <utility>
 #include <vector>
 
+#include "float_ops.hpp"
 #include "launch_geometry.hpp"
 #include "native_ops.hpp"
 #include "rope_table.hpp"
@@ -837,9 +839,13 @@ struct Blas::Impl {
            std::unique_ptr<Plan>>
       plans;
   std::map<std::tuple<bool, std::size_t, std::size_t, std::size_t, std::size_t,
+                      std::size_t, bool>,
+           std::unique_ptr<Plan>>
+      attention_plans;
+  std::map<std::tuple<bool, std::size_t, std::size_t, std::size_t, std::size_t,
                       std::size_t>,
            std::unique_ptr<Plan>>
-      attention_plans, head_major_plans;
+      head_major_plans;
   // Vision batched products: (scores?, batch, queries, keys, dimension, and
   // the batch and row strides of A, B and D).
   std::map<std::tuple<bool, std::size_t, std::size_t, std::size_t, std::size_t,
@@ -847,6 +853,27 @@ struct Blas::Impl {
                       std::size_t, std::size_t>,
            std::unique_ptr<Plan>>
       batched_plans;
+  // --svg-precision fp32: FP32-output plans (float_ops.hpp) and their
+  // grow-only scratch: the bf16 split of the input, the stacked partial
+  // products and the FP32 attention scores.
+  struct F32Problem {
+    bool transpose_a;
+    hipDataType inputs;  // A and B: HIP_R_16BF or HIP_R_32F; D is FP32
+    std::size_t m, n, k, lda, ldb, ldd;
+    std::int64_t stride_a, stride_b, stride_d;
+    int batch;
+  };
+  using F32Key =
+      std::tuple<bool, int, std::size_t, std::size_t, std::size_t, std::size_t,
+                 std::size_t, std::size_t, std::int64_t, std::int64_t,
+                 std::int64_t, int>;
+  static F32Key KeyOf(const F32Problem& p) {
+    return {p.transpose_a, int(p.inputs), p.m,        p.n,
+            p.k,           p.lda,         p.ldb,      p.ldd,
+            p.stride_a,    p.stride_b,    p.stride_d, p.batch};
+  }
+  std::map<F32Key, std::unique_ptr<Plan>> f32_plans;
+  DeviceBuffer split_input, split_output, float_scores;
   Impl() {
     try {
       LtCheck(hipblasLtCreate(&handle),
@@ -858,6 +885,7 @@ struct Blas::Impl {
     }
   }
   ~Impl() {
+    f32_plans.clear();
     batched_plans.clear();
     attention_plans.clear();
     head_major_plans.clear();
@@ -914,16 +942,20 @@ struct Blas::Impl {
     plan->algorithm = result.algo;
     return *plans.emplace(key, std::move(plan)).first->second;
   }
+  // strided_values (one-query PV, key heads == query heads): the value
+  // operand is read in place from the token-major cache (ld heads * dim,
+  // batch stride dim) instead of from the repeat_kv().contiguous() copy.
   Plan& ResolveAttention(bool query_key, std::size_t queries, std::size_t keys,
                          std::size_t heads, std::size_t key_heads,
-                         std::size_t dimension) {
-    const auto key =
-        std::make_tuple(query_key, queries, keys, heads, key_heads, dimension);
+                         std::size_t dimension, bool strided_values = false) {
+    const auto key = std::make_tuple(query_key, queries, keys, heads, key_heads,
+                                     dimension, strided_values);
     if (auto found = attention_plans.find(key); found != attention_plans.end())
       return *found->second;
     const auto inner = query_key ? dimension : keys;
     const auto out_width = query_key ? keys : dimension;
     const bool repeated_pv = !query_key && queries == 1;
+    const bool strided_pv = repeated_pv && strided_values;
     auto plan = std::make_unique<Plan>();
     LtCheck(hipblasLtMatmulDescCreate(&plan->operation, HIPBLAS_COMPUTE_32F,
                                       HIP_R_32F),
@@ -940,7 +972,8 @@ struct Blas::Impl {
             "set unlimited-svg attention operationB");
     LtCheck(hipblasLtMatrixLayoutCreate(
                 &plan->weight, HIP_R_16BF, dimension, keys,
-                Int(repeated_pv ? dimension : key_heads * dimension)),
+                Int(repeated_pv && !strided_pv ? dimension
+                                               : key_heads * dimension)),
             "create unlimited-svg attention value layout");
     LtCheck(
         hipblasLtMatrixLayoutCreate(&plan->input, HIP_R_16BF, inner, queries,
@@ -953,8 +986,10 @@ struct Blas::Impl {
     const int batch = Int(repeated_pv ? heads : heads / key_heads);
     for (const auto [layout, stride] :
          {std::pair{plan->weight,
-                    repeated_pv ? static_cast<std::int64_t>(keys * dimension)
-                                : std::int64_t{0}},
+                    strided_pv ? static_cast<std::int64_t>(dimension)
+                    : repeated_pv
+                        ? static_cast<std::int64_t>(keys * dimension)
+                        : std::int64_t{0}},
           std::pair{plan->input, static_cast<std::int64_t>(inner)},
           std::pair{plan->output, static_cast<std::int64_t>(out_width)}}) {
       LtCheck(hipblasLtMatrixLayoutSetAttribute(
@@ -1082,6 +1117,95 @@ struct Blas::Impl {
     plan->algorithm = result.algo;
     return *head_major_plans.emplace(key, std::move(plan)).first->second;
   }
+  // Column-major D[m][n] (FP32, ld ldd) = op(A)[m][k] * B[k][n], batched
+  // with the given element strides when batch > 1.
+  Plan& ResolveF32(const F32Problem& p) {
+    const auto key = KeyOf(p);
+    if (auto found = f32_plans.find(key); found != f32_plans.end())
+      return *found->second;
+    auto plan = std::make_unique<Plan>();
+    LtCheck(hipblasLtMatmulDescCreate(&plan->operation, HIPBLAS_COMPUTE_32F,
+                                      HIP_R_32F),
+            "create unlimited-svg FP32 descriptor");
+    const auto transpose_a = p.transpose_a ? HIPBLAS_OP_T : HIPBLAS_OP_N;
+    const auto ordinary = HIPBLAS_OP_N;
+    LtCheck(hipblasLtMatmulDescSetAttribute(plan->operation,
+                                            HIPBLASLT_MATMUL_DESC_TRANSA,
+                                            &transpose_a, sizeof(transpose_a)),
+            "set unlimited-svg FP32 operationA");
+    LtCheck(hipblasLtMatmulDescSetAttribute(plan->operation,
+                                            HIPBLASLT_MATMUL_DESC_TRANSB,
+                                            &ordinary, sizeof(ordinary)),
+            "set unlimited-svg FP32 operationB");
+    struct Shape {
+      hipblasLtMatrixLayout_t* layout;
+      hipDataType type;
+      std::size_t rows, columns, ld;
+      std::int64_t stride;
+    };
+    const Shape shapes[] = {
+        {&plan->weight, p.inputs, p.transpose_a ? p.k : p.m,
+         p.transpose_a ? p.m : p.k, p.lda, p.stride_a},
+        {&plan->input, p.inputs, p.k, p.n, p.ldb, p.stride_b},
+        {&plan->output, HIP_R_32F, p.m, p.n, p.ldd, p.stride_d}};
+    for (const auto& shape : shapes) {
+      LtCheck(hipblasLtMatrixLayoutCreate(shape.layout, shape.type, shape.rows,
+                                          shape.columns, Int(shape.ld)),
+              "create unlimited-svg FP32 layout");
+      if (p.batch > 1) {
+        LtCheck(hipblasLtMatrixLayoutSetAttribute(
+                    *shape.layout, HIPBLASLT_MATRIX_LAYOUT_BATCH_COUNT,
+                    &p.batch, sizeof(p.batch)),
+                "set unlimited-svg FP32 batch count");
+        LtCheck(hipblasLtMatrixLayoutSetAttribute(
+                    *shape.layout, HIPBLASLT_MATRIX_LAYOUT_STRIDED_BATCH_OFFSET,
+                    &shape.stride, sizeof(shape.stride)),
+                "set unlimited-svg FP32 batch stride");
+      }
+    }
+    hipblasLtMatmulPreference_t preference = nullptr;
+    LtCheck(hipblasLtMatmulPreferenceCreate(&preference),
+            "create unlimited-svg FP32 preference");
+    constexpr auto bytes = kWorkspaceBytes;
+    const auto status = hipblasLtMatmulPreferenceSetAttribute(
+        preference, HIPBLASLT_MATMUL_PREF_MAX_WORKSPACE_BYTES, &bytes,
+        sizeof(bytes));
+    if (status != HIPBLAS_STATUS_SUCCESS) {
+      LogCleanupError(hipblasLtMatmulPreferenceDestroy(preference));
+      LtCheck(status, "set unlimited-svg FP32 workspace");
+    }
+    hipblasLtMatmulHeuristicResult_t result{};
+    int returned = 0;
+    const auto heuristic = hipblasLtMatmulAlgoGetHeuristic(
+        handle, plan->operation, plan->weight, plan->input, plan->output,
+        plan->output, preference, 1, &result, &returned);
+    LogCleanupError(hipblasLtMatmulPreferenceDestroy(preference));
+    LtCheck(heuristic, "select unlimited-svg FP32 algorithm");
+    if (returned != 1 || result.state != HIPBLAS_STATUS_SUCCESS)
+      throw std::runtime_error(
+          "unlimited-svg: hipBLASLt has no FP32-output algorithm for m=" +
+          std::to_string(p.m) + " n=" + std::to_string(p.n) +
+          " k=" + std::to_string(p.k) + " batch=" + std::to_string(p.batch));
+    plan->algorithm = result.algo;
+    return *f32_plans.emplace(key, std::move(plan)).first->second;
+  }
+  void RunF32(Plan& plan, const void* a, const void* b, float beta, float* d,
+              hipStream_t stream) {
+    constexpr float alpha = 1.F;
+    LtCheck(hipblasLtMatmul(handle, plan.operation, &alpha, a, plan.weight, b,
+                            plan.input, &beta, d, plan.output, d, plan.output,
+                            &plan.algorithm, workspace.data(), workspace.size(),
+                            stream),
+            "unlimited-svg FP32 matmul");
+  }
+  // Grow-only, after the device is idle: a replaced buffer may still be read
+  // by queued work.
+  static void Grow(DeviceBuffer& buffer, std::size_t bytes) {
+    if (bytes <= buffer.size())
+      return;
+    Check(hipDeviceSynchronize(), "wait before growing unlimited-svg scratch");
+    buffer.Resize(bytes);
+  }
   // beta 0: output = input * weight^T. beta 1: output += input * weight^T,
   // with output read as C and written as D (same pointer, same layout), so a
   // preloaded bias joins the FP32 accumulation and is rounded once.
@@ -1191,7 +1315,119 @@ Blas::Blas() : impl_(std::make_unique<Impl>()) {}
 Blas::~Blas() = default;
 std::size_t Blas::ScratchBytes() const noexcept {
   return impl_->workspace.size() + impl_->scores.size() +
-         impl_->repeated_values.size();
+         impl_->repeated_values.size() + impl_->split_input.size() +
+         impl_->split_output.size() + impl_->float_scores.size();
+}
+namespace {
+std::size_t CheckedProduct(std::initializer_list<std::size_t> terms) {
+  std::size_t product = 1;
+  for (const auto term : terms) {
+    if (term && product > std::numeric_limits<std::size_t>::max() / term)
+      throw std::overflow_error("unlimited-svg: FP32 scratch size overflows");
+    product *= term;
+  }
+  return product;
+}
+std::size_t CheckedSum(std::initializer_list<std::size_t> terms) {
+  std::size_t total = 0;
+  for (const auto term : terms) {
+    if (term > std::numeric_limits<std::size_t>::max() - total)
+      throw std::overflow_error("unlimited-svg: FP32 scratch size overflows");
+    total += term;
+  }
+  return total;
+}
+}  // namespace
+std::size_t Blas::ScratchBytesForF32(std::size_t max_rows,
+                                     std::size_t max_input,
+                                     std::size_t max_output,
+                                     std::size_t max_score_elements) {
+  const auto stacked = std::min(max_rows, kStackedRows);
+  return CheckedSum(
+      {CheckedProduct({3, max_rows, max_input, sizeof(Bf16)}),
+       CheckedProduct({3, stacked, max_output, sizeof(float)}),
+       CheckedProduct({max_score_elements, sizeof(float)})});
+}
+void Blas::ReserveF32(std::size_t max_rows, std::size_t max_input,
+                      std::size_t max_output, std::size_t max_score_elements) {
+  (void)ScratchBytesForF32(max_rows, max_input, max_output,
+                           max_score_elements);
+  const auto stacked = std::min(max_rows, kStackedRows);
+  Impl::Grow(impl_->split_input,
+             CheckedProduct({3, max_rows, max_input, sizeof(Bf16)}));
+  Impl::Grow(impl_->split_output,
+             CheckedProduct({3, stacked, max_output, sizeof(float)}));
+  Impl::Grow(impl_->float_scores,
+             CheckedProduct({max_score_elements, sizeof(float)}));
+}
+void Blas::LinearF32(const float* input, const void* weight, float* output,
+                     std::size_t rows, std::size_t out, std::size_t in,
+                     hipStream_t stream) {
+  if (!rows || !out || !in)
+    throw std::invalid_argument("empty unlimited-svg FP32 affine");
+  // Plan 10 N5 step 3: up to kGemvRows rows (every decode GEMM) one GEMV
+  // reads the bf16 weights once and widens them in registers; no split.
+  if (detail::GemvF32Fits(input, weight, rows, in)) {
+    detail::GemvF32(input, weight, output, rows, out, in, stream);
+    return;
+  }
+  auto& impl = *impl_;
+  const auto count = CheckedProduct({rows, in});
+  Impl::Grow(impl.split_input, CheckedProduct({3, count, sizeof(Bf16)}));
+  auto* parts = static_cast<Bf16*>(impl.split_input.data());
+  detail::SplitF32(input, parts, count, stream);
+  if (rows <= kStackedRows) {
+    Impl::Grow(impl.split_output, CheckedProduct({3, rows, out, sizeof(float)}));
+    auto* partials = static_cast<float*>(impl.split_output.data());
+    auto& plan = impl.ResolveF32({true, HIP_R_16BF, out, 3 * rows, in, in, in,
+                                  out, 0, 0, 0, 1});
+    impl.RunF32(plan, weight, parts, 0.F, partials, stream);
+    detail::SumSplitF32(partials, output, rows * out, stream);
+    return;
+  }
+  auto& plan =
+      impl.ResolveF32({true, HIP_R_16BF, out, rows, in, in, in, out, 0, 0, 0, 1});
+  impl.RunF32(plan, weight, parts + 2 * count, 0.F, output, stream);
+  impl.RunF32(plan, weight, parts + count, 1.F, output, stream);
+  impl.RunF32(plan, weight, parts, 1.F, output, stream);
+}
+void Blas::AttentionF32(const float* query, const float* key,
+                        const float* value, float* output, std::size_t queries,
+                        std::size_t keys, std::size_t heads,
+                        std::size_t dimension, float divisor,
+                        std::size_t start, hipStream_t stream) {
+  if (!queries || !keys || !heads || !dimension || start > keys ||
+      queries > keys - start)
+    throw std::invalid_argument("invalid unlimited-svg FP32 attention geometry");
+  auto& impl = *impl_;
+  const auto score_elements = CheckedProduct({heads, queries, keys});
+  Impl::Grow(impl.float_scores, CheckedProduct({score_elements, sizeof(float)}));
+  auto* scores = static_cast<float*>(impl.float_scores.data());
+  if (queries == 1 && dimension == 128) {
+    // Plan 10 N5 step 3: one-query split-K attention over the start + 1
+    // visible keys; its partials fit in the scores it replaces
+    // (DecodePartialElements <= heads * keys).
+    const auto visible = start + 1;
+    if (detail::DecodePartialElements(visible, heads) > score_elements)
+      throw std::logic_error("unlimited-svg: decode partials exceed scores");
+    detail::DecodeAttentionF32(query, key, value, output, scores, visible,
+                               heads, dimension, divisor, stream);
+    return;
+  }
+  const auto token = heads * dimension;
+  const auto block = static_cast<std::int64_t>(queries * keys);
+  const auto head = static_cast<std::int64_t>(dimension);
+  // scores[h] (keys x queries, column-major) = key[h]^T * query[h], read in
+  // place from the token-major rows (ld heads * dim, batch stride dim).
+  auto& qk = impl.ResolveF32({true, HIP_R_32F, keys, queries, dimension, token,
+                              token, keys, head, head, block, Int(heads)});
+  impl.RunF32(qk, key, query, 0.F, scores, stream);
+  detail::CausalSoftmaxF32(scores, heads, queries, keys, divisor, start,
+                           stream);
+  // output[h] (dim x queries, token-major ld heads * dim) = value[h] * P[h].
+  auto& pv = impl.ResolveF32({false, HIP_R_32F, dimension, queries, keys, token,
+                              keys, token, head, block, head, Int(heads)});
+  impl.RunF32(pv, value, scores, 0.F, output, stream);
 }
 std::size_t Blas::ScratchBytesForAttention(std::size_t queries,
                                            std::size_t keys, std::size_t heads,
@@ -1384,6 +1620,19 @@ void Blas::Attention(
         heads_output, static_cast<Bf16*>(output), count, queries, heads,
         dimension);
     Check(hipGetLastError(), "launch unlimited-svg head-major output copy");
+    return;
+  }
+  if (queries == 1 && key_heads == heads) {
+    // Plan 10 N5 step 1: with one KV head per query head the copy below is a
+    // layout change only; PV reads the strided cache in place.
+    auto& pv = impl_->ResolveAttention(false, queries, keys, heads, key_heads,
+                                       dimension, true);
+    LtCheck(hipblasLtMatmul(impl_->handle, pv.operation, &alpha, value,
+                            pv.weight, scores, pv.input, &beta, output,
+                            pv.output, output, pv.output, &pv.algorithm,
+                            impl_->workspace.data(), impl_->workspace.size(),
+                            stream),
+            "unlimited-svg one-query PV bmm on the strided cache");
     return;
   }
   auto& pv = impl_->ResolveAttention(false, queries, keys, heads, key_heads,

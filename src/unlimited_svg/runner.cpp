@@ -47,6 +47,12 @@ namespace s = gufo::sampling;
 namespace {
 using Token = e::TextRunnerToken;
 
+DecoderConfig DecoderSettings(Precision precision) {
+  DecoderConfig config;
+  config.precision = precision;
+  return config;
+}
+
 std::size_t Sum(std::initializer_list<std::size_t> terms) {
   std::size_t total = 0;
   for (const auto term : terms) {
@@ -131,13 +137,15 @@ const RunnerState& State(const e::TextRunnerState& state) {
 class Runner final : public e::HipTextModelRunner {
 public:
   Runner(std::shared_ptr<ModelFiles> files, std::size_t context,
-         CanvasMode canvas_mode)
+         CanvasMode canvas_mode, Precision precision)
       : files_(std::move(files)),
         context_(context),
         canvas_mode_(canvas_mode),
+        precision_(precision),
         detokenizer_(files_->directory() / "tokenizer.json"),
+        // Plan 10: package VIS hands precision_ to the vision encoder too.
         vision_(files_->Lookup(), blas_),
-        text_(files_->Lookup(), blas_, DecoderConfig{}),
+        text_(files_->Lookup(), blas_, DecoderSettings(precision)),
         fixed_tokens_(FixedPromptTokens()) {
     const auto& config = text_.config();
     if (detokenizer_.VocabularySize() != config.vocabulary)
@@ -150,7 +158,7 @@ public:
     // Everything that changes kept bytes: weights, tokenizer and config (the
     // file identity), the arithmetic profile, the context and the
     // preprocessing version (plan 3.8).
-    const auto material = std::string(kNumericProfile) + "\n" +
+    const auto material = std::string(NumericProfile(precision_)) + "\n" +
                           files_->Identity() +
                           "\ncontext=" + std::to_string(context_) +
                           "\nprep=" + std::string(kPreprocessingVersion);
@@ -170,7 +178,7 @@ public:
 
   e::TextRunnerDescriptor Descriptor() const override {
     return {.model_id = std::string(kModelId),
-            .state_abi = std::string(kNumericProfile),
+            .state_abi = std::string(NumericProfile(precision_)),
             .max_context = static_cast<std::uint32_t>(context_),
             .capabilities = {.supports_vision = true,
                              .incremental_prefill = false,
@@ -369,11 +377,18 @@ public:
     auto* embeddings =
         text_.Embed(static_cast<const Token*>(device_tokens_.data()),
                     prompt.size(), slot.stream);
-    native::Check(hipMemcpyAsync(static_cast<std::byte*>(embeddings) +
-                                     kImageSpanBegin * row_bytes,
-                                 state.image_rows.data(), image_bytes,
-                                 hipMemcpyDeviceToDevice, slot.stream),
-                  "insert unlimited-svg image rows");
+    if (precision_ == Precision::kFp32)
+      // The bf16 image rows widened exactly into the FP32 embeddings.
+      native::Bf16ToFloat(
+          state.image_rows.data(),
+          static_cast<float*>(embeddings) + kImageSpanBegin * config.hidden,
+          kImageRows * config.hidden, slot.stream);
+    else
+      native::Check(hipMemcpyAsync(static_cast<std::byte*>(embeddings) +
+                                       kImageSpanBegin * row_bytes,
+                                   state.image_rows.data(), image_bytes,
+                                   hipMemcpyDeviceToDevice, slot.stream),
+                    "insert unlimited-svg image rows");
     const auto output =
         text_.Forward(embeddings, prompt.size(), 0, slot.TargetKv(), false,
                       slot.stream, cancelled);
@@ -474,12 +489,14 @@ private:
   void SaveFrontier(Slot& slot, const TextOutput& output,
                     std::size_t row) const {
     const auto& config = text_.config();
+    // bf16 or FP32 hidden rows (SessionLayout sizes the frontier to match).
+    const auto hidden_bytes = config.hidden * ActivationBytes(precision_);
     const auto* hidden =
-        static_cast<const std::uint16_t*>(output.normalized_hidden) +
-        row * config.hidden;
+        static_cast<const std::byte*>(output.normalized_hidden) +
+        row * hidden_bytes;
     const auto* logits =
         output.logits + (output.logit_rows == 1 ? 0 : row * config.vocabulary);
-    native::Check(hipMemcpyAsync(slot.Hidden(), hidden, config.hidden * 2,
+    native::Check(hipMemcpyAsync(slot.Hidden(), hidden, hidden_bytes,
                                  hipMemcpyDeviceToDevice, slot.stream),
                   "save unlimited-svg hidden frontier");
     native::Check(hipMemcpyAsync(slot.Logits(), logits,
@@ -530,6 +547,7 @@ private:
   std::shared_ptr<ModelFiles> files_;
   std::size_t context_{};
   CanvasMode canvas_mode_{CanvasMode::kSource};
+  Precision precision_{Precision::kFp32};
   Detokenizer detokenizer_;
   mutable native::Blas blas_;
   mutable VisionEncoder vision_;
@@ -569,6 +587,12 @@ std::shared_ptr<e::TextModelRunner> CreateRunner(
         e::FindOption<std::string>(options.provider_options, "--svg-canvas");
     const auto canvas_mode =
         canvas ? ParseCanvasMode(*canvas) : CanvasMode::kSource;
+    // --svg-precision (plan 10 N1): fp32 by default; bf16 is 0.1.0's
+    // arithmetic, bit-identical to the model card's PyTorch BF16 run.
+    const auto* precision_text =
+        e::FindOption<std::string>(options.provider_options, "--svg-precision");
+    const auto precision =
+        precision_text ? ParsePrecision(*precision_text) : Precision::kFp32;
     const std::size_t context =
         options.max_context ? options.max_context : kNativeContext;
     if (context < kPromptTokens + 1 || context > kNativeContext)
@@ -577,7 +601,8 @@ std::shared_ptr<e::TextModelRunner> CreateRunner(
                                   std::to_string(kNativeContext));
     auto files = std::make_shared<ModelFiles>(options.model_path);
     ValidateConfig(files->config());
-    return std::make_shared<Runner>(std::move(files), context, canvas_mode);
+    return std::make_shared<Runner>(std::move(files), context, canvas_mode,
+                                    precision);
   } catch (const std::exception& failure) {
     if (error)
       *error = failure.what();

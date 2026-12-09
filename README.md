@@ -117,6 +117,11 @@ base64 -w0 drawing.png | jq -Rs '. as $png | {
   `gufo serve --port 8080 llm --model unlimited-svg --svg-canvas model` returns
   `<svg ... viewBox="0 0 1024 1024">...</svg>`, drawn over the whole padded
   square.
+- **FP32 decoder by default.** `--svg-precision fp32` (the default) keeps
+  every decoder activation, the KV cache included, in FP32 over the BF16
+  weights, the arithmetic of the reference model widened to FP32
+  (`model.float()`). `--svg-precision bf16` is 0.1.0's decoder, bit-identical
+  to the reference under BF16 autocast. FP32 doubles the KV cache.
 
 `--context N` accepts 1061 to 32768; `--sessions N` gives each session its own
 KV state, and execution is serialized.

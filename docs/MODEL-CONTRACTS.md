@@ -92,7 +92,7 @@ source pixel.
 | Decoder RMSNorm | `bf16(weight * bf16(x * rsqrt(mean(x^2) + eps)))`, PyTorch reduction order | T6-decoder: every layer output and final_norm bit-identical (2026-12-09) |
 | Decoder q, k, v, o | BF16 GEMMs, no bias | T6-decoder layer.0/1.attn_out bit-identical (2026-12-09) |
 | RoPE | NeoX rotate-half, inverse frequencies from `rope_table.hpp`, `cos`/`sin` rounded to BF16 | I1 RoPE harness: angle, cos and sin equal LlamaRotaryEmbedding on the GPU for positions 0..1059 (2026-12-09) |
-| Attention | BF16 QK, `bf16(score * scale)`, causal mask, FP32 softmax rounded to BF16, BF16 PV. Prefill: Torch's two strided-batched hipBLASLt problems (batch = heads, head-major scores and PV result, then the transpose copy); decode: per-head QK, one-query contiguous value copy | prefill: I1 attention harness, 1060 x 1060 x 10 x 128, scores, probabilities and output bit-identical to LlamaAttention eager (2026-12-09); decode: same harness, one query at 1060 keys, bit-identical; T6-decoder layer.0/1.attn_out exact |
+| Attention | BF16 QK, `bf16(score * scale)`, causal mask, FP32 softmax rounded to BF16, BF16 PV. Prefill: Torch's two strided-batched hipBLASLt problems (batch = heads, head-major scores and PV result, then the transpose copy); decode: per-head QK, then PV as one strided-batched product read in place from the token-major value cache (0.2.0; 0.1.0 copied the values to the `repeat_kv().contiguous()` layout first, which with equal head counts is a layout change only) | prefill: I1 attention harness, 1060 x 1060 x 10 x 128, scores, probabilities and output bit-identical to LlamaAttention eager (2026-12-09); decode: same harness, one query at 1060 keys, bit-identical (0.1.0's copy); with the in-place PV, T6-decoder's 69 stage files byte-identical to 0.1.0's and T7 unchanged (2026-12-09) |
 | Dense MLP (layer 0) | separate gate and up GEMMs (the reference's M = 6848), `bf16(bf16(silu(g)) * u)`, down GEMM | T6-decoder layer.0.mlp_out bit-identical (2026-12-09) |
 | Router | BF16 gate GEMM, FP32 softmax, top 6 by repeated maximum (lower id wins ties), no renormalisation | T6-decoder: ids and FP32 weights of layers 1-11 bit-identical for all 1060 x 6 entries (2026-12-09) |
 | Expert sum | `bf16(sum_s float(e_s) * w_s)`, FP32, association `kExpertSumOrder` = `kThreadVt4`: `(((e0+e4)+(e1+e5))+e2)+e3`, PyTorch's `Reduce.cuh` per-thread reduction with four accumulators (see Findings) | offline: equal to the captured `moe_infer` result for all 1,356,800 sums of layers 1, 2 and 3; T6-decoder layer_01..11_out bit-identical (2026-12-09) |
@@ -100,6 +100,25 @@ source pixel.
 | FFN add, residual adds | [bf16] + [bf16] -> [bf16] | T6-decoder layer_00..11_out bit-identical (2026-12-09) |
 | Head | Prefill: one BF16 GEMM over all 1060 normalised rows (Torch's problem, M 129280, N 1060), the last row widened to FP32; decode: the one row | T6-decoder final_norm and logits steps 0-7 bit-identical (129,280 of 129,280 each); T7 teacher-forced 775/775 and free run identical to the reference, 775 ids and EOS (2026-12-09) |
 | Greedy selection | device argmax, first index wins ties, non-finite skipped | T7 free run: 775 ids and EOS identical (2026-12-09) |
+
+The table above is `--svg-precision bf16`. In `--svg-precision fp32` (the
+default from 0.2.0) the decoder computes PyTorch's `model.float()` forward
+with autocast off (the reference: the card's code with the weights widened,
+eager `LlamaAttention`), up to FP32 summation order; it does not claim
+PyTorch's bits:
+
+| Stage | fp32 computation |
+| --- | --- |
+| Embeddings | the bf16 table row widened exactly; image rows widened exactly from the vision tower's bf16 output |
+| GEMMs of up to 8 rows (every decode step; prefill experts with few rows) | `detail::GemvF32`: one wave per output column reads the bf16 weights once, widens them exactly and accumulates `input * weight` with FP32 fused multiply-adds (eight per lane and step), then adds the 32 lane sums by a butterfly. FP32 arithmetic in another order than PyTorch's GEMM (0.2.0 speed work, plan 10 N5) |
+| Other GEMMs (q, k, v, o, MLPs, experts, router, head) | `Blas::LinearF32`: the FP32 input split exactly into three bf16 terms, each multiplied with the bf16 weights by hipBLASLt (bf16 in, FP32 accumulate and out; every product exact), partials added `(p3 + p2) + p1`. Weights stay bf16 in memory. The products are exact, but hipBLASLt's sums on gfx1151 are not IEEE: some exact results move one ulp toward -infinity (an identity weight returns 4 of 96 FP32 inputs one ulp low; native_ops_test, 2026-12-09) |
+| RMSNorm | `w * (x * rsqrtf(sum(x^2) * (1/width) + eps))`, FP32 |
+| RoPE | the bf16 path's FP32 angle, `cosf`/`sinf` not rounded, `x*cos + (-y)*sin` each product rounded on its own |
+| Attention | Prefill and chunks: FP32 QK (hipBLASLt FP32, read in place from the token-major FP32 KV), `/ sqrtf(head_dim)`, causal mask, FP32 softmax, FP32 PV. One-query decode: `detail::DecodeAttentionF32`, split-K over spans of 256 keys (one span up to 512 keys, at most 128 spans): per wave an online FP32 softmax of `dot / sqrtf(head_dim)` with `expf`, merged across waves and then across spans by the running maximum and sum |
+| KV cache, hidden frontier | FP32 rows |
+| MLP | `silu(g) * u` in FP32, gate and up as one GEMM over the packed weights |
+| Router, expert sum | FP32 logits, the same softmax and top-k kernel; the same `kThreadVt4` association without the final rounding |
+| Residual and FFN adds, final norm, logits | FP32; logits of the selected rows only |
 
 ## Deviations from the reference
 
