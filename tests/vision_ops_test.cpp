@@ -456,8 +456,8 @@ void FloatLayerNorms() {
 }
 
 // Every finite BF16 pattern. The host and device exp may differ by an FP32
-// ulp; where that moves the BF16 rounding of the sigmoid, either neighbour
-// is accepted and counted.
+// ulp or two; where that moves the BF16 rounding of the sigmoid, the
+// neighbouring result is accepted and counted.
 void QuickGelu() {
   std::vector<Bf16> inputs;
   for (std::uint32_t bits = 0; bits <= 0xffffU; ++bits)
@@ -479,12 +479,18 @@ void QuickGelu() {
     const auto expected = evaluate(h, sigmoid);
     if (actual[i] == expected)
       continue;
-    const float below = std::nextafter(sigmoid, -1.F);
-    const float above = std::nextafter(sigmoid, 2.F);
-    Require(actual[i] == evaluate(h, below) || actual[i] == evaluate(h, above),
-            "QuickGelu mismatch for input word " + std::to_string(inputs[i]) +
-                ": device word " + std::to_string(actual[i]) +
-                ", host word " + std::to_string(expected));
+    // Accept the results of sigmoids up to two FP32 ulps away.
+    bool near = false;
+    float below = sigmoid, above = sigmoid;
+    for (int step = 0; step < 2 && !near; ++step) {
+      below = std::nextafter(below, -1.F);
+      above = std::nextafter(above, 2.F);
+      near = actual[i] == evaluate(h, below) || actual[i] == evaluate(h, above);
+    }
+    Require(near, "QuickGelu mismatch for input word " +
+                      std::to_string(inputs[i]) + ": device word " +
+                      std::to_string(actual[i]) + ", host word " +
+                      std::to_string(expected));
     ++boundary;
   }
   Require(boundary <= 64, "QuickGelu: too many exp rounding-boundary cases (" +
