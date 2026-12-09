@@ -1,0 +1,538 @@
+{
+ "date": "2026-12-09",
+ "host": "strix-coordinator (gfx1151)",
+ "commit": "553a2e9",
+ "t9": {
+  "probe": "unlimited_svg_runner_probe --image reference/<id>/prepared.png --max-tokens 30000 (model canvas)",
+  "cases": {
+   "charts-19e595f4": {
+    "class": {
+     "tier": "small",
+     "category": "charts"
+    },
+    "tokens": 920,
+    "eos": true,
+    "xml_valid": true,
+    "reference_tokens": 806,
+    "reference_eos": true,
+    "reference_xml_valid": true,
+    "shared_prefix": 139,
+    "first_divergence": 139,
+    "identical": false,
+    "psnr_db": 15.547,
+    "ssim": 0.87555,
+    "reference_psnr_db": 18.749,
+    "reference_ssim": 0.90993,
+    "renderer": "resvg_py+fonts",
+    "psnr_delta_db": -3.202,
+    "ssim_delta": -0.0344
+   },
+   "cad-9814b04d": {
+    "class": {
+     "tier": "small",
+     "category": "cad"
+    },
+    "tokens": 802,
+    "eos": true,
+    "xml_valid": true,
+    "reference_tokens": 775,
+    "reference_eos": true,
+    "reference_xml_valid": true,
+    "shared_prefix": 146,
+    "first_divergence": 146,
+    "identical": false,
+    "psnr_db": 16.218,
+    "ssim": 0.89292,
+    "reference_psnr_db": 15.202,
+    "reference_ssim": 0.88604,
+    "renderer": "resvg_py+fonts",
+    "psnr_delta_db": 1.016,
+    "ssim_delta": 0.0069
+   },
+   "architecture-6e8bdc68": {
+    "class": {
+     "tier": "small",
+     "category": "architecture"
+    },
+    "tokens": 875,
+    "eos": true,
+    "xml_valid": true,
+    "reference_tokens": 868,
+    "reference_eos": true,
+    "reference_xml_valid": true,
+    "shared_prefix": 39,
+    "first_divergence": 39,
+    "identical": false,
+    "psnr_db": 15.556,
+    "ssim": 0.78868,
+    "reference_psnr_db": 16.172,
+    "reference_ssim": 0.81867,
+    "renderer": "resvg_py+fonts",
+    "psnr_delta_db": -0.616,
+    "ssim_delta": -0.03
+   },
+   "charts-19b91e6d": {
+    "class": {
+     "tier": "small",
+     "category": "charts"
+    },
+    "tokens": 685,
+    "eos": true,
+    "xml_valid": true,
+    "reference_tokens": 642,
+    "reference_eos": true,
+    "reference_xml_valid": true,
+    "shared_prefix": 92,
+    "first_divergence": 92,
+    "identical": false,
+    "psnr_db": 18.777,
+    "ssim": 0.95747,
+    "reference_psnr_db": 19.525,
+    "reference_ssim": 0.96424,
+    "renderer": "resvg_py+fonts",
+    "psnr_delta_db": -0.748,
+    "ssim_delta": -0.0068
+   },
+   "charts-010e8a68": {
+    "class": {
+     "tier": "medium",
+     "category": "charts"
+    },
+    "tokens": 1460,
+    "eos": true,
+    "xml_valid": true,
+    "reference_tokens": 1397,
+    "reference_eos": true,
+    "reference_xml_valid": true,
+    "shared_prefix": 114,
+    "first_divergence": 114,
+    "identical": false,
+    "psnr_db": 16.801,
+    "ssim": 0.86845,
+    "reference_psnr_db": 16.142,
+    "reference_ssim": 0.84857,
+    "renderer": "resvg_py+fonts",
+    "psnr_delta_db": 0.659,
+    "ssim_delta": 0.0199
+   },
+   "architecture-bc5b09f1": {
+    "class": {
+     "tier": "medium",
+     "category": "architecture"
+    },
+    "tokens": 2187,
+    "eos": true,
+    "xml_valid": true,
+    "reference_tokens": 2486,
+    "reference_eos": true,
+    "reference_xml_valid": true,
+    "shared_prefix": 38,
+    "first_divergence": 38,
+    "identical": false,
+    "psnr_db": 15.129,
+    "ssim": 0.82235,
+    "reference_psnr_db": 11.823,
+    "reference_ssim": 0.76448,
+    "renderer": "resvg_py+fonts",
+    "psnr_delta_db": 3.306,
+    "ssim_delta": 0.0579
+   },
+   "science-364cf011": {
+    "class": {
+     "tier": "medium",
+     "category": "science"
+    },
+    "tokens": 3243,
+    "eos": true,
+    "xml_valid": true,
+    "reference_tokens": 3088,
+    "reference_eos": true,
+    "reference_xml_valid": true,
+    "shared_prefix": 98,
+    "first_divergence": 98,
+    "identical": false,
+    "psnr_db": 15.943,
+    "ssim": 0.79417,
+    "reference_psnr_db": 13.85,
+    "reference_ssim": 0.78668,
+    "renderer": "resvg_py+fonts",
+    "psnr_delta_db": 2.093,
+    "ssim_delta": 0.0075
+   },
+   "cad-212c653c": {
+    "class": {
+     "tier": "medium",
+     "category": "cad"
+    },
+    "tokens": 3246,
+    "eos": true,
+    "xml_valid": true,
+    "reference_tokens": 3091,
+    "reference_eos": true,
+    "reference_xml_valid": true,
+    "shared_prefix": 188,
+    "first_divergence": 188,
+    "identical": false,
+    "psnr_db": 17.327,
+    "ssim": 0.90728,
+    "reference_psnr_db": 16.826,
+    "reference_ssim": 0.90435,
+    "renderer": "resvg_py+fonts",
+    "psnr_delta_db": 0.501,
+    "ssim_delta": 0.0029
+   },
+   "calligraphy-b2036e4c": {
+    "class": {
+     "tier": "hard",
+     "category": "calligraphy"
+    },
+    "tokens": 8618,
+    "eos": true,
+    "xml_valid": true,
+    "reference_tokens": 8484,
+    "reference_eos": true,
+    "reference_xml_valid": true,
+    "shared_prefix": 56,
+    "first_divergence": 56,
+    "identical": false,
+    "psnr_db": 20.811,
+    "ssim": 0.89058,
+    "reference_psnr_db": 20.373,
+    "reference_ssim": 0.88312,
+    "renderer": "resvg_py+fonts",
+    "psnr_delta_db": 0.438,
+    "ssim_delta": 0.0075
+   },
+   "nature-1056d11e": {
+    "class": {
+     "tier": "hard",
+     "category": "nature"
+    },
+    "tokens": 30000,
+    "eos": false,
+    "xml_valid": false,
+    "reference_tokens": 30000,
+    "reference_eos": false,
+    "reference_xml_valid": false,
+    "shared_prefix": 52,
+    "first_divergence": 52,
+    "identical": false,
+    "psnr_db": null,
+    "ssim": null,
+    "reference_psnr_db": null,
+    "reference_ssim": null,
+    "renderer": null
+   },
+   "people-e9843df0": {
+    "class": {
+     "tier": "hard",
+     "category": "people"
+    },
+    "tokens": 10521,
+    "eos": true,
+    "xml_valid": true,
+    "reference_tokens": 10969,
+    "reference_eos": true,
+    "reference_xml_valid": true,
+    "shared_prefix": 107,
+    "first_divergence": 107,
+    "identical": false,
+    "psnr_db": 5.647,
+    "ssim": 0.48579,
+    "reference_psnr_db": 5.629,
+    "reference_ssim": 0.43753,
+    "renderer": "resvg_py+fonts",
+    "psnr_delta_db": 0.018,
+    "ssim_delta": 0.0483
+   },
+   "scenes-b889a604": {
+    "class": {
+     "tier": "hard",
+     "category": "scenes"
+    },
+    "tokens": 10761,
+    "eos": true,
+    "xml_valid": true,
+    "reference_tokens": 9883,
+    "reference_eos": true,
+    "reference_xml_valid": true,
+    "shared_prefix": 46,
+    "first_divergence": 46,
+    "identical": false,
+    "psnr_db": 17.83,
+    "ssim": 0.53157,
+    "reference_psnr_db": 16.997,
+    "reference_ssim": 0.52159,
+    "renderer": "resvg_py+fonts",
+    "psnr_delta_db": 0.833,
+    "ssim_delta": 0.01
+   }
+  },
+  "gate_g5": {
+   "cases_scored": 11,
+   "mean_psnr_db": 15.962,
+   "reference_mean_psnr_db": 15.572,
+   "mean_ssim": 0.8013,
+   "reference_mean_ssim": 0.7932,
+   "means_pass": true,
+   "cases_worse_than_3db_or_0.05": [
+    "charts-19e595f4"
+   ],
+   "eos_and_xml_problems": [],
+   "unscored": {
+    "nature-1056d11e": "no raster score for ours or the reference (neither ends with a valid SVG)"
+   },
+   "result": "pass",
+   "note": "hard on the means (plan 3.10); cases worse by more than 3 dB or 0.05 need an explanation in docs/QUALITY.md"
+  },
+  "gate_g6": {
+   "result": "pass",
+   "identical_token_ids": true
+  },
+  "score_cross_check": {
+   "case": "cad-212c653c",
+   "bench_score_py": {
+    "ref": "/var/tmp/gufo-unlimited-svg/bench/reference/cad-212c653c",
+    "reference": {
+     "new_tokens": 3091,
+     "ends_with_eos": true,
+     "xml_valid": true,
+     "elements": 152
+    },
+    "candidate": {
+     "svg_found": true,
+     "xml_valid": true,
+     "xml_error": null,
+     "elements": 150,
+     "by_tag": {
+      "path": 41,
+      "use": 41,
+      "g": 15,
+      "rect": 4,
+      "ellipse": 3,
+      "circle": 2,
+      "svg": 1,
+      "defs": 1,
+      "pattern": 1
+     },
+     "svg_chars": 10427,
+     "viewBox": "0 0 1024 1024",
+     "width": "1024",
+     "height": "1024"
+    },
+    "tokens": {
+     "candidate": 3246,
+     "reference": 3091,
+     "shared_prefix": 188,
+     "identical": false,
+     "first_divergence_index": 188,
+     "candidate_token_at_divergence": 4,
+     "reference_token_at_divergence": 3816,
+     "prefix_fraction_of_reference": 0.06082
+    },
+    "content_box": [
+     0,
+     300,
+     2048,
+     1749
+    ],
+    "raster": {
+     "candidate_vs_input": {
+      "mse": 1203.24,
+      "psnr_db": 17.327,
+      "ssim_gray": 0.90728,
+      "ssim_impl": "numpy-uniform7"
+     },
+     "renderer": "resvg_py+fonts",
+     "reference_vs_input": {
+      "mse": 1350.393,
+      "psnr_db": 16.826,
+      "ssim_gray": 0.90435,
+      "ssim_impl": "numpy-uniform7"
+     },
+     "candidate_vs_reference_render": {
+      "mse": 1095.049,
+      "psnr_db": 17.736,
+      "ssim_gray": 0.92946,
+      "ssim_impl": "numpy-uniform7"
+     }
+    }
+   },
+   "score_svg_py": {
+    "shared_prefix": 188,
+    "psnr_db": 17.327
+   }
+  },
+  "note": "generated SVGs and text stay in runs/t9 on strix-coordinator (derived from unlicensed bench images; not committed)"
+ },
+ "t11": {
+  "command": "probe --image tests/fixtures/sample-diagram.png --context 32768 --max-tokens 31708 --ignore-eos",
+  "tokens": 31708,
+  "error": null,
+  "ttft_ms": 2046.3,
+  "average_decode_tok_s": 41.35,
+  "rate_tok_s_at": {
+   "2000": 93.3,
+   "8000": 61.3,
+   "16000": 41.5,
+   "31500": 25.6
+  },
+  "cliff": false,
+  "process_peak_bytes_amdgpu_fdinfo": 11639844864,
+  "resource_claim_one_session_bytes": 11033740372,
+  "peak_over_claim": 1.055,
+  "probe_device_bytes_peak_device_wide": 25158852608,
+  "note": "device_bytes_* in timing.json are hipMemGetInfo total-free for the whole device (other processes included); the per-process figure is drm-total-gtt + drm-total-vram from /proc/PID/fdinfo sampled every 5 s"
+ },
+ "t12": {
+  "method": "per input: ours, the reference (bench harness/ref_run.py), ours, ours; gpu_busy_percent < 20 before each (gpu_step.sh); original bench input images",
+  "window_utc": {
+   "cad-9814b04d": "15:18:43-15:21:51",
+   "cad-212c653c": "15:21:51-15:26:51",
+   "calligraphy-b2036e4c": "15:26:51-15:37:01 (10 min 10 s, the reference run alone takes 2 min 22 s generate + load)"
+  },
+  "load_average_1min_range": [
+   0.46,
+   1.85
+  ],
+  "results": {
+   "cad-9814b04d": {
+    "ours": [
+     {
+      "run": "ours1",
+      "tokens": 802,
+      "decode_tok_s": 102.95,
+      "ttft_s": 2.038,
+      "load_s": 4.48
+     },
+     {
+      "run": "ours2",
+      "tokens": 802,
+      "decode_tok_s": 102.95,
+      "ttft_s": 2.03,
+      "load_s": 4.5
+     },
+     {
+      "run": "ours3",
+      "tokens": 802,
+      "decode_tok_s": 103.02,
+      "ttft_s": 2.039,
+      "load_s": 4.51
+     }
+    ],
+    "reference": {
+     "new_tokens": 775,
+     "decode_tokens_per_second_after_first": 77.779,
+     "ttft_seconds": 2.851,
+     "model_load_seconds": 6.478,
+     "generate_seconds": 12.802
+    },
+    "ours_median_decode_tok_s": 102.95,
+    "ours_median_ttft_s": 2.038,
+    "decode_floor_pass": true,
+    "decode_ratio": 1.32,
+    "ttft_floor_pass": true,
+    "ttft_ratio_to_reference": 0.715
+   },
+   "cad-212c653c": {
+    "ours": [
+     {
+      "run": "ours1",
+      "tokens": 3246,
+      "decode_tok_s": 93.6,
+      "ttft_s": 2.057,
+      "load_s": 4.49
+     },
+     {
+      "run": "ours2",
+      "tokens": 3246,
+      "decode_tok_s": 93.57,
+      "ttft_s": 2.068,
+      "load_s": 4.48
+     },
+     {
+      "run": "ours3",
+      "tokens": 3246,
+      "decode_tok_s": 93.56,
+      "ttft_s": 2.057,
+      "load_s": 4.5
+     }
+    ],
+    "reference": {
+     "new_tokens": 3091,
+     "decode_tokens_per_second_after_first": 74.701,
+     "ttft_seconds": 2.806,
+     "model_load_seconds": 6.637,
+     "generate_seconds": 44.171
+    },
+    "ours_median_decode_tok_s": 93.57,
+    "ours_median_ttft_s": 2.057,
+    "decode_floor_pass": true,
+    "decode_ratio": 1.25,
+    "ttft_floor_pass": true,
+    "ttft_ratio_to_reference": 0.733
+   },
+   "calligraphy-b2036e4c": {
+    "ours": [
+     {
+      "run": "ours1",
+      "tokens": 8348,
+      "decode_tok_s": 76.91,
+      "ttft_s": 2.055,
+      "load_s": 4.48
+     },
+     {
+      "run": "ours2",
+      "tokens": 8348,
+      "decode_tok_s": 76.91,
+      "ttft_s": 2.053,
+      "load_s": 4.48
+     },
+     {
+      "run": "ours3",
+      "tokens": 8348,
+      "decode_tok_s": 76.89,
+      "ttft_s": 2.048,
+      "load_s": 4.5
+     }
+    ],
+    "reference": {
+     "new_tokens": 8484,
+     "decode_tokens_per_second_after_first": 61.301,
+     "ttft_seconds": 2.779,
+     "model_load_seconds": 6.537,
+     "generate_seconds": 141.161
+    },
+    "ours_median_decode_tok_s": 76.91,
+    "ours_median_ttft_s": 2.053,
+    "decode_floor_pass": true,
+    "decode_ratio": 1.25,
+    "ttft_floor_pass": true,
+    "ttft_ratio_to_reference": 0.739
+   },
+   "http": [
+    {
+     "name": "ready",
+     "pass": true,
+     "seconds": 0.001,
+     "ttft_ms": null,
+     "completion_tokens_per_second": null
+    },
+    {
+     "name": "basic",
+     "pass": true,
+     "seconds": 6.548,
+     "ttft_ms": 2065.869744,
+     "completion_tokens_per_second": 104.80574359448363
+    },
+    {
+     "name": "stream",
+     "pass": true,
+     "seconds": 4.5,
+     "ttft_ms": 27.606755,
+     "completion_tokens_per_second": 104.8770024664471
+    }
+   ]
+  }
+ }
+}
