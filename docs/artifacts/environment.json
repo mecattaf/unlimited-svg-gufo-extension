@@ -1,0 +1,35 @@
+{
+  "date": "2026-12-09",
+  "host": "strix-coordinator",
+  "gufo": {
+    "version": "0.41.0",
+    "commit": "06aea4c2a05a199eb053e10a14ec6ee4b858673f",
+    "extension_api": "0.3.76",
+    "binary": "/nix/store/5gqb652kxmykq15nz050rpbhpxkidm40-gufo-0.41.0/bin/gufo"
+  },
+  "sdk": {
+    "path": "/nix/store/lsmc924m7rcm3cq4n5i2yx6zyqp3mx2y-gufo-0.41.0-sdk/lib/gufo/sdk",
+    "build_id": "34d29fdce5b91f013a87c9cdbae69b1566b8c30f1cf0a780758574b5dea48ae0",
+    "generator": "Ninja",
+    "cmake": "4.4.4",
+    "cxx": "GCC 16.2.0",
+    "hip_compiler": "/nix/store/92bpbb2rmrkszhw83x63x7qzj9jsz324-rocm-toolchain/bin/clang",
+    "rocm": "10.1 (clr-10.1, hipblaslt-gfx1151-10.1, rocblas-gfx1151-10.1, rocm-runtime-10.1, rocm-device-libs 24.0.0)"
+  },
+  "kernel": "7.3.4",
+  "gpu": {
+    "pci_vendor": "0x1002",
+    "pci_device": "0x1586",
+    "revision": "0xc1",
+    "arch": "gfx1151"
+  },
+  "model": {
+    "repository": "baidu/Unlimited-SVG",
+    "revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+    "checked_files": "docs/artifacts/model-sha256.txt, 5 of 5 OK"
+  },
+  "free_space": {
+    "/nix": "306G"
+  },
+  "log": "/var/tmp/gufo-unlimited-svg/logs/t0-1.log"
+}

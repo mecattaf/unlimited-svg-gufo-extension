@@ -1,0 +1,189 @@
+{
+ "schema": "unlimited_svg.token-parity.v2",
+ "gate": "G4 as restated by plan 12 A3",
+ "generated": "2026-12-09",
+ "tested": "T8: runs/t8b (logs/t8-<case>-2.log, logs/chain-r2e-1.out), build 12 = the sources of commit 553a2e9. before_quick_gelu_fix: runs/t8a (logs/t8-<case>-1.log, logs/chain-r2d-1.out). T7 decoder only: runs/t7-tf (logs/t7-tf-4.log), build 10 = the sources of commit 3e60427. Paths are relative to the integration scratch directory on the compute host; this file was written by tools/token_parity.py (logs/token-parity-2.log).",
+ "runs": "runs/t8b",
+ "reference": "bench/reference",
+ "floor": "repo/docs/artifacts/vision-floor.json",
+ "requirement": {
+  "mean_at_least": 0.94,
+  "each_case_at_least_reference_math_minus": 0.02,
+  "first_token": 127993
+ },
+ "original_gate": {
+  "requirement": "agreement >= 0.94 in every case and first token 127993",
+  "replaced_by": "plan 12 A3 (2026-12-09)",
+  "result": "fail"
+ },
+ "cases": {
+  "charts-19e595f4": {
+   "agree": 782,
+   "positions": 806,
+   "agreement": 0.9702233250620348,
+   "first_disagreement": 139,
+   "first_token": 127993,
+   "reference_math": {
+    "agree": 786,
+    "positions": 806,
+    "agreement": 0.9751861042183623
+   },
+   "minus_reference_math_points": -0.4963,
+   "case_ok": true,
+   "first_token_ok": true,
+   "original_gate_ok": true,
+   "earlier": {
+    "before_quick_gelu_fix": 0.9739454094292804
+   }
+  },
+  "architecture-6e8bdc68": {
+   "agree": 838,
+   "positions": 868,
+   "agreement": 0.9654377880184332,
+   "first_disagreement": 39,
+   "first_token": 127993,
+   "reference_math": {
+    "agree": 850,
+    "positions": 868,
+    "agreement": 0.9792626728110599
+   },
+   "minus_reference_math_points": -1.3825,
+   "case_ok": true,
+   "first_token_ok": true,
+   "original_gate_ok": true,
+   "earlier": {
+    "before_quick_gelu_fix": 0.9700460829493087
+   }
+  },
+  "cad-9814b04d": {
+   "agree": 744,
+   "positions": 775,
+   "agreement": 0.96,
+   "first_disagreement": 146,
+   "first_token": 127993,
+   "reference_math": {
+    "agree": 746,
+    "positions": 775,
+    "agreement": 0.9625806451612903
+   },
+   "minus_reference_math_points": -0.2581,
+   "case_ok": true,
+   "first_token_ok": true,
+   "original_gate_ok": true,
+   "earlier": {
+    "before_quick_gelu_fix": 0.9587096774193549
+   }
+  },
+  "charts-19b91e6d": {
+   "agree": 569,
+   "positions": 642,
+   "agreement": 0.8862928348909658,
+   "first_disagreement": 92,
+   "first_token": 127993,
+   "reference_math": {
+    "agree": 575,
+    "positions": 642,
+    "agreement": 0.8956386292834891
+   },
+   "minus_reference_math_points": -0.9346,
+   "case_ok": true,
+   "first_token_ok": true,
+   "original_gate_ok": false,
+   "earlier": {
+    "before_quick_gelu_fix": 0.9112149532710281
+   }
+  },
+  "charts-010e8a68": {
+   "agree": 1357,
+   "positions": 1397,
+   "agreement": 0.9713672154617037,
+   "first_disagreement": 114,
+   "first_token": 127993,
+   "reference_math": {
+    "agree": 1351,
+    "positions": 1397,
+    "agreement": 0.9670722977809592
+   },
+   "minus_reference_math_points": 0.4295,
+   "case_ok": true,
+   "first_token_ok": true,
+   "original_gate_ok": true,
+   "earlier": {
+    "before_quick_gelu_fix": 0.972083035075161
+   }
+  },
+  "architecture-bc5b09f1": {
+   "agree": 2415,
+   "positions": 2486,
+   "agreement": 0.9714400643604183,
+   "first_disagreement": 38,
+   "first_token": 127993,
+   "reference_math": {
+    "agree": 2416,
+    "positions": 2486,
+    "agreement": 0.9718423169750603
+   },
+   "minus_reference_math_points": -0.0402,
+   "case_ok": true,
+   "first_token_ok": true,
+   "original_gate_ok": true,
+   "earlier": {
+    "before_quick_gelu_fix": 0.9734513274336283
+   }
+  },
+  "science-364cf011": {
+   "agree": 2970,
+   "positions": 3088,
+   "agreement": 0.9617875647668394,
+   "first_disagreement": 98,
+   "first_token": 127993,
+   "reference_math": {
+    "agree": 2990,
+    "positions": 3088,
+    "agreement": 0.9682642487046632
+   },
+   "minus_reference_math_points": -0.6477,
+   "case_ok": true,
+   "first_token_ok": true,
+   "original_gate_ok": true,
+   "earlier": {
+    "before_quick_gelu_fix": 0.9627590673575129
+   }
+  },
+  "cad-212c653c": {
+   "agree": 2991,
+   "positions": 3091,
+   "agreement": 0.9676480103526367,
+   "first_disagreement": 188,
+   "first_token": 127993,
+   "reference_math": {
+    "agree": 2993,
+    "positions": 3091,
+    "agreement": 0.9682950501455839
+   },
+   "minus_reference_math_points": -0.0647,
+   "case_ok": true,
+   "first_token_ok": true,
+   "original_gate_ok": true,
+   "earlier": {
+    "before_quick_gelu_fix": 0.9673244904561631
+   }
+  }
+ },
+ "mean_agreement": 0.956774600364129,
+ "mean_reference_math": 0.9610177456350585,
+ "worst_minus_reference_math_points": -1.3825,
+ "result": "pass",
+ "failures": [],
+ "decoder_only": {
+  "case": "cad-9814b04d",
+  "run": "runs/t7-tf",
+  "agree": 775,
+  "positions": 775,
+  "agreement": 1.0,
+  "first_disagreement": null,
+  "first_token": 127993,
+  "gate": "G3 teacher-forced >= 0.99",
+  "result": "pass"
+ }
+}

@@ -32,10 +32,12 @@ PreparedImage PrepareImage(std::span<const std::uint8_t> encoded);
 // `alpha` holds one byte per pixel (rgb.width * rgb.height, row-major).
 // Pillow's DIV255 composite of each channel onto white; throws
 // std::invalid_argument when the sizes disagree.
-RgbImage CompositeOnWhite(const RgbImage& rgb, std::span<const std::uint8_t> alpha);
+RgbImage CompositeOnWhite(const RgbImage& rgb,
+                          std::span<const std::uint8_t> alpha);
 // Pillow Image.resize(BICUBIC): 22-bit fixed-point coefficients, horizontal
 // pass then vertical pass. Returns a copy when the size is unchanged.
-RgbImage ResizeBicubicPil(const RgbImage& image, std::uint32_t width, std::uint32_t height);
+RgbImage ResizeBicubicPil(const RgbImage& image, std::uint32_t width,
+                          std::uint32_t height);
 // Steps 3 to 6 on an already decoded, already flattened image: contain,
 // resize, gray pad. source_width/height are the input's size.
 PreparedImage PadToSquare(const RgbImage& image);  // contain, resize, gray pad

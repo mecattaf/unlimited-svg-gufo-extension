@@ -88,13 +88,21 @@ base64 -w0 drawing.png | jq -Rs '. as $png | {
   token or the context (32768) is full. The model card uses 30000.
 - **Greedy by default** (temperature 0). A request's `temperature`, `top_p`
   and `seed` are honoured.
-- **Output** is the model's raw text, unmodified:
-  `<svg ... viewBox="0 0 1024 1024">...</svg>`. The drawing covers the padded
-  square. For an input of W x H pixels with W >= H, the image area of the SVG
-  is the box `(x0/2, y0/2, w/2, h/2)` in viewBox units, with `w = 2048`,
+- **Output is in the input image's own size.** The model always draws on a
+  1024x1024 canvas, the padded 2048 square at half scale. By default the
+  extension rewrites only the root `<svg>` tag: `viewBox` becomes the image's
+  box on that canvas and `width` and `height` the input's pixel size, so a
+  480x307 input comes back as
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 184.5 1024 655" width="480" height="307">`.
+  Every byte after the tag is the model's. For an input of W x H pixels with
+  W >= H the box is `(x0/2, y0/2, w/2, h/2)` with `w = 2048`,
   `h = round_half_even(H * 2048 / W)`, `x0 = round_half_even((2048 - w) / 2)`
-  and `y0 = round_half_even((2048 - h) / 2)` (swap the roles of width and
-  height when H > W).
+  and `y0 = round_half_even((2048 - h) / 2)` (swap the roles of width and height
+  when H > W), the placement of Pillow's `ImageOps.pad`.
+- **The model's own canvas**, byte for byte, with `--svg-canvas model`:
+  `gufo serve --port 8080 llm --model unlimited-svg --svg-canvas model` returns
+  `<svg ... viewBox="0 0 1024 1024">...</svg>`, drawn over the whole padded
+  square.
 
 `--context N` accepts 1061 to 32768; `--sessions N` gives each session its own
 KV state, and execution is serialized.
@@ -119,8 +127,14 @@ TODO(release): a short description, after the implementation is final.
 
 - One image and the fixed prompt only: no free-text prompts, multi-turn chat,
   tools or structured output.
-- No viewBox cropping, SVG validation or repair, and no loop detection: dense
-  images can repeat until the token limit, as in every runtime of this model.
+- The source-size output rewrites the root `<svg>` tag only. If that tag is not
+  the model's usual `viewBox="0 0 1024 1024"` tag, or does not end within the
+  first 2048 bytes, the text is returned unchanged. Shapes drawn outside the
+  image box are clipped by the new viewport, not removed. A root `viewBox`
+  scales uniformly, so a non-square box can be off by up to half a source
+  pixel.
+- No SVG validation or repair, and no loop detection: dense images can repeat
+  until the token limit, as in every runtime of this model.
 - Linux and gfx1151 only; no other GPU, no NPU, no quantized weights.
 - Transparent WebP is not supported (Gufo's decoder drops WebP alpha), and a
   transparent PNG that also carries an `eXIf` chunk is rejected.
@@ -168,7 +182,7 @@ and are skipped without it. GPU tests carry the `gpu` label.
 
 ## License and maintainer
 
-Apache-2.0 (SPDX `Apache-2.0 AND BSD-3-Clause`: the kernels adapted from
+MIT (SPDX `MIT AND BSD-3-Clause`: the kernels adapted from
 hymemory incorporate PyTorch BSD-3-Clause material; see
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). Maintained by
 [mecattaf](https://github.com/mecattaf). The weights are Baidu's, under MIT,

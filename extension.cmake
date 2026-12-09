@@ -1,5 +1,5 @@
-# Adapted from mecattaf/hy-memory-gufo-extension (Apache-2.0), without its
-# tokenizer-rs parts: this extension only decodes token ids, in C++.
+# Adapted from mecattaf/hy-memory-gufo-extension by its author; MIT in this
+# repository. Without its tokenizer-rs parts: this extension only decodes token ids, in C++.
 gufo_extension_target(
   NAME gufo_unlimited_svg
   SOURCES src/unlimited_svg/provider.cpp
@@ -15,6 +15,7 @@ gufo_extension_target(
     src/unlimited_svg/position_tables.cpp
     src/unlimited_svg/prompt.cpp
     src/unlimited_svg/detokenizer.cpp
+    src/unlimited_svg/svg_canvas.cpp
     src/unlimited_svg/session.cpp
     src/unlimited_svg/runner.cpp
   LINK_LIBRARIES gufo_ext_runtime gufo_ext_core gufo_ext_cache gufo_ext_hip hip::host roc::hipblas roc::hipblaslt
@@ -117,6 +118,18 @@ if(TARGET unlimited_svg_launch_geometry_test)
   target_include_directories(unlimited_svg_launch_geometry_test PRIVATE "${GUFO_EXTENSION_BUILD_ROOT}/src")
   add_test(NAME unlimited_svg.launch_geometry COMMAND unlimited_svg_launch_geometry_test)
   set_tests_properties(unlimited_svg.launch_geometry PROPERTIES LABELS "unlimited_svg;cpu;geometry")
+endif()
+
+gufo_extension_target(
+  NAME unlimited_svg_svg_canvas_test
+  SOURCES tests/svg_canvas_test.cpp src/unlimited_svg/svg_canvas.cpp
+  LINK_LIBRARIES gufo_ext_runtime gufo_ext_core
+)
+if(TARGET unlimited_svg_svg_canvas_test)
+  target_include_directories(unlimited_svg_svg_canvas_test PRIVATE "${GUFO_EXTENSION_BUILD_ROOT}/src")
+  add_test(NAME unlimited_svg.svg_canvas COMMAND unlimited_svg_svg_canvas_test
+    "${GUFO_EXTENSION_BUILD_ROOT}/tests/fixtures/svg_canvas_cases.json")
+  set_tests_properties(unlimited_svg.svg_canvas PROPERTIES LABELS "unlimited_svg;cpu;canvas")
 endif()
 
 # GPU tests.

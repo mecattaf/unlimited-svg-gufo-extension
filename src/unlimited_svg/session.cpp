@@ -1,4 +1,5 @@
-// Adapted from mecattaf/hy-memory-gufo-extension (Apache-2.0).
+// Adapted from mecattaf/hy-memory-gufo-extension by its author; MIT in this
+// repository.
 #include "session.hpp"
 
 #include <algorithm>
@@ -115,8 +116,7 @@ SessionLayout::SessionLayout(DecoderConfig config, std::size_t max_context)
   }
 }
 
-Slot::Slot(std::shared_ptr<const SessionLayout> value,
-                           c::MutationGuard& guard)
+Slot::Slot(std::shared_ptr<const SessionLayout> value, c::MutationGuard& guard)
     : layout(std::move(value)), guard_(guard) {
   std::string error;
   memory = gufo::mem::SessionState::Create(layout->declaration, &error);
@@ -184,8 +184,7 @@ void Slot::GuardExecution(std::size_t first, std::size_t end) {
   Ensure(end);
 }
 
-std::array<std::byte, SessionLayout::kMetadataBytes> Slot::Metadata()
-    const {
+std::array<std::byte, SessionLayout::kMetadataBytes> Slot::Metadata() const {
   std::array<std::byte, SessionLayout::kMetadataBytes> result{};
   Put(result, 0, 0x3153564b47565355ULL);  // USVGKVS1
   Put(result, 8, position);
@@ -219,10 +218,9 @@ void Slot::RestoreMetadata(std::span<const std::byte> bytes) {
 }
 
 Adapter::Adapter(std::shared_ptr<const SessionLayout> layout,
-                                 c::Identity identity)
+                 c::Identity identity)
     : layout_(std::move(layout)), identity_(std::move(identity)) {}
-std::vector<c::BackingClass> Adapter::BackingPlan(
-    std::size_t ram) const {
+std::vector<c::BackingClass> Adapter::BackingPlan(std::size_t ram) const {
   // Same bounded pinned-backing geometry used by Gufo's LFM3 extension.
   constexpr std::size_t page = 65536, metadata_per_block = 1024, header = 4096;
   const auto payload = ram > (4U << 20U) ? (ram - (4U << 20U)) / 10 * 9 : 0;
@@ -257,14 +255,14 @@ std::vector<c::ComponentPosition> Adapter::Positions(
   return positions;
 }
 std::vector<c::Rows> Adapter::PlanPrefill(const c::Slot&, c::Rows first,
-                                                  c::Rows end) const {
+                                          c::Rows end) const {
   Bounds(first, end, layout_->context);
   // Initial target prefill is one numerical partition. This matches the
   // independent batch-1 reference; the runner controls continuation policy.
   return first < end ? std::vector<c::Rows>{end} : std::vector<c::Rows>{};
 }
-void Adapter::BeginRestore(
-    c::Slot& value, std::span<const c::ComponentPosition> positions) {
+void Adapter::BeginRestore(c::Slot& value,
+                           std::span<const c::ComponentPosition> positions) {
   auto& slot = SlotOf(value);
   std::lock_guard lock(slot.restore_mutex);
   if (slot.failed || slot.restoring ||
@@ -288,17 +286,16 @@ void Adapter::BeginRestore(
   slot.coverage.assign(positions.size(), {});
   slot.restoring = true;
 }
-c::Completion Adapter::CapturePrivate(const c::Slot& value,
-                                              c::ComponentId id,
-                                              std::span<std::byte> bytes,
-                                              c::Stream& stream) {
+c::Completion Adapter::CapturePrivate(const c::Slot& value, c::ComponentId id,
+                                      std::span<std::byte> bytes,
+                                      c::Stream& stream) {
   return CapturePrivatePiece(value, id, 0, bytes, stream);
 }
 c::Completion Adapter::CapturePrivatePiece(const c::Slot& value,
-                                                   c::ComponentId id,
-                                                   std::size_t offset,
-                                                   std::span<std::byte> bytes,
-                                                   c::Stream& stream) {
+                                           c::ComponentId id,
+                                           std::size_t offset,
+                                           std::span<std::byte> bytes,
+                                           c::Stream& stream) {
   const auto& slot = SlotOf(value);
   const auto index = Index(id, *layout_);
   if (!slot.IsValid() || index > 1)
@@ -318,11 +315,10 @@ c::Completion Adapter::CapturePrivatePiece(const c::Slot& value,
   }
   return Done();
 }
-c::Completion Adapter::CopyRowsOut(const c::Slot& value,
-                                           c::ComponentId id, c::Rows first,
-                                           c::Rows end,
-                                           std::span<std::byte> bytes,
-                                           c::Stream& stream) {
+c::Completion Adapter::CopyRowsOut(const c::Slot& value, c::ComponentId id,
+                                   c::Rows first, c::Rows end,
+                                   std::span<std::byte> bytes,
+                                   c::Stream& stream) {
   const auto& slot = SlotOf(value);
   const auto index = Index(id, *layout_);
   if (!slot.IsValid() || index < 2)
@@ -340,9 +336,9 @@ c::Completion Adapter::CopyRowsOut(const c::Slot& value,
   return Done();
 }
 c::Completion Adapter::CopyRowsIn(c::Slot& value, c::ComponentId id,
-                                          c::Rows first, c::Rows end,
-                                          std::span<const std::byte> bytes,
-                                          c::Stream& stream) {
+                                  c::Rows first, c::Rows end,
+                                  std::span<const std::byte> bytes,
+                                  c::Stream& stream) {
   auto& slot = SlotOf(value);
   std::lock_guard lock(slot.restore_mutex);
   try {
@@ -364,13 +360,14 @@ c::Completion Adapter::CopyRowsIn(c::Slot& value, c::ComponentId id,
   }
 }
 c::Completion Adapter::LoadPrivate(c::Slot& value, c::ComponentId id,
-                                           std::span<const std::byte> bytes,
-                                           c::Stream& stream) {
+                                   std::span<const std::byte> bytes,
+                                   c::Stream& stream) {
   return LoadPrivatePiece(value, id, 0, bytes, stream);
 }
-c::Completion Adapter::LoadPrivatePiece(
-    c::Slot& value, c::ComponentId id, std::size_t offset,
-    std::span<const std::byte> bytes, c::Stream& stream) {
+c::Completion Adapter::LoadPrivatePiece(c::Slot& value, c::ComponentId id,
+                                        std::size_t offset,
+                                        std::span<const std::byte> bytes,
+                                        c::Stream& stream) {
   auto& slot = SlotOf(value);
   std::lock_guard lock(slot.restore_mutex);
   try {
@@ -395,8 +392,8 @@ c::Completion Adapter::LoadPrivatePiece(
     throw;
   }
 }
-bool Adapter::Validate(
-    c::Slot& value, std::span<const c::ComponentPosition> positions) {
+bool Adapter::Validate(c::Slot& value,
+                       std::span<const c::ComponentPosition> positions) {
   auto& slot = SlotOf(value);
   std::lock_guard lock(slot.restore_mutex);
   try {

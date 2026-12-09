@@ -43,7 +43,7 @@ another account is not a fallback.
 5. **Registry entry.** In the fork of `gufo-org/gufo-extension`, on a branch
    synced with upstream `main`, write `extensions/unlimited_svg.json`: name
    `unlimited_svg`, the public repository URL, license expression
-   `Apache-2.0 AND BSD-3-Clause`, maintainer `@mecattaf`, version equal to
+   `MIT AND BSD-3-Clause`, maintainer `@mecattaf`, version equal to
    `extension.json`, the full commit hash, the exact tree digest, API floor
    `>= 0.3.76`, platform `linux` only, and concise notes grounded in the
    retained evidence. Run `tools/registry.py index`, `check` and
@@ -60,3 +60,49 @@ another account is not a fallback.
 Never edit a merged release in place. A fix gets a new source commit, a new
 version and a new reviewed release. Recompute the digest after the final
 source change; local untracked files alter the tree digest too.
+
+## The reference floor of gates G2 and G4
+
+G2 and G4 are stated against the reference's own spread when only its vision
+attention kernel changes (AOTriton, PyTorch's default here, against
+PyTorch's MATH backend). [artifacts/vision-floor.json](artifacts/vision-floor.json)
+holds those figures and names the run behind each. These commands reproduce
+them. Run each with the reference interpreter (torch 2.13.0+rocm10.1.0,
+transformers 4.46.3) through `tools/dev/gpu_step.sh LABEL --`, on the
+qualification GPU. `$MODEL` is the model snapshot at the pinned revision,
+`$BENCH/reference/<id>` a reference run (`token_ids.json`, `tensors/`), and
+`$EXT` a `reference_run.py --capture-extended` run of
+`cad-9814b04d`'s `prepared.png` (test T5).
+
+```sh
+# G4 floor: the reference teacher-forced against its own ids, vision SDPA on MATH (one case each)
+$REFPY tools/reference/reference_teacher_forced.py --variant math \
+    --reference-ids $BENCH/reference/<id>/token_ids.json -- \
+    --snapshot $MODEL --image $BENCH/inputs/<id>.<ext> --out <dir>
+# the same, free-running, then scored like G5 (charts-19e595f4)
+$REFPY tools/reference/reference_teacher_forced.py --variant math --free \
+    --reference-ids $BENCH/reference/<id>/token_ids.json -- --snapshot $MODEL --image <input> --out <dir>
+$REFPY tools/score_svg.py --ref $BENCH/reference/<id> --ids <dir>/token_ids.json --out <dir>/score.json
+# G2 floor: the reference's tower with MATH attention, against its own capture
+$REFPY tools/reference/reference_math_tower.py --snapshot $MODEL --tensors $EXT/tensors --out <file>
+# per-layer replay from the captured inputs (attention arithmetic only)
+$REFPY tools/reference/reference_vision_replay.py --snapshot $MODEL --tensors $EXT/tensors --out <file>
+```
+
+`--variant none` is the control (it must agree at every position) and
+`--variant ours` emulates this extension's attention arithmetic inside the
+reference. The gates are then checked against the floor:
+
+```sh
+python3 tools/compare_stages.py --mode vision --ours <probe run>/stages \
+    --reference $BENCH/reference/cad-9814b04d/tensors --reference $EXT/tensors \
+    --floor docs/artifacts/vision-floor.json --out <file>
+python3 tools/token_parity.py --runs <T8 runs> --reference $BENCH/reference \
+    --floor docs/artifacts/vision-floor.json --decoder-only cad-9814b04d=<T7 run> --out <file>
+```
+
+`compare_stages.py` needs numpy (the reference interpreter has it);
+`token_parity.py` needs only Python. The committed
+[stage-parity-vision.json](artifacts/stage-parity-vision.json) and
+[token-parity.json](artifacts/token-parity.json) are their outputs on the
+retained runs.

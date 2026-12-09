@@ -1,4 +1,5 @@
-// Adapted from mecattaf/hy-memory-gufo-extension (Apache-2.0).
+// Adapted from mecattaf/hy-memory-gufo-extension by its author; MIT in this
+// repository.
 #include "unlimited_svg/native_ops.hpp"
 
 #include <hip/hip_runtime.h>
@@ -7,6 +8,7 @@
 #include <bit>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <fstream>
 #include <iostream>
 #include <numeric>
@@ -47,24 +49,37 @@ void Require(bool condition, const char* message) {
   if (!condition)
     throw std::runtime_error(message);
 }
+// A float spelled exactly (hexadecimal significand), for failure messages.
+std::string Exact(float value) {
+  char text[48];
+  std::snprintf(text, sizeof(text), "%a", static_cast<double>(value));
+  return text;
+}
+
 // LinearBias must add the bias inside the FP32 accumulation and round once.
 // Every input, weight and bias value is a short dyadic BF16 value, so the
 // host FP32 sums below are exact and independent of summation order. Output
 // (0, 0) accumulates 1 + 2^-8, a BF16 tie: rounding it before adding the
 // bias 2^-10 gives 1.0, rounding once gives 1 + 2^-7.
+// hipBLASLt's BF16 GEMM on gfx1151 leaves a residual of about one FP32 ulp of
+// the largest term when terms cancel exactly (measured 2026-12-09: with beta 0,
+// 0.75 - 0.75 gave -2^-24; with beta 1 and with HIPBLASLT_EPILOGUE_BIAS,
+// 1/16 - 1/16 gave 2^-27, for every heuristic algorithm). The biases of
+// outputs 1.. are therefore (o % 5 + 5) / 16: no output's terms cancel to
+// zero and no output with terms of both signs is a BF16 tie, so every
+// expected value stays exact.
 void LinearBias() {
   constexpr std::size_t rows = 5, out = 7, in = 3;
   std::vector<float> input(rows * in), weight(out * in), bias(out);
   for (std::size_t r = 0; r < rows; ++r)
     for (std::size_t i = 0; i < in; ++i)
-      input[r * in + i] =
-          r == 0 ? std::vector<float>{1.F, 0.00390625F, 0.F}[i]
-                 : float(int((r * 3 + i) % 7) - 3) / 4.F;
+      input[r * in + i] = r == 0 ? std::vector<float>{1.F, 0.00390625F, 0.F}[i]
+                                 : float(int((r * 3 + i) % 7) - 3) / 4.F;
   for (std::size_t o = 0; o < out; ++o) {
     for (std::size_t i = 0; i < in; ++i)
       weight[o * in + i] = o == 0 ? std::vector<float>{1.F, 1.F, 0.F}[i]
                                   : float(int((o * 5 + i) % 9) - 4) / 8.F;
-    bias[o] = o == 0 ? 0.0009765625F : float(int(o % 5) - 2) / 16.F;
+    bias[o] = o == 0 ? 0.0009765625F : float(int(o % 5) + 5) / 16.F;
   }
   std::vector<Bf16> input_bits(input.size()), weight_bits(weight.size()),
       bias_bits(bias.size());
@@ -81,14 +96,15 @@ void LinearBias() {
              bias_gpu = Upload(bias_bits);
   // Stale contents must not leak into the result: fill with a sentinel.
   DeviceBuffer output(rows * out * sizeof(Bf16));
-  unlimited_svg::native::Check(
-      hipMemset(output.data(), 0x5a, output.size()), "fill LinearBias output");
+  unlimited_svg::native::Check(hipMemset(output.data(), 0x5a, output.size()),
+                               "fill LinearBias output");
   unlimited_svg::native::Blas blas;
   blas.LinearBias(input_gpu.data(), weight_gpu.data(), bias_gpu.data(),
                   output.data(), rows, out, in, nullptr);
   unlimited_svg::native::Check(hipDeviceSynchronize(), "LinearBias");
   const auto actual = Readback<Bf16>(output, rows * out);
   bool tie_checked = false;
+  std::string mismatches;
   for (std::size_t r = 0; r < rows; ++r)
     for (std::size_t o = 0; o < out; ++o) {
       float sum = bias[o];
@@ -96,11 +112,12 @@ void LinearBias() {
         sum += input[r * in + i] * weight[o * in + i];
       const auto expected = Round(sum);
       if (Read(actual[r * out + o]) != Read(expected))
-        throw std::runtime_error(
-            "LinearBias mismatch at row=" + std::to_string(r) +
-            " output=" + std::to_string(o) +
-            " actual_bf16_word=" + std::to_string(actual[r * out + o]) +
-            " expected_bf16_word=" + std::to_string(expected));
+        mismatches += " row=" + std::to_string(r) +
+                      " output=" + std::to_string(o) +
+                      " actual=" + Exact(Read(actual[r * out + o])) +
+                      " (bf16 word " + std::to_string(actual[r * out + o]) +
+                      ") expected=" + Exact(Read(expected)) + " (bf16 word " +
+                      std::to_string(expected) + ");";
       if (r == 0 && o == 0) {
         float unbiased = 0.F;
         for (std::size_t i = 0; i < in; ++i)
@@ -111,12 +128,22 @@ void LinearBias() {
       }
     }
   Require(tie_checked, "LinearBias tie case was not checked");
+  if (!mismatches.empty())
+    throw std::runtime_error("LinearBias mismatches:" + mismatches);
 }
 
 // Strided-batch products on token-major data: token width 48 holds, for each
 // of 3 batches, an 8-wide query slice (columns 0..23) and an 8-wide key slice
 // (columns 24..47). All values are short dyadic numbers, so the host sums are
-// exact.
+// exact. hipBLASLt's BF16-in, FP32-out product on gfx1151 is not: measured
+// 2026-12-09, 10 of the 60 scores differ from the exact sums by 1 to 8 FP32
+// ulps (for example -0x1.5ffffep-3 for -0x1.6p-3). A layout, stride or batch
+// error moves a score by at least 1/64, so each score must lie within
+// 2^-20 times the sum of its terms' magnitudes of the exact sum.
+// BatchedApply rounds to BF16, which hides those few ulps unless the terms
+// cancel exactly (measured: -2^-27 where the exact sum is 0) or the sum is a
+// BF16 tie. The values (2 * ((b + 3k + 2d) % 5) - 3) / 8 avoid both for every
+// output, so BatchedApply is compared exactly.
 void BatchedProducts() {
   constexpr std::size_t batch = 3, queries = 4, keys = 5, dim = 8;
   constexpr std::size_t width = 2 * batch * dim, key_offset = batch * dim;
@@ -128,7 +155,7 @@ void BatchedProducts() {
     return float(int((b * 5 + k * 2 + d) % 9) - 4) / 8.F;
   };
   auto value_at = [&](std::size_t b, std::size_t k, std::size_t d) {
-    return float(int((b + k * 3 + d * 2) % 5) - 2) / 4.F;
+    return float(int((b + k * 3 + d * 2) % 5) * 2 - 3) / 8.F;
   };
   for (std::size_t b = 0; b < batch; ++b)
     for (std::size_t d = 0; d < dim; ++d) {
@@ -148,17 +175,29 @@ void BatchedProducts() {
                      keys, dim, nullptr);
   unlimited_svg::native::Check(hipDeviceSynchronize(), "BatchedScores");
   const auto actual_scores = Readback<float>(scores, batch * queries * keys);
+  std::string score_mismatches;
+  std::size_t inexact_scores = 0;
   for (std::size_t b = 0; b < batch; ++b)
     for (std::size_t q = 0; q < queries; ++q)
       for (std::size_t k = 0; k < keys; ++k) {
-        float expected = 0.F;
-        for (std::size_t d = 0; d < dim; ++d)
+        float expected = 0.F, magnitude = 0.F;
+        for (std::size_t d = 0; d < dim; ++d) {
           expected += query_at(b, q, d) * key_at(b, k, d);
-        if (actual_scores[(b * queries + q) * keys + k] != expected)
-          throw std::runtime_error(
-              "BatchedScores mismatch at batch=" + std::to_string(b) +
-              " query=" + std::to_string(q) + " key=" + std::to_string(k));
+          magnitude += std::fabs(query_at(b, q, d) * key_at(b, k, d));
+        }
+        const auto got = actual_scores[(b * queries + q) * keys + k];
+        if (got != expected)
+          ++inexact_scores;
+        if (!(std::fabs(got - expected) <= std::ldexp(magnitude, -20)))
+          score_mismatches +=
+              " batch=" + std::to_string(b) + " query=" + std::to_string(q) +
+              " key=" + std::to_string(k) + " actual=" + Exact(got) +
+              " expected=" + Exact(expected) + ";";
       }
+  std::cout << "BatchedScores: " << inexact_scores << " of "
+            << batch * queries * keys
+            << " scores differ from the exact sums (bound 2^-20 x the sum of"
+               " the term magnitudes)\n";
 
   std::vector<Bf16> probabilities(batch * queries * keys);
   auto probability_at = [&](std::size_t b, std::size_t q, std::size_t k) {
@@ -175,10 +214,11 @@ void BatchedProducts() {
   auto output = Upload(filled);
   blas.BatchedApply(probability_gpu.data(),
                     static_cast<const Bf16*>(value_gpu.data()) + key_offset,
-                    dim, width, output.data(), dim, width, batch, queries,
-                    keys, dim, nullptr);
+                    dim, width, output.data(), dim, width, batch, queries, keys,
+                    dim, nullptr);
   unlimited_svg::native::Check(hipDeviceSynchronize(), "BatchedApply");
   const auto actual = Readback<Bf16>(output, queries * width);
+  std::string apply_mismatches;
   for (std::size_t q = 0; q < queries; ++q) {
     for (std::size_t b = 0; b < batch; ++b)
       for (std::size_t d = 0; d < dim; ++d) {
@@ -187,15 +227,20 @@ void BatchedProducts() {
           expected += probability_at(b, q, k) * value_at(b, k, d);
         // Compare values: an exact zero may carry either sign.
         if (Read(actual[q * width + b * dim + d]) != Read(Round(expected)))
-          throw std::runtime_error(
-              "BatchedApply mismatch at batch=" + std::to_string(b) +
-              " query=" + std::to_string(q) + " dimension=" +
-              std::to_string(d));
+          apply_mismatches +=
+              " batch=" + std::to_string(b) + " query=" + std::to_string(q) +
+              " dimension=" + std::to_string(d) +
+              " actual=" + Exact(Read(actual[q * width + b * dim + d])) +
+              " expected=" + Exact(expected) + ";";
       }
     for (std::size_t c = key_offset; c < width; ++c)
       Require(actual[q * width + c] == sentinel,
               "BatchedApply wrote outside its output slices");
   }
+  if (!score_mismatches.empty() || !apply_mismatches.empty())
+    throw std::runtime_error(
+        "BatchedScores outside the bound:" + score_mismatches +
+        " BatchedApply mismatches:" + apply_mismatches);
 }
 
 void RopeTable() {
@@ -206,8 +251,7 @@ void RopeTable() {
     const auto bits = std::bit_cast<std::uint32_t>(actual[i]);
     Require(bits == unlimited_svg::native::detail::kRopeInverseFrequencyBits[i],
             "RoPE table upload differs from rope_table.hpp");
-    const float scalar =
-        1.0F / std::pow(10000.0F, float(2 * i) / 128.0F);
+    const float scalar = 1.0F / std::pow(10000.0F, float(2 * i) / 128.0F);
     if (std::bit_cast<std::uint32_t>(scalar) != bits)
       throw std::runtime_error("RoPE table differs from powf at index " +
                                std::to_string(i));

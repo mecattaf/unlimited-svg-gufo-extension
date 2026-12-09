@@ -1,4 +1,5 @@
-// Adapted from mecattaf/hy-memory-gufo-extension (Apache-2.0).
+// Adapted from mecattaf/hy-memory-gufo-extension by its author; MIT in this
+// repository.
 #include "unlimited_svg/session.hpp"
 
 #include <hip/hip_runtime.h>
@@ -111,9 +112,10 @@ int main() {
     std::vector<std::byte> frontier(layout->frontier_bytes);
     for (std::size_t i = 0; i < frontier.size(); ++i)
       frontier[i] = std::byte((i * 13 + 19) & 255U);
-    unlimited_svg::native::Check(hipMemcpy(slot.Hidden(), frontier.data(),
-                                      frontier.size(), hipMemcpyHostToDevice),
-                            "initialize private state");
+    unlimited_svg::native::Check(
+        hipMemcpy(slot.Hidden(), frontier.data(), frontier.size(),
+                  hipMemcpyHostToDevice),
+        "initialize private state");
     const auto positions = adapter.Positions(slot);
     const auto metadata = slot.Metadata();
     const auto expected = Capture(adapter, slot, *stream);
@@ -128,13 +130,14 @@ int main() {
       unlimited_svg::native::Check(
           hipMemset(slot.memory->data(id), 0, 8 * layout->RowBytes()),
           "clear values");
-    unlimited_svg::native::Check(hipMemset(slot.Hidden(), 0, layout->frontier_bytes),
-                            "clear private state");
+    unlimited_svg::native::Check(
+        hipMemset(slot.Hidden(), 0, layout->frontier_bytes),
+        "clear private state");
     // Test corruption uses HIP's default stream, whereas production execution
     // and cache transfers use distinct nonblocking streams. Finish these
     // deliberately external writes before beginning the restore transaction.
     unlimited_svg::native::Check(hipDeviceSynchronize(),
-                            "finish test corruption writes");
+                                 "finish test corruption writes");
     Restore(adapter, slot, positions, expected, *stream);
     Check(adapter.Validate(slot, positions), "complete restore refused");
     Check(slot.Metadata() == metadata, "frontier metadata changed on restore");
@@ -187,7 +190,7 @@ int main() {
         hipMemsetAsync(slot.Hidden(), 0, layout->frontier_bytes, slot.stream),
         "overwrite first session frontier");
     unlimited_svg::native::Check(hipStreamSynchronize(slot.stream),
-                            "finish independent session overwrite");
+                                 "finish independent session overwrite");
     Check(Capture(adapter, second, *stream) == expected,
           "first session writes overwrote another request slot");
 

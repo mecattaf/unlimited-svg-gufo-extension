@@ -10,32 +10,34 @@ namespace unlimited_svg {
 inline constexpr std::string_view kModelId = "unlimited-svg";
 inline constexpr std::string_view kArchitecture = "UnlimitedSVGForCausalLM";
 inline constexpr std::string_view kNumericProfile = "unlimited-svg-bf16-v1";
-inline constexpr std::string_view kPreprocessingVersion = "unlimited-svg-prep-v1";
+inline constexpr std::string_view kPreprocessingVersion =
+    "unlimited-svg-prep-v1";
 inline constexpr std::string_view kPromptText = "<image> SVG:";
 
-inline constexpr std::size_t kImageSide = 2048;      // pixels of the padded square
+inline constexpr std::size_t kImageSide = 2048;  // pixels of the padded square
 inline constexpr std::uint8_t kPadGray = 127;
-inline constexpr std::size_t kGrid = 32;             // projected tokens per side
-inline constexpr std::size_t kImageRows = kGrid * (kGrid + 1) + 1;   // 1057
-inline constexpr std::size_t kPromptTokens = 1 + kImageRows + 2;     // 1060
-inline constexpr std::size_t kImageSpanBegin = 1;                    // first image row
-inline constexpr std::size_t kImageSpanEnd = 1 + kImageRows;         // 1058, one past the separator
+inline constexpr std::size_t kGrid = 32;  // projected tokens per side
+inline constexpr std::size_t kImageRows = kGrid * (kGrid + 1) + 1;  // 1057
+inline constexpr std::size_t kPromptTokens = 1 + kImageRows + 2;    // 1060
+inline constexpr std::size_t kImageSpanBegin = 1;  // first image row
+inline constexpr std::size_t kImageSpanEnd =
+    1 + kImageRows;  // 1058, one past the separator
 inline constexpr std::size_t kNativeContext = 32768;
 inline constexpr std::size_t kVocabulary = 129280;
 
 inline constexpr std::uint32_t kBosToken = 0;
 inline constexpr std::uint32_t kEosToken = 1;
 inline constexpr std::uint32_t kImageToken = 128815;
-inline constexpr std::uint32_t kSvgToken = 125430;   // "ĠSVG"
-inline constexpr std::uint32_t kColonToken = 28;     // ":"
+inline constexpr std::uint32_t kSvgToken = 125430;  // "ĠSVG"
+inline constexpr std::uint32_t kColonToken = 28;    // ":"
 
 struct DecoderConfig {
   std::size_t hidden = 1280;
-  std::size_t intermediate = 6848;          // dense layer 0
+  std::size_t intermediate = 6848;  // dense layer 0
   std::size_t expert_intermediate = 896;
-  std::size_t shared_intermediate = 1792;   // 2 shared experts as one MLP
+  std::size_t shared_intermediate = 1792;  // 2 shared experts as one MLP
   std::size_t layers = 12;
-  std::size_t heads = 10;                   // query heads == key/value heads
+  std::size_t heads = 10;  // query heads == key/value heads
   std::size_t head_dim = 128;
   std::size_t vocabulary = kVocabulary;
   std::size_t experts = 64;

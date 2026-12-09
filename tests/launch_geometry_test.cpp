@@ -1,4 +1,5 @@
-// Adapted from mecattaf/hy-memory-gufo-extension (Apache-2.0).
+// Adapted from mecattaf/hy-memory-gufo-extension by its author; MIT in this
+// repository.
 #include "unlimited_svg/launch_geometry.hpp"
 
 #include <algorithm>
@@ -53,7 +54,8 @@ int main() {
          std::array<std::size_t, 10>{1, 255, 256, 257, safe_1d, safe_1d + 1,
                                      axis - 1, axis, axis + 1, 2 * axis})
       CheckCoverage(count);
-    const auto long_grid = unlimited_svg::native::PointwiseLaunchGrid(2 * axis, 256);
+    const auto long_grid =
+        unlimited_svg::native::PointwiseLaunchGrid(2 * axis, 256);
     Require(long_grid.x == 65536 && long_grid.y == 512,
             "16k score geometry must cover 2^33 elements with bounded axes");
     bool rejected_empty = false, rejected_oversized = false;

@@ -1,4 +1,5 @@
-// Adapted from mecattaf/hy-memory-gufo-extension (Apache-2.0).
+// Adapted from mecattaf/hy-memory-gufo-extension by its author; MIT in this
+// repository.
 #include <gufo/ext/registry.hpp>
 
 #if defined(UNLIMITED_SVG_PROVIDER_RUNTIME)

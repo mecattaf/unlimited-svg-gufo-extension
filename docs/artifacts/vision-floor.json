@@ -1,0 +1,670 @@
+{
+ "schema": "unlimited_svg.vision-floor.v1",
+ "date": "2026-12-09",
+ "what": "The reference's own spread when only its vision attention kernel changes, against which gates G2 and G4 are stated (plan section 12, amendment A3). The reference is the upstream model under transformers 4.46.3 and torch 2.13.0+rocm10.1.0 on gfx1151; its default vision attention is AOTriton (SDPA EFFICIENT_ATTENTION). 'Reference MATH' is the same model with only the vision scaled_dot_product_attention forced to PyTorch's MATH backend.",
+ "paths": "'source' names retained logs and runs relative to the integration scratch directory on the compute host; they are not part of the repository. Tools are named by their path in this repository; the retained runs used the scratch originals named beside them, with the same arithmetic.",
+ "stages": {
+  "case": "cad-9814b04d",
+  "metrics": "relative_l2: ||ours - reference|| / ||reference|| over the tensor; median_row_relative: the median over tokens of ||row error|| / ||reference row|| (lower middle value for an even count)",
+  "reference_math": {
+   "source": "logs/mathtower-1.log, runs/mathtower-1.json",
+   "tool": "tools/reference/reference_math_tower.py (scratch i1/math_tower.py)",
+   "control_default_kernel": {
+    "sam_out": {
+     "relative_l2": 0.0,
+     "median_row_relative": 0.0
+    },
+    "clip_out": {
+     "relative_l2": 0.0,
+     "median_row_relative": 0.0
+    }
+   },
+   "sam_out": {
+    "relative_l2": 0.006563,
+    "median_row_relative": 0.006051
+   },
+   "clip_out": {
+    "relative_l2": 0.043061,
+    "median_row_relative": 0.010139
+   },
+   "projected": null,
+   "image_rows": null,
+   "not_measured": "projected and image_rows: the tool compares sam_out and clip_out only",
+   "math_in_sam_only": {
+    "sam_out": {
+     "relative_l2": 0.006563,
+     "median_row_relative": 0.006051
+    },
+    "clip_out": {
+     "relative_l2": 0.045951,
+     "median_row_relative": 0.010215
+    }
+   },
+   "math_in_clip_only": {
+    "clip_out": {
+     "relative_l2": 0.021662,
+     "median_row_relative": 0.007206
+    }
+   }
+  },
+  "ours": {
+   "source": "logs/t6-vision-compare-3.log, runs/t6-vision-b13/report.json",
+   "tool": "tools/compare_stages.py --mode vision",
+   "dump": "runs/t6-vision-b13/stages (build 13, the sources of commit 5aacab5; bit-identical to build 12's runs/t6-vision)",
+   "sam_out": {
+    "relative_l2": 0.006961376821636015,
+    "median_row_relative": 0.006418023831318464,
+    "max_row_relative": 0.03657413036009108,
+    "top_rows": 11,
+    "top_rows_error_share": 0.06674991404177438,
+    "worst_rows": [
+     [
+      219,
+      0.03657413036009108
+     ],
+     [
+      282,
+      0.03270160902748694
+     ],
+     [
+      314,
+      0.02527797458595197
+     ],
+     [
+      822,
+      0.016691297501739873
+     ]
+    ]
+   },
+   "clip_out": {
+    "relative_l2": 0.06271657640770131,
+    "median_row_relative": 0.010662763898523022,
+    "max_row_relative": 1.0564318078132424,
+    "top_rows": 11,
+    "top_rows_error_share": 0.8160811596980573,
+    "worst_rows": [
+     [
+      924,
+      1.0564318078132424
+     ],
+     [
+      554,
+      0.9668039443957219
+     ],
+     [
+      792,
+      0.3610029245048174
+     ],
+     [
+      825,
+      0.34952244315329517
+     ]
+    ]
+   },
+   "projected": {
+    "relative_l2": 0.055446222247219304,
+    "median_row_relative": 0.008527735869586623,
+    "max_row_relative": 1.0762045313076354,
+    "top_rows": 11,
+    "top_rows_error_share": 0.8320811623669349,
+    "worst_rows": [
+     [
+      923,
+      1.0762045313076354
+     ],
+     [
+      553,
+      0.9193211650915135
+     ],
+     [
+      824,
+      0.34017360851954537
+     ],
+     [
+      791,
+      0.33209091904481874
+     ]
+    ]
+   },
+   "image_rows": {
+    "relative_l2": 0.05543764226288365,
+    "median_row_relative": 0.00846322311279802,
+    "max_row_relative": 1.0762045313076354,
+    "top_rows": 11,
+    "top_rows_error_share": 0.8320811623669349,
+    "worst_rows": [
+     [
+      951,
+      1.0762045313076354
+     ],
+     [
+      570,
+      0.9193211650915135
+     ],
+     [
+      849,
+      0.34017360851954537
+     ],
+     [
+      815,
+      0.33209091904481874
+     ]
+    ]
+   }
+  }
+ },
+ "attention_arithmetic_spread": {
+  "case": "cad-9814b04d",
+  "what": "relative L2 against the AOTriton capture of the same tower, from the same pixels",
+  "entries": [
+   {
+    "arithmetic": "flash-style emulation of AOTriton (exp2, running maximum over blocks of 32 keys, unnormalised BF16 probabilities, FP32 normaliser) in SAM and CLIP",
+    "sam_out": 0.006349,
+    "clip_out": 0.041008,
+    "source": "logs/flashemul-1.log, runs/flashemul-1.json (scratch i1/flash_emul.py)"
+   },
+   {
+    "arithmetic": "PyTorch MATH backend in SAM and CLIP (reference MATH)",
+    "sam_out": 0.006563,
+    "clip_out": 0.043061,
+    "source": "logs/mathtower-1.log, runs/mathtower-1.json"
+   },
+   {
+    "arithmetic": "this extension's attention arithmetic emulated in PyTorch, in SAM and CLIP",
+    "sam_out": 0.006708,
+    "clip_out": 0.050073,
+    "source": "logs/samsens-1.log, runs/samsens-1.json (scratch i1/sam_sensitivity.py)"
+   },
+   {
+    "arithmetic": "upstream CLIP with its default kernel, fed this extension's sam_out",
+    "sam_out": 0.006961,
+    "clip_out": 0.057412,
+    "source": "logs/clipsens-1.log, runs/clipsens-1.json (scratch i1/clip_sensitivity.py)"
+   },
+   {
+    "arithmetic": "all-FP32 attention emulated (FP32 softmax, FP32 P @ FP32 V, one rounding) in SAM and CLIP",
+    "sam_out": 0.006621,
+    "clip_out": 0.061351,
+    "source": "logs/samsens-1.log, runs/samsens-1.json (scratch i1/sam_sensitivity.py)"
+   },
+   {
+    "arithmetic": "this extension (its own kernels, end to end from the pixels)",
+    "sam_out": 0.006961376821636015,
+    "clip_out": 0.06271657640770131,
+    "source": "logs/t6-vision-compare-3.log, runs/t6-vision-b13/report.json"
+   }
+  ],
+  "clip_out_range": [
+   0.041008,
+   0.06271657640770131
+  ]
+ },
+ "layer_replay": {
+  "case": "cad-9814b04d",
+  "source": "logs/vreplay-1.log, runs/vreplay-1.json",
+  "tool": "tools/reference/reference_vision_replay.py (scratch i1/vision_replay.py)",
+  "what": "each layer run by the upstream module from the reference's own captured input, against the captured output (default_vs_capture must be 0); emulated_ours is this extension's attention arithmetic; MATH_vs_default is PyTorch's MATH backend against the default kernel",
+  "sdpa_flags": {
+   "flash_sdp_enabled": true,
+   "mem_efficient_sdp_enabled": true,
+   "math_sdp_enabled": true,
+   "fp16_bf16_reduction_math_sdp_allowed": false
+  },
+  "layers": {
+   "clip.layer.1": {
+    "default_vs_capture": {
+     "relative_l2": 0.0,
+     "exact": 1.0,
+     "median_row_relative": 0.0
+    },
+    "MATH_vs_default": {
+     "relative_l2": 0.000561,
+     "exact": 0.576092,
+     "median_row_relative": 0.000547
+    },
+    "EFFICIENT_ATTENTION_vs_default": {
+     "relative_l2": 0.0,
+     "exact": 1.0,
+     "median_row_relative": 0.0
+    },
+    "FLASH_ATTENTION_vs_default": {
+     "relative_l2": 0.0,
+     "exact": 1.0,
+     "median_row_relative": 0.0
+    },
+    "emulated_ours_vs_capture": {
+     "relative_l2": 0.000662,
+     "exact": 0.481214,
+     "median_row_relative": 0.000654
+    },
+    "emulated_fp32_vs_capture": {
+     "relative_l2": 0.00056,
+     "exact": 0.576342,
+     "median_row_relative": 0.000546
+    }
+   },
+   "clip.layer.8": {
+    "default_vs_capture": {
+     "relative_l2": 0.0,
+     "exact": 1.0,
+     "median_row_relative": 0.0
+    },
+    "MATH_vs_default": {
+     "relative_l2": 0.000939,
+     "exact": 0.476983,
+     "median_row_relative": 0.000917
+    },
+    "EFFICIENT_ATTENTION_vs_default": {
+     "relative_l2": 0.0,
+     "exact": 1.0,
+     "median_row_relative": 0.0
+    },
+    "FLASH_ATTENTION_vs_default": {
+     "relative_l2": 0.0,
+     "exact": 1.0,
+     "median_row_relative": 0.0
+    },
+    "emulated_ours_vs_capture": {
+     "relative_l2": 0.00103,
+     "exact": 0.421342,
+     "median_row_relative": 0.001002
+    },
+    "emulated_fp32_vs_capture": {
+     "relative_l2": 0.000938,
+     "exact": 0.477046,
+     "median_row_relative": 0.000916
+    }
+   },
+   "clip.layer.15": {
+    "default_vs_capture": {
+     "relative_l2": 0.0,
+     "exact": 1.0,
+     "median_row_relative": 0.0
+    },
+    "MATH_vs_default": {
+     "relative_l2": 0.001419,
+     "exact": 0.379007,
+     "median_row_relative": 0.00133
+    },
+    "EFFICIENT_ATTENTION_vs_default": {
+     "relative_l2": 0.0,
+     "exact": 1.0,
+     "median_row_relative": 0.0
+    },
+    "FLASH_ATTENTION_vs_default": {
+     "relative_l2": 0.0,
+     "exact": 1.0,
+     "median_row_relative": 0.0
+    },
+    "emulated_ours_vs_capture": {
+     "relative_l2": 0.001701,
+     "exact": 0.318002,
+     "median_row_relative": 0.00153
+    },
+    "emulated_fp32_vs_capture": {
+     "relative_l2": 0.001418,
+     "exact": 0.37907,
+     "median_row_relative": 0.00133
+    }
+   },
+   "clip.layer.16": {
+    "default_vs_capture": {
+     "relative_l2": 0.0,
+     "exact": 1.0,
+     "median_row_relative": 0.0
+    },
+    "MATH_vs_default": {
+     "relative_l2": 0.001222,
+     "exact": 0.373643,
+     "median_row_relative": 0.001088
+    },
+    "EFFICIENT_ATTENTION_vs_default": {
+     "relative_l2": 0.0,
+     "exact": 1.0,
+     "median_row_relative": 0.0
+    },
+    "FLASH_ATTENTION_vs_default": {
+     "relative_l2": 0.0,
+     "exact": 1.0,
+     "median_row_relative": 0.0
+    },
+    "emulated_ours_vs_capture": {
+     "relative_l2": 0.001432,
+     "exact": 0.310112,
+     "median_row_relative": 0.001233
+    },
+    "emulated_fp32_vs_capture": {
+     "relative_l2": 0.001222,
+     "exact": 0.373508,
+     "median_row_relative": 0.00109
+    }
+   },
+   "clip.layer.20": {
+    "default_vs_capture": {
+     "relative_l2": 0.0,
+     "exact": 1.0,
+     "median_row_relative": 0.0
+    },
+    "MATH_vs_default": {
+     "relative_l2": 0.000919,
+     "exact": 0.415321,
+     "median_row_relative": 0.000905
+    },
+    "EFFICIENT_ATTENTION_vs_default": {
+     "relative_l2": 0.0,
+     "exact": 1.0,
+     "median_row_relative": 0.0
+    },
+    "FLASH_ATTENTION_vs_default": {
+     "relative_l2": 0.0,
+     "exact": 1.0,
+     "median_row_relative": 0.0
+    },
+    "emulated_ours_vs_capture": {
+     "relative_l2": 0.001058,
+     "exact": 0.360238,
+     "median_row_relative": 0.001037
+    },
+    "emulated_fp32_vs_capture": {
+     "relative_l2": 0.000919,
+     "exact": 0.415676,
+     "median_row_relative": 0.000905
+    }
+   },
+   "sam.block.1": {
+    "default_vs_capture": {
+     "relative_l2": 0.0,
+     "exact": 1.0,
+     "median_row_relative": 0.0
+    },
+    "MATH_vs_default": {
+     "relative_l2": 0.00201,
+     "exact": 0.710858,
+     "median_row_relative": 0.001878
+    },
+    "EFFICIENT_ATTENTION_vs_default": {
+     "relative_l2": 0.0,
+     "exact": 1.0,
+     "median_row_relative": 0.0
+    },
+    "FLASH_ATTENTION_vs_default": "error: RuntimeError: No available kernel. Aborting execution.",
+    "emulated_ours_vs_capture": {
+     "relative_l2": 0.002373,
+     "exact": 0.649439,
+     "median_row_relative": 0.002226
+    },
+    "emulated_fp32_vs_capture": {
+     "relative_l2": 0.00201,
+     "exact": 0.710863,
+     "median_row_relative": 0.001879
+    }
+   },
+   "sam.block.2": {
+    "default_vs_capture": {
+     "relative_l2": 0.0,
+     "exact": 1.0,
+     "median_row_relative": 0.0
+    },
+    "MATH_vs_default": {
+     "relative_l2": 0.002701,
+     "exact": 0.651372,
+     "median_row_relative": 0.002561
+    },
+    "EFFICIENT_ATTENTION_vs_default": {
+     "relative_l2": 0.0,
+     "exact": 1.0,
+     "median_row_relative": 0.0
+    },
+    "FLASH_ATTENTION_vs_default": "error: RuntimeError: No available kernel. Aborting execution.",
+    "emulated_ours_vs_capture": {
+     "relative_l2": 0.003187,
+     "exact": 0.579693,
+     "median_row_relative": 0.003033
+    },
+    "emulated_fp32_vs_capture": {
+     "relative_l2": 0.002701,
+     "exact": 0.651405,
+     "median_row_relative": 0.002561
+    }
+   }
+  },
+  "range_relative_l2": {
+   "default_vs_capture": [
+    0.0,
+    0.0
+   ],
+   "emulated_ours_vs_capture": [
+    0.000662,
+    0.003187
+   ],
+   "MATH_vs_default": [
+    0.000561,
+    0.002701
+   ],
+   "emulated_fp32_vs_capture": [
+    0.00056,
+    0.002701
+   ]
+  }
+ },
+ "teacher_forced": {
+  "what": "next-token agreement with the AOTriton reference's own ids, teacher-forced: the reference through its own incremental generate() with only its vision attention changed, and this extension end to end (T8)",
+  "tool": "tools/reference/reference_teacher_forced.py --variant math (scratch i1/ref_tf.py)",
+  "cases": {
+   "charts-19e595f4": {
+    "reference_math": {
+     "agree": 786,
+     "positions": 806,
+     "agreement": 0.975186,
+     "first_disagreement": 141,
+     "first_token": 127993,
+     "source": "logs/reftf-charts-19e595f4-math-1.log, logs/chain-reftf2-1.out, runs/reftf/charts-19e595f4-math"
+    },
+    "ours": {
+     "agree": 782,
+     "positions": 806,
+     "agreement": 0.970223,
+     "first_disagreement": 139,
+     "first_token": 127993,
+     "source": "runs/t8b/charts-19e595f4/teacher_forced.json, logs/t8-charts-19e595f4-2.log, logs/chain-r2e-1.out"
+    },
+    "ours_minus_reference_math_points": -0.4963
+   },
+   "architecture-6e8bdc68": {
+    "reference_math": {
+     "agree": 850,
+     "positions": 868,
+     "agreement": 0.979263,
+     "first_disagreement": 68,
+     "first_token": 127993,
+     "source": "logs/reftf-architecture-6e8bdc68-math-1.log, logs/chain-reftf2-1.out, runs/reftf/architecture-6e8bdc68-math"
+    },
+    "ours": {
+     "agree": 838,
+     "positions": 868,
+     "agreement": 0.965438,
+     "first_disagreement": 39,
+     "first_token": 127993,
+     "source": "runs/t8b/architecture-6e8bdc68/teacher_forced.json, logs/t8-architecture-6e8bdc68-2.log, logs/chain-r2e-1.out"
+    },
+    "ours_minus_reference_math_points": -1.3825
+   },
+   "cad-9814b04d": {
+    "reference_math": {
+     "agree": 746,
+     "positions": 775,
+     "agreement": 0.962581,
+     "first_disagreement": 146,
+     "first_token": 127993,
+     "source": "logs/reftf-cad-9814b04d-math-1.log, logs/chain-reftf-1.out, runs/reftf/cad-9814b04d-math"
+    },
+    "ours": {
+     "agree": 744,
+     "positions": 775,
+     "agreement": 0.96,
+     "first_disagreement": 146,
+     "first_token": 127993,
+     "source": "runs/t8b/cad-9814b04d/teacher_forced.json, logs/t8-cad-9814b04d-2.log, logs/chain-r2e-1.out"
+    },
+    "ours_minus_reference_math_points": -0.2581
+   },
+   "charts-19b91e6d": {
+    "reference_math": {
+     "agree": 575,
+     "positions": 642,
+     "agreement": 0.895639,
+     "first_disagreement": 88,
+     "first_token": 127993,
+     "source": "logs/reftf-charts-19b91e6d-math-1.log, logs/chain-reftf-1.out, runs/reftf/charts-19b91e6d-math"
+    },
+    "ours": {
+     "agree": 569,
+     "positions": 642,
+     "agreement": 0.886293,
+     "first_disagreement": 92,
+     "first_token": 127993,
+     "source": "runs/t8b/charts-19b91e6d/teacher_forced.json, logs/t8-charts-19b91e6d-2.log, logs/chain-r2e-1.out"
+    },
+    "ours_minus_reference_math_points": -0.9346
+   },
+   "charts-010e8a68": {
+    "reference_math": {
+     "agree": 1351,
+     "positions": 1397,
+     "agreement": 0.967072,
+     "first_disagreement": 112,
+     "first_token": 127993,
+     "source": "logs/reftf-charts-010e8a68-math-1.log, logs/chain-reftf2-1.out, runs/reftf/charts-010e8a68-math"
+    },
+    "ours": {
+     "agree": 1357,
+     "positions": 1397,
+     "agreement": 0.971367,
+     "first_disagreement": 114,
+     "first_token": 127993,
+     "source": "runs/t8b/charts-010e8a68/teacher_forced.json, logs/t8-charts-010e8a68-2.log, logs/chain-r2e-1.out"
+    },
+    "ours_minus_reference_math_points": 0.4295
+   },
+   "architecture-bc5b09f1": {
+    "reference_math": {
+     "agree": 2416,
+     "positions": 2486,
+     "agreement": 0.971842,
+     "first_disagreement": 45,
+     "first_token": 127993,
+     "source": "logs/reftf-architecture-bc5b09f1-math-1.log, logs/chain-reftf2-1.out, runs/reftf/architecture-bc5b09f1-math"
+    },
+    "ours": {
+     "agree": 2415,
+     "positions": 2486,
+     "agreement": 0.97144,
+     "first_disagreement": 38,
+     "first_token": 127993,
+     "source": "runs/t8b/architecture-bc5b09f1/teacher_forced.json, logs/t8-architecture-bc5b09f1-2.log, logs/chain-r2e-1.out"
+    },
+    "ours_minus_reference_math_points": -0.0402
+   },
+   "science-364cf011": {
+    "reference_math": {
+     "agree": 2990,
+     "positions": 3088,
+     "agreement": 0.968264,
+     "first_disagreement": 83,
+     "first_token": 127993,
+     "source": "logs/reftf-science-364cf011-math-1.log, logs/chain-reftf2-1.out, runs/reftf/science-364cf011-math"
+    },
+    "ours": {
+     "agree": 2970,
+     "positions": 3088,
+     "agreement": 0.961788,
+     "first_disagreement": 98,
+     "first_token": 127993,
+     "source": "runs/t8b/science-364cf011/teacher_forced.json, logs/t8-science-364cf011-2.log, logs/chain-r2e-1.out"
+    },
+    "ours_minus_reference_math_points": -0.6476
+   },
+   "cad-212c653c": {
+    "reference_math": {
+     "agree": 2993,
+     "positions": 3091,
+     "agreement": 0.968295,
+     "first_disagreement": 304,
+     "first_token": 127993,
+     "source": "logs/reftf-cad-212c653c-math-1.log, logs/chain-reftf2-1.out, runs/reftf/cad-212c653c-math"
+    },
+    "ours": {
+     "agree": 2991,
+     "positions": 3091,
+     "agreement": 0.967648,
+     "first_disagreement": 188,
+     "first_token": 127993,
+     "source": "runs/t8b/cad-212c653c/teacher_forced.json, logs/t8-cad-212c653c-2.log, logs/chain-r2e-1.out"
+    },
+    "ours_minus_reference_math_points": -0.0647
+   }
+  },
+  "mean_reference_math": 0.961018,
+  "mean_ours": 0.956775,
+  "controls": {
+   "charts-19b91e6d:none": {
+    "vision_attention": "unchanged (control)",
+    "agree": 642,
+    "positions": 642,
+    "agreement": 1.0,
+    "first_disagreement": null,
+    "first_token": 127993,
+    "source": "logs/reftf-charts-19b91e6d-none-1.log, logs/chain-reftf-1.out"
+   },
+   "charts-19b91e6d:ours": {
+    "vision_attention": "this extension's attention arithmetic emulated",
+    "agree": 577,
+    "positions": 642,
+    "agreement": 0.898754,
+    "first_disagreement": 88,
+    "first_token": 127993,
+    "source": "logs/reftf-charts-19b91e6d-ours-1.log, logs/chain-reftf-1.out"
+   },
+   "cad-9814b04d:ours": {
+    "vision_attention": "this extension's attention arithmetic emulated",
+    "agree": 741,
+    "positions": 775,
+    "agreement": 0.956129,
+    "first_disagreement": 205,
+    "first_token": 127993,
+    "source": "logs/reftf-cad-9814b04d-ours-1.log, logs/chain-reftf-1.out"
+   }
+  }
+ },
+ "free_running": {
+  "case": "charts-19e595f4",
+  "what": "free-running greedy drawing scored against the input image by tools/score_svg.py (G5's scorer)",
+  "reference_aotriton": {
+   "tokens": 806,
+   "ends_with_eos": true,
+   "xml_valid": true,
+   "psnr_db": 18.749,
+   "ssim": 0.90993,
+   "source": "the bench reference, as scored in runs/t9/charts-19e595f4/score.json"
+  },
+  "reference_math": {
+   "tokens": 766,
+   "ends_with_eos": true,
+   "xml_valid": true,
+   "shared_prefix": 141,
+   "psnr_db": 16.078,
+   "ssim": 0.88256,
+   "source": "runs/reffree/charts-19e595f4-math/score.json, logs/reffree-charts-19e595f4-1.log, logs/chain-reffree-1.out",
+   "tool": "tools/reference/reference_teacher_forced.py --variant math --free"
+  },
+  "ours": {
+   "tokens": 920,
+   "ends_with_eos": true,
+   "xml_valid": true,
+   "shared_prefix": 139,
+   "psnr_db": 15.547,
+   "ssim": 0.87555,
+   "source": "runs/t9/charts-19e595f4/score.json, logs/t9-charts-19e595f4-1.log, logs/chain-t9-1.out"
+  }
+ }
+}
