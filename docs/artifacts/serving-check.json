@@ -1,0 +1,698 @@
+{
+ "date": "2026-12-09",
+ "host": "strix-coordinator (gfx1151)",
+ "gufo": "0.41.0 (/nix/store/5gqb652kxmykq15nz050rpbhpxkidm40-gufo-0.41.0)",
+ "commit": "553a2e9 (staged tree; installed offline with unshare -rn, module sha256 99a720de9857...)",
+ "launches": {
+  "default (source canvas), context 8192, sessions 2, with --extra-image cad-9814b04d prepared.png (expected: svg_canvas.py mapping of the probe raw text), --expect-canvas, --expect-raw": {
+   "schema": "unlimited-svg.serving-check.v1",
+   "started": "2026-12-09T15:33:01+0100",
+   "launched": true,
+   "port": 18741,
+   "served_model_name": "unlimited-svg",
+   "context": 8192,
+   "sessions": 2,
+   "svg_canvas": null,
+   "selected": [
+    "ready",
+    "basic",
+    "prompt_text",
+    "repeat",
+    "stream",
+    "max_tokens",
+    "alpha",
+    "reject_no_image",
+    "reject_two_images",
+    "reject_system",
+    "reject_text",
+    "reject_tools",
+    "reject_bad_image",
+    "reject_completion",
+    "isolation",
+    "cancel",
+    "seeded",
+    "extra",
+    "canvas",
+    "canvas_cut"
+   ],
+   "checks": [
+    {
+     "name": "ready",
+     "request": "GET /health, /ready, /v1/models",
+     "http_status": 200,
+     "pass": true,
+     "seconds": 0.002,
+     "reason": "ok",
+     "models": [
+      "unlimited-svg"
+     ]
+    },
+    {
+     "name": "basic",
+     "request": "diagram, no text, max_tokens 4096, temperature 0",
+     "http_status": 200,
+     "pass": true,
+     "seconds": 6.539,
+     "reason": "ok",
+     "finish_reason": "stop",
+     "usage": {
+      "prompt_tokens": 1060,
+      "completion_tokens": 469,
+      "total_tokens": 1529,
+      "prompt_tokens_details": {
+       "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 0
+      },
+      "cached_tokens": 0,
+      "prompt_tokens_per_second": 523.810426570674,
+      "completion_tokens_per_second": 104.79376110767798,
+      "draft_tokens": 0,
+      "draft_tokens_accepted": 0
+     },
+     "content_chars": 1614,
+     "content_sha256": "f278ada828289df1b6826c7b1f7d0177d01a24f849321f763f7ced3ffc7aa6d9"
+    },
+    {
+     "name": "prompt_text",
+     "request": "diagram, text '<image> SVG:'",
+     "http_status": 200,
+     "pass": true,
+     "seconds": 4.497,
+     "reason": "ok",
+     "finish_reason": "stop",
+     "usage": {
+      "prompt_tokens": 1060,
+      "completion_tokens": 469,
+      "total_tokens": 1529,
+      "prompt_tokens_details": {
+       "cached_tokens": 1060
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 0
+      },
+      "cached_tokens": 1060,
+      "prompt_tokens_per_second": 0,
+      "completion_tokens_per_second": 104.95793127894183,
+      "draft_tokens": 0,
+      "draft_tokens_accepted": 0
+     },
+     "content_chars": 1614,
+     "content_sha256": "f278ada828289df1b6826c7b1f7d0177d01a24f849321f763f7ced3ffc7aa6d9"
+    },
+    {
+     "name": "repeat",
+     "request": "basic again",
+     "http_status": 200,
+     "pass": true,
+     "seconds": 4.494,
+     "reason": "ok",
+     "finish_reason": "stop",
+     "usage": {
+      "prompt_tokens": 1060,
+      "completion_tokens": 469,
+      "total_tokens": 1529,
+      "prompt_tokens_details": {
+       "cached_tokens": 1060
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 0
+      },
+      "cached_tokens": 1060,
+      "prompt_tokens_per_second": 0,
+      "completion_tokens_per_second": 105.03633060094931,
+      "draft_tokens": 0,
+      "draft_tokens_accepted": 0
+     },
+     "content_chars": 1614,
+     "content_sha256": "f278ada828289df1b6826c7b1f7d0177d01a24f849321f763f7ced3ffc7aa6d9",
+     "basic_seconds": 6.539
+    },
+    {
+     "name": "stream",
+     "request": "basic, stream with include_usage",
+     "http_status": 200,
+     "pass": true,
+     "seconds": 4.495,
+     "reason": "ok",
+     "deltas": 442,
+     "usage": {
+      "prompt_tokens": 1060,
+      "completion_tokens": 469,
+      "total_tokens": 1529,
+      "prompt_tokens_details": {
+       "cached_tokens": 1060
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 0
+      },
+      "cached_tokens": 1060,
+      "prompt_tokens_per_second": 0,
+      "completion_tokens_per_second": 104.98460869226938,
+      "draft_tokens": 0,
+      "draft_tokens_accepted": 0
+     },
+     "finish_reason": "stop"
+    },
+    {
+     "name": "max_tokens",
+     "request": "diagram, max_tokens 16",
+     "http_status": 200,
+     "pass": true,
+     "seconds": 0.178,
+     "reason": "ok",
+     "finish_reason": "length",
+     "usage": {
+      "prompt_tokens": 1060,
+      "completion_tokens": 16,
+      "total_tokens": 1076,
+      "prompt_tokens_details": {
+       "cached_tokens": 1060
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 0
+      },
+      "cached_tokens": 1060,
+      "prompt_tokens_per_second": 0,
+      "completion_tokens_per_second": 106.86060512929971,
+      "draft_tokens": 0,
+      "draft_tokens_accepted": 0
+     },
+     "content_chars": 52,
+     "content_sha256": "ec98567ad19a177dd66c863b98e9deef40458d4a7f4d6ed622817f0e21f7f011",
+     "prefix_of": "raw text (cut inside the root tag)"
+    },
+    {
+     "name": "alpha",
+     "request": "sample-logo-rgba.png",
+     "http_status": 200,
+     "pass": true,
+     "seconds": 4.055,
+     "reason": "ok",
+     "finish_reason": "stop",
+     "usage": {
+      "prompt_tokens": 1060,
+      "completion_tokens": 225,
+      "total_tokens": 1285,
+      "prompt_tokens_details": {
+       "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 0
+      },
+      "cached_tokens": 0,
+      "prompt_tokens_per_second": 559.7594168390063,
+      "completion_tokens_per_second": 105.84850478103428,
+      "draft_tokens": 0,
+      "draft_tokens_accepted": 0
+     },
+     "content_chars": 657,
+     "content_sha256": "4ff366caef84258cf2c708f388b1daeade535d92fc15a5ef09742d5d2b2beb8c",
+     "xml_valid": true
+    },
+    {
+     "name": "reject_no_image",
+     "request": "user text '<image> SVG:' without an image",
+     "http_status": 400,
+     "pass": true,
+     "seconds": 0.003,
+     "reason": "ok",
+     "body": "{\"error\":{\"message\":\"unlimited-svg: exactly one image is required, got 0\",\"type\":\"invalid_request_error\",\"code\":\"invalid_prompt\"}}"
+    },
+    {
+     "name": "reject_two_images",
+     "request": "diagram and logo in one message",
+     "http_status": 400,
+     "pass": true,
+     "seconds": 0.0,
+     "reason": "ok",
+     "body": "{\"error\":{\"message\":\"unlimited-svg: exactly one image is required, got 2\",\"type\":\"invalid_request_error\",\"code\":\"invalid_prompt\"}}"
+    },
+    {
+     "name": "reject_system",
+     "request": "a system message before the user's image",
+     "http_status": 400,
+     "pass": true,
+     "seconds": 0.0,
+     "reason": "ok",
+     "body": "{\"error\":{\"message\":\"unlimited-svg: send exactly one user message with one image\",\"type\":\"invalid_request_error\",\"code\":\"invalid_prompt\"}}"
+    },
+    {
+     "name": "reject_text",
+     "request": "diagram with the text 'Describe this image.'",
+     "http_status": 400,
+     "pass": true,
+     "seconds": 0.0,
+     "reason": "ok",
+     "body": "{\"error\":{\"message\":\"unlimited-svg: the only supported prompt is \\\"<image> SVG:\\\"; leave the text empty or send that\",\"type\":\"invalid_request_error\",\"code\":\"invalid_prompt\"}}"
+    },
+    {
+     "name": "reject_tools",
+     "request": "diagram with one function tool",
+     "http_status": 400,
+     "pass": true,
+     "seconds": 0.0,
+     "reason": "ok",
+     "body": "{\"error\":{\"message\":\"unlimited-svg: tools are not supported\",\"type\":\"invalid_request_error\",\"code\":\"invalid_prompt\"}}"
+    },
+    {
+     "name": "reject_bad_image",
+     "request": "a data URL whose bytes are no image",
+     "http_status": 400,
+     "pass": true,
+     "seconds": 0.0,
+     "reason": "ok",
+     "body": "{\"error\":{\"message\":\"unlimited-svg: the image could not be decoded: image must be PNG, JPEG or WebP\",\"type\":\"invalid_request_error\",\"code\":\"invalid_prompt\"}}"
+    },
+    {
+     "name": "reject_completion",
+     "request": "/v1/completions with the prompt '<image> SVG:'",
+     "http_status": 400,
+     "pass": true,
+     "seconds": 0.0,
+     "reason": "ok",
+     "body": "{\"error\":{\"message\":\"unlimited-svg: text completion is not supported; send one image in a chat request\",\"type\":\"invalid_request_error\",\"code\":\"invalid_prompt\"}}"
+    },
+    {
+     "name": "isolation",
+     "request": "diagram and logo concurrently",
+     "http_status": [
+      200,
+      200
+     ],
+     "pass": true,
+     "seconds": 6.65,
+     "reason": "ok"
+    },
+    {
+     "name": "cancel",
+     "request": "diagram streamed, closed after 20 deltas, then basic",
+     "http_status": 200,
+     "pass": true,
+     "seconds": 4.955,
+     "reason": "ok",
+     "deltas_before_close": 20,
+     "ready_after_seconds": 0.001
+    },
+    {
+     "name": "seeded",
+     "request": "diagram, temperature 0.7, seed 1, max_tokens 512, twice",
+     "http_status": 200,
+     "pass": true,
+     "seconds": 9.868,
+     "reason": "ok",
+     "finish_reason": "stop",
+     "usage": {
+      "prompt_tokens": 1060,
+      "completion_tokens": 497,
+      "total_tokens": 1557,
+      "prompt_tokens_details": {
+       "cached_tokens": 1060
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 0
+      },
+      "cached_tokens": 1060,
+      "prompt_tokens_per_second": 0,
+      "completion_tokens_per_second": 101.3201671620972,
+      "draft_tokens": 0,
+      "draft_tokens_accepted": 0
+     },
+     "content_chars": 1790,
+     "content_sha256": "350648c324ccc458cbd51ee601fe5c128c807aa3f65583f1b7b4f61f9cdeaceb"
+    },
+    {
+     "name": "extra",
+     "request": "/var/tmp/gufo-unlimited-svg/bench/reference/cad-9814b04d/prepared.png, compared with /var/tmp/gufo-unlimited-svg/runs/t10/expected/cad-source.txt",
+     "http_status": 200,
+     "pass": true,
+     "seconds": 9.719,
+     "reason": "ok",
+     "finish_reason": "stop",
+     "usage": {
+      "prompt_tokens": 1060,
+      "completion_tokens": 801,
+      "total_tokens": 1861,
+      "prompt_tokens_details": {
+       "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 0
+      },
+      "cached_tokens": 0,
+      "prompt_tokens_per_second": 558.8340857628352,
+      "completion_tokens_per_second": 103.01883081620075,
+      "draft_tokens": 0,
+      "draft_tokens_accepted": 0
+     },
+     "content_chars": 2729,
+     "content_sha256": "3f39e4a9ae6e45d22528939f5ec0ac76d70dba13997eb0b6fd4dc39baaad15bf"
+    },
+    {
+     "name": "canvas",
+     "request": "basic's content compared with /var/tmp/gufo-unlimited-svg/runs/t10/expected/diagram-source.txt",
+     "http_status": null,
+     "pass": true,
+     "seconds": 0.0,
+     "reason": "ok",
+     "expected_sha256": "f278ada828289df1b6826c7b1f7d0177d01a24f849321f763f7ced3ffc7aa6d9",
+     "svg_canvas": null
+    },
+    {
+     "name": "canvas_cut",
+     "request": "diagram, max_tokens 8, compared with /var/tmp/gufo-unlimited-svg/runs/t10/probe-diagram/raw.txt",
+     "http_status": 200,
+     "pass": true,
+     "seconds": 0.103,
+     "reason": "ok",
+     "finish_reason": "length",
+     "usage": {
+      "prompt_tokens": 1060,
+      "completion_tokens": 8,
+      "total_tokens": 1068,
+      "prompt_tokens_details": {
+       "cached_tokens": 1060
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 0
+      },
+      "cached_tokens": 1060,
+      "prompt_tokens_per_second": 0,
+      "completion_tokens_per_second": 106.49768607818186,
+      "draft_tokens": 0,
+      "draft_tokens_accepted": 0
+     },
+     "content_chars": 29,
+     "content_sha256": "3d8422f9e05a50ccbc5850cd19884e17151574c916d1ac155f1a6094302c6a67",
+     "content": "<svg xmlns=\"http://www.w3.org"
+    }
+   ],
+   "gufo_bin": "/nix/store/5gqb652kxmykq15nz050rpbhpxkidm40-gufo-0.41.0/bin/gufo",
+   "gufo_bin_sha256": "1284049eb0fddec0a388d1d9aa5db189fd59944da08c79d02d20f3097e0ffc03",
+   "model": "/mnt/library/weights/unlimited-svg-bf16",
+   "command": [
+    "/nix/store/5gqb652kxmykq15nz050rpbhpxkidm40-gufo-0.41.0/bin/gufo",
+    "serve",
+    "llm",
+    "--model",
+    "/mnt/library/weights/unlimited-svg-bf16",
+    "--served-model-name",
+    "unlimited-svg",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18741",
+    "--sessions",
+    "2",
+    "--context",
+    "8192"
+   ],
+   "server_pid": 3,
+   "ready_seconds": 5.013,
+   "server_exit_status": 0,
+   "passed": true,
+   "finished": "2026-12-09T15:34:02+0100"
+  },
+  "--svg-canvas model (expected: the probe raw text)": {
+   "schema": "unlimited-svg.serving-check.v1",
+   "started": "2026-12-09T15:35:18+0100",
+   "launched": true,
+   "port": 18741,
+   "served_model_name": "unlimited-svg",
+   "context": 8192,
+   "sessions": 2,
+   "svg_canvas": "model",
+   "selected": [
+    "ready",
+    "basic",
+    "stream",
+    "extra",
+    "canvas"
+   ],
+   "checks": [
+    {
+     "name": "ready",
+     "request": "GET /health, /ready, /v1/models",
+     "http_status": 200,
+     "pass": true,
+     "seconds": 0.002,
+     "reason": "ok",
+     "models": [
+      "unlimited-svg"
+     ]
+    },
+    {
+     "name": "basic",
+     "request": "diagram, no text, max_tokens 4096, temperature 0",
+     "http_status": 200,
+     "pass": true,
+     "seconds": 6.553,
+     "reason": "ok",
+     "finish_reason": "stop",
+     "usage": {
+      "prompt_tokens": 1060,
+      "completion_tokens": 469,
+      "total_tokens": 1529,
+      "prompt_tokens_details": {
+       "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 0
+      },
+      "cached_tokens": 0,
+      "prompt_tokens_per_second": 521.7154728850161,
+      "completion_tokens_per_second": 104.82300284733948,
+      "draft_tokens": 0,
+      "draft_tokens_accepted": 0
+     },
+     "content_chars": 1615,
+     "content_sha256": "e5573092e196545955e0f9835fd06f718794b605fb13a965fbb79392602a5449"
+    },
+    {
+     "name": "stream",
+     "request": "basic, stream with include_usage",
+     "http_status": 200,
+     "pass": true,
+     "seconds": 4.504,
+     "reason": "ok",
+     "deltas": 469,
+     "usage": {
+      "prompt_tokens": 1060,
+      "completion_tokens": 469,
+      "total_tokens": 1529,
+      "prompt_tokens_details": {
+       "cached_tokens": 1060
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 0
+      },
+      "cached_tokens": 1060,
+      "prompt_tokens_per_second": 0,
+      "completion_tokens_per_second": 104.91544702836067,
+      "draft_tokens": 0,
+      "draft_tokens_accepted": 0
+     },
+     "finish_reason": "stop"
+    },
+    {
+     "name": "extra",
+     "request": "/var/tmp/gufo-unlimited-svg/bench/reference/cad-9814b04d/prepared.png, compared with /var/tmp/gufo-unlimited-svg/runs/t9/cad-9814b04d/raw.txt",
+     "http_status": 200,
+     "pass": true,
+     "seconds": 9.721,
+     "reason": "ok",
+     "finish_reason": "stop",
+     "usage": {
+      "prompt_tokens": 1060,
+      "completion_tokens": 801,
+      "total_tokens": 1861,
+      "prompt_tokens_details": {
+       "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 0
+      },
+      "cached_tokens": 0,
+      "prompt_tokens_per_second": 559.2695869127937,
+      "completion_tokens_per_second": 102.95849366467122,
+      "draft_tokens": 0,
+      "draft_tokens_accepted": 0
+     },
+     "content_chars": 2729,
+     "content_sha256": "c867e6cd44043f1fa2f0ffef4a073cdfd83e5461c440e5964251da9ec40331da"
+    },
+    {
+     "name": "canvas",
+     "request": "basic's content compared with /var/tmp/gufo-unlimited-svg/runs/t10/probe-diagram/raw.txt",
+     "http_status": null,
+     "pass": true,
+     "seconds": 0.0,
+     "reason": "ok",
+     "expected_sha256": "e5573092e196545955e0f9835fd06f718794b605fb13a965fbb79392602a5449",
+     "svg_canvas": "model"
+    }
+   ],
+   "gufo_bin": "/nix/store/5gqb652kxmykq15nz050rpbhpxkidm40-gufo-0.41.0/bin/gufo",
+   "gufo_bin_sha256": "1284049eb0fddec0a388d1d9aa5db189fd59944da08c79d02d20f3097e0ffc03",
+   "model": "/mnt/library/weights/unlimited-svg-bf16",
+   "command": [
+    "/nix/store/5gqb652kxmykq15nz050rpbhpxkidm40-gufo-0.41.0/bin/gufo",
+    "serve",
+    "llm",
+    "--model",
+    "/mnt/library/weights/unlimited-svg-bf16",
+    "--served-model-name",
+    "unlimited-svg",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18741",
+    "--sessions",
+    "2",
+    "--context",
+    "8192",
+    "--svg-canvas",
+    "model"
+   ],
+   "server_pid": 3,
+   "ready_seconds": 19.023,
+   "server_exit_status": 0,
+   "passed": true,
+   "finished": "2026-12-09T15:35:58+0100"
+  },
+  "--svg-canvas nonsense --expect-start-failure": {
+   "schema": "unlimited-svg.serving-check.v1",
+   "started": "2026-12-09T15:38:17+0100",
+   "launched": true,
+   "port": 18742,
+   "served_model_name": "unlimited-svg",
+   "context": 8192,
+   "sessions": 2,
+   "svg_canvas": "nonsense",
+   "selected": [],
+   "checks": [
+    {
+     "name": "start_failure",
+     "request": "server with --svg-canvas nonsense",
+     "http_status": null,
+     "pass": true,
+     "seconds": 0.502,
+     "reason": "ok",
+     "server_exit_status": 1,
+     "log_tail": "2026-12-09 15:38:17 [INFO] [gpu] event=queue_budget kind=llm observed=0 budget=8 expected_max=3 cap=2\n2026-12-09 15:38:17 [INFO] [loader] event=load_started kind=text artifact=/mnt/library/weights/unlimited-svg-bf16 rss_mib=136 host_available_mib=124987\nError loading model '/mnt/library/weights/unlimited-svg-bf16': unlimited-svg: --svg-canvas must be source or model\n2026-12-09 15:38:17 [ERROR] [loader] event=load_failed kind=text rss_mib=143 host_available_mib=124976 gpu_device_free_mib=124537 gpu_device_total_mib=131072 gtt_used_mib=24 gtt_total_mib=126976\n"
+    }
+   ],
+   "gufo_bin": "/nix/store/5gqb652kxmykq15nz050rpbhpxkidm40-gufo-0.41.0/bin/gufo",
+   "gufo_bin_sha256": "1284049eb0fddec0a388d1d9aa5db189fd59944da08c79d02d20f3097e0ffc03",
+   "model": "/mnt/library/weights/unlimited-svg-bf16",
+   "command": [
+    "/nix/store/5gqb652kxmykq15nz050rpbhpxkidm40-gufo-0.41.0/bin/gufo",
+    "serve",
+    "llm",
+    "--model",
+    "/mnt/library/weights/unlimited-svg-bf16",
+    "--served-model-name",
+    "unlimited-svg",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18742",
+    "--sessions",
+    "2",
+    "--context",
+    "8192",
+    "--svg-canvas",
+    "nonsense"
+   ],
+   "server_pid": 3,
+   "server_exit_status": 1,
+   "passed": true,
+   "finished": "2026-12-09T15:38:17+0100"
+  },
+  "context 2048, sessions 1, --only context_limit, --context-image cad-212c653c prepared.png": {
+   "schema": "unlimited-svg.serving-check.v1",
+   "started": "2026-12-09T15:39:23+0100",
+   "launched": true,
+   "port": 18743,
+   "served_model_name": "unlimited-svg",
+   "context": 2048,
+   "sessions": 1,
+   "svg_canvas": null,
+   "selected": [
+    "ready",
+    "context_limit"
+   ],
+   "checks": [
+    {
+     "name": "ready",
+     "request": "GET /health, /ready, /v1/models",
+     "http_status": 200,
+     "pass": true,
+     "seconds": 0.002,
+     "reason": "ok",
+     "models": [
+      "unlimited-svg"
+     ]
+    },
+    {
+     "name": "context_limit",
+     "request": "max_tokens 30000 at --context 2048",
+     "http_status": 200,
+     "pass": true,
+     "seconds": 11.758,
+     "reason": "ok",
+     "finish_reason": "length",
+     "usage": {
+      "prompt_tokens": 1060,
+      "completion_tokens": 988,
+      "total_tokens": 2048,
+      "prompt_tokens_details": {
+       "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 0
+      },
+      "cached_tokens": 0,
+      "prompt_tokens_per_second": 528.4679726684043,
+      "completion_tokens_per_second": 101.96127383306298,
+      "draft_tokens": 0,
+      "draft_tokens_accepted": 0
+     },
+     "content_chars": 3209,
+     "content_sha256": "b25e4253e5b73827e824bc752e5f942a655f8ab4b443c050898fc3f75c9033e4",
+     "limit": 988
+    }
+   ],
+   "gufo_bin": "/nix/store/5gqb652kxmykq15nz050rpbhpxkidm40-gufo-0.41.0/bin/gufo",
+   "gufo_bin_sha256": "1284049eb0fddec0a388d1d9aa5db189fd59944da08c79d02d20f3097e0ffc03",
+   "model": "/mnt/library/weights/unlimited-svg-bf16",
+   "command": [
+    "/nix/store/5gqb652kxmykq15nz050rpbhpxkidm40-gufo-0.41.0/bin/gufo",
+    "serve",
+    "llm",
+    "--model",
+    "/mnt/library/weights/unlimited-svg-bf16",
+    "--served-model-name",
+    "unlimited-svg",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18743",
+    "--sessions",
+    "1",
+    "--context",
+    "2048"
+   ],
+   "server_pid": 3,
+   "ready_seconds": 5.009,
+   "server_exit_status": 0,
+   "passed": true,
+   "finished": "2026-12-09T15:39:41+0100"
+  }
+ },
+ "notes": [
+  "A first context_limit launch with the sample diagram (runs/t10/serving-context) failed by construction: that output ends with EOS at 469 tokens, before the 988-token limit; the check itself asks for --context-image in that case.",
+  "A first nonsense launch was refused before starting a server: port 18741 still had TIME_WAIT connections from the previous launch; fixed in serving_check.py (SO_REUSEADDR in port_free, commit 87ccafd) and rerun on port 18742."
+ ]
+}

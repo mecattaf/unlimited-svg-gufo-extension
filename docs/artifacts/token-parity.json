@@ -1,0 +1,147 @@
+{
+ "date": "2026-12-09",
+ "host": "strix-coordinator (gfx1151)",
+ "t7_decoder_only": {
+  "case": "cad-9814b04d",
+  "teacher_forced": {
+   "agree": 775,
+   "positions": 775,
+   "agreement": 1,
+   "first_disagreement": null,
+   "first_token": 127993
+  },
+  "free_run": "775 ids and EOS identical to the reference (runs/t7-free, logs/t7-score-4.log)",
+  "commit": "3e60427 (decoder unchanged since)"
+ },
+ "t8_end_to_end": {
+  "charts-19e595f4": {
+   "agree": 782,
+   "positions": 806,
+   "agreement": 0.9702233250620348,
+   "first_disagreement": 139,
+   "first_token": 127993,
+   "before_fix5": 0.9739454094292804,
+   "g4_pass": true
+  },
+  "architecture-6e8bdc68": {
+   "agree": 838,
+   "positions": 868,
+   "agreement": 0.9654377880184332,
+   "first_disagreement": 39,
+   "first_token": 127993,
+   "before_fix5": 0.9700460829493087,
+   "g4_pass": true
+  },
+  "cad-9814b04d": {
+   "agree": 744,
+   "positions": 775,
+   "agreement": 0.96,
+   "first_disagreement": 146,
+   "first_token": 127993,
+   "before_fix5": 0.9587096774193549,
+   "g4_pass": true
+  },
+  "charts-19b91e6d": {
+   "agree": 569,
+   "positions": 642,
+   "agreement": 0.8862928348909658,
+   "first_disagreement": 92,
+   "first_token": 127993,
+   "before_fix5": 0.9112149532710281,
+   "g4_pass": false
+  },
+  "charts-010e8a68": {
+   "agree": 1357,
+   "positions": 1397,
+   "agreement": 0.9713672154617037,
+   "first_disagreement": 114,
+   "first_token": 127993,
+   "before_fix5": 0.972083035075161,
+   "g4_pass": true
+  },
+  "architecture-bc5b09f1": {
+   "agree": 2415,
+   "positions": 2486,
+   "agreement": 0.9714400643604183,
+   "first_disagreement": 38,
+   "first_token": 127993,
+   "before_fix5": 0.9734513274336283,
+   "g4_pass": true
+  },
+  "science-364cf011": {
+   "agree": 2970,
+   "positions": 3088,
+   "agreement": 0.9617875647668394,
+   "first_disagreement": 98,
+   "first_token": 127993,
+   "before_fix5": 0.9627590673575129,
+   "g4_pass": true
+  },
+  "cad-212c653c": {
+   "agree": 2991,
+   "positions": 3091,
+   "agreement": 0.9676480103526367,
+   "first_disagreement": 188,
+   "first_token": 127993,
+   "before_fix5": 0.9673244904561631,
+   "g4_pass": true
+  }
+ },
+ "gate_g4": {
+  "threshold_per_case": 0.94,
+  "first_token": 127993,
+  "result": "fail"
+ },
+ "reference_self_agreement": {
+  "what": "the reference's own incremental generate(), teacher-forced against its own token_ids.json, with only the vision SDPA changed (scratch i1/ref_tf.py)",
+  "runs": {
+   "charts-19b91e6d:none": {
+    "variant": "none",
+    "positions": 642,
+    "steps": 642,
+    "agree": 642,
+    "agreement": 1.0,
+    "first_disagreement": null,
+    "first_token": 127993
+   },
+   "charts-19b91e6d:math": {
+    "variant": "math",
+    "positions": 642,
+    "steps": 642,
+    "agree": 575,
+    "agreement": 0.8956,
+    "first_disagreement": 88,
+    "first_token": 127993
+   },
+   "charts-19b91e6d:ours": {
+    "variant": "ours",
+    "positions": 642,
+    "steps": 642,
+    "agree": 577,
+    "agreement": 0.8988,
+    "first_disagreement": 88,
+    "first_token": 127993
+   },
+   "cad-9814b04d:math": {
+    "variant": "math",
+    "positions": 775,
+    "steps": 775,
+    "agree": 746,
+    "agreement": 0.9626,
+    "first_disagreement": 146,
+    "first_token": 127993
+   },
+   "cad-9814b04d:ours": {
+    "variant": "ours",
+    "positions": 775,
+    "steps": 775,
+    "agree": 741,
+    "agreement": 0.9561,
+    "first_disagreement": 205,
+    "first_token": 127993
+   }
+  }
+ },
+ "t8_mean_agreement": 0.9568,
+ "t8_end_to_end_commit": "553a2e9 (runs/t8b); before_fix5 = 3e60427 (runs/t8a)"
+}
