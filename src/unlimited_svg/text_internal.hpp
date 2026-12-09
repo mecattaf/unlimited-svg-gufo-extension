@@ -359,6 +359,63 @@ inline std::size_t DecoderScratchBytes(const DecoderConfig& c,
       CheckedMul(CheckedMul(CheckedMul(max_keys, c.heads), c.head_dim), 2));
 }
 
+// Page-locked routed expert ids (plan 10 N5 step 2): a device-to-host copy
+// into page-locked memory is asynchronous, so the host waits on an event
+// recorded after the copy while the stream runs the shared experts.
+class PinnedIds {
+public:
+  PinnedIds() = default;
+  ~PinnedIds() { Release(); }
+  PinnedIds(const PinnedIds&) = delete;
+  PinnedIds& operator=(const PinnedIds&) = delete;
+  // Grows only; callers wait for the device first (Scratch::Reserve runs
+  // after GrowRows' hipDeviceSynchronize).
+  void resize(std::size_t count) {
+    if (count <= count_)
+      return;
+    Release();
+    void* memory = nullptr;
+    native::Check(hipHostMalloc(&memory, count * sizeof(std::uint32_t),
+                                hipHostMallocDefault),
+                  "unlimited-svg: allocate page-locked routed ids");
+    data_ = static_cast<std::uint32_t*>(memory);
+    count_ = count;
+  }
+  std::uint32_t* data() noexcept { return data_; }
+  std::uint32_t& operator[](std::size_t i) noexcept { return data_[i]; }
+
+private:
+  void Release() noexcept {
+    if (data_)
+      (void)hipHostFree(data_);
+    data_ = nullptr;
+    count_ = 0;
+  }
+  std::uint32_t* data_ = nullptr;
+  std::size_t count_ = 0;
+};
+
+// The event the host waits on for the routed ids (timing disabled).
+class RoutedEvent {
+public:
+  RoutedEvent() = default;
+  ~RoutedEvent() {
+    if (event_)
+      (void)hipEventDestroy(event_);
+  }
+  RoutedEvent(const RoutedEvent&) = delete;
+  RoutedEvent& operator=(const RoutedEvent&) = delete;
+  hipEvent_t get() {
+    if (!event_)
+      native::Check(hipEventCreateWithFlags(&event_, hipEventDisableTiming),
+                    "unlimited-svg: create the routed-ids event");
+    return event_;
+  }
+
+private:
+  hipEvent_t event_ = nullptr;
+};
+
 // Decoder-owned scratch except the embedding output and the logits, which
 // TextDecoder keeps beside it. Reserve grows only (DeviceBuffer::Resize).
 struct Scratch {
@@ -367,7 +424,9 @@ struct Scratch {
   native::DeviceBuffer gate_up, activation;
   native::DeviceBuffer router_logits, selected, route_weights, routing;
   native::DeviceBuffer sorted_input, sorted_output;
-  std::vector<std::uint32_t> host_selected, host_routing;
+  PinnedIds host_selected;
+  RoutedEvent routed;
+  std::vector<std::uint32_t> host_routing;
   std::vector<std::size_t> counts, offsets, next;
   std::size_t rows = 0;
 

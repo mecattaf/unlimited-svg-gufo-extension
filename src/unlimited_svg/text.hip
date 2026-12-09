@@ -603,11 +603,20 @@ struct TextDecoder::Impl {
     // (c) Read the ids back and group (token, slot) pairs by ascending
     // expert id, as moe_infer's argsort does; within an expert, ascending
     // flattened index (any order only permutes independent GEMM rows).
+    // The copy is asynchronous (page-locked ids): the shared experts (e) are
+    // enqueued before the host waits for the ids, so the GPU runs them during
+    // the host turnaround (plan 10 N5 step 2). They write their own buffer and
+    // the sum (f) keeps its order, so the bits do not change.
     native::Check(hipMemcpyAsync(s.host_selected.data(), selected,
                                  routes * sizeof(std::uint32_t),
                                  hipMemcpyDeviceToHost, stream),
                   "unlimited-svg: read routed experts");
-    native::Check(hipStreamSynchronize(stream),
+    native::Check(hipEventRecord(s.routed.get(), stream),
+                  "unlimited-svg: mark the routed experts");
+    // (e) The two shared experts as one MLP of width shared_intermediate.
+    Mlp(s.norm.data(), w.gate_up.data(), w.down.data(), s.shared.data(), rows,
+        w.width, stream);
+    native::Check(hipEventSynchronize(s.routed.get()),
                   "unlimited-svg: group routed experts");
     std::fill(s.counts.begin(), s.counts.end(), std::size_t{0});
     for (std::size_t i = 0; i < routes; ++i) {
@@ -682,10 +691,7 @@ struct TextDecoder::Impl {
     detail::WeightedSum(s.sorted_output.data(), positions, route_weights,
                         s.branch.data(), rows, top_k, c.hidden, kExpertSumOrder,
                         stream);
-    // (e) The two shared experts as one MLP of width shared_intermediate.
-    Mlp(s.norm.data(), w.gate_up.data(), w.down.data(), s.shared.data(), rows,
-        w.width, stream);
-    // (f) ffn = bf16(weighted + shared).
+    // (f) ffn = bf16(weighted + shared), the shared experts of (e).
     native::Add(s.branch.data(), s.shared.data(), s.branch.data(),
                 rows * c.hidden, 1.F, stream);
   }
@@ -732,11 +738,16 @@ struct TextDecoder::Impl {
       Observe(observer, stream, prefix + ".router.weights", route_weights, rows,
               top_k, StageDtype::kFloat32);
     }
+    // As Moe: the shared experts run while the host waits for the ids.
     native::Check(hipMemcpyAsync(s.host_selected.data(), selected,
                                  routes * sizeof(std::uint32_t),
                                  hipMemcpyDeviceToHost, stream),
                   "unlimited-svg: read routed experts");
-    native::Check(hipStreamSynchronize(stream),
+    native::Check(hipEventRecord(s.routed.get(), stream),
+                  "unlimited-svg: mark the routed experts");
+    MlpF32(F(s.norm), w.gate_up.data(), w.down.data(), F(s.shared), rows,
+           w.width, stream);
+    native::Check(hipEventSynchronize(s.routed.get()),
                   "unlimited-svg: group routed experts");
     std::fill(s.counts.begin(), s.counts.end(), std::size_t{0});
     for (std::size_t i = 0; i < routes; ++i) {
@@ -807,8 +818,6 @@ struct TextDecoder::Impl {
     detail::WeightedSumF32(sorted_output, positions, route_weights,
                            F(s.branch), rows, top_k, c.hidden, kExpertSumOrder,
                            stream);
-    MlpF32(F(s.norm), w.gate_up.data(), w.down.data(), F(s.shared), rows,
-           w.width, stream);
     native::AddF32(F(s.branch), F(s.shared), F(s.branch), rows * c.hidden,
                    stream);
   }

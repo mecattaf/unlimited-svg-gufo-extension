@@ -839,9 +839,13 @@ struct Blas::Impl {
            std::unique_ptr<Plan>>
       plans;
   std::map<std::tuple<bool, std::size_t, std::size_t, std::size_t, std::size_t,
+                      std::size_t, bool>,
+           std::unique_ptr<Plan>>
+      attention_plans;
+  std::map<std::tuple<bool, std::size_t, std::size_t, std::size_t, std::size_t,
                       std::size_t>,
            std::unique_ptr<Plan>>
-      attention_plans, head_major_plans;
+      head_major_plans;
   // Vision batched products: (scores?, batch, queries, keys, dimension, and
   // the batch and row strides of A, B and D).
   std::map<std::tuple<bool, std::size_t, std::size_t, std::size_t, std::size_t,
@@ -938,16 +942,20 @@ struct Blas::Impl {
     plan->algorithm = result.algo;
     return *plans.emplace(key, std::move(plan)).first->second;
   }
+  // strided_values (one-query PV, key heads == query heads): the value
+  // operand is read in place from the token-major cache (ld heads * dim,
+  // batch stride dim) instead of from the repeat_kv().contiguous() copy.
   Plan& ResolveAttention(bool query_key, std::size_t queries, std::size_t keys,
                          std::size_t heads, std::size_t key_heads,
-                         std::size_t dimension) {
-    const auto key =
-        std::make_tuple(query_key, queries, keys, heads, key_heads, dimension);
+                         std::size_t dimension, bool strided_values = false) {
+    const auto key = std::make_tuple(query_key, queries, keys, heads, key_heads,
+                                     dimension, strided_values);
     if (auto found = attention_plans.find(key); found != attention_plans.end())
       return *found->second;
     const auto inner = query_key ? dimension : keys;
     const auto out_width = query_key ? keys : dimension;
     const bool repeated_pv = !query_key && queries == 1;
+    const bool strided_pv = repeated_pv && strided_values;
     auto plan = std::make_unique<Plan>();
     LtCheck(hipblasLtMatmulDescCreate(&plan->operation, HIPBLAS_COMPUTE_32F,
                                       HIP_R_32F),
@@ -964,7 +972,8 @@ struct Blas::Impl {
             "set unlimited-svg attention operationB");
     LtCheck(hipblasLtMatrixLayoutCreate(
                 &plan->weight, HIP_R_16BF, dimension, keys,
-                Int(repeated_pv ? dimension : key_heads * dimension)),
+                Int(repeated_pv && !strided_pv ? dimension
+                                               : key_heads * dimension)),
             "create unlimited-svg attention value layout");
     LtCheck(
         hipblasLtMatrixLayoutCreate(&plan->input, HIP_R_16BF, inner, queries,
@@ -977,8 +986,10 @@ struct Blas::Impl {
     const int batch = Int(repeated_pv ? heads : heads / key_heads);
     for (const auto [layout, stride] :
          {std::pair{plan->weight,
-                    repeated_pv ? static_cast<std::int64_t>(keys * dimension)
-                                : std::int64_t{0}},
+                    strided_pv ? static_cast<std::int64_t>(dimension)
+                    : repeated_pv
+                        ? static_cast<std::int64_t>(keys * dimension)
+                        : std::int64_t{0}},
           std::pair{plan->input, static_cast<std::int64_t>(inner)},
           std::pair{plan->output, static_cast<std::int64_t>(out_width)}}) {
       LtCheck(hipblasLtMatrixLayoutSetAttribute(
@@ -1592,6 +1603,19 @@ void Blas::Attention(
         heads_output, static_cast<Bf16*>(output), count, queries, heads,
         dimension);
     Check(hipGetLastError(), "launch unlimited-svg head-major output copy");
+    return;
+  }
+  if (queries == 1 && key_heads == heads) {
+    // Plan 10 N5 step 1: with one KV head per query head the copy below is a
+    // layout change only; PV reads the strided cache in place.
+    auto& pv = impl_->ResolveAttention(false, queries, keys, heads, key_heads,
+                                       dimension, true);
+    LtCheck(hipblasLtMatmul(impl_->handle, pv.operation, &alpha, value,
+                            pv.weight, scores, pv.input, &beta, output,
+                            pv.output, output, pv.output, &pv.algorithm,
+                            impl_->workspace.data(), impl_->workspace.size(),
+                            stream),
+            "unlimited-svg one-query PV bmm on the strided cache");
     return;
   }
   auto& pv = impl_->ResolveAttention(false, queries, keys, heads, key_heads,
