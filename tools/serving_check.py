@@ -497,7 +497,11 @@ class Run:
 
 
 def port_free(port: int) -> bool:
+    # SO_REUSEADDR: the previous server's closed connections stay in TIME_WAIT for
+    # up to 60 s and would otherwise make a free port look taken; a listener
+    # still makes the bind fail.
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             probe.bind(("127.0.0.1", port))
         except OSError:
