@@ -808,8 +808,7 @@ void BroadcastWiden(const void* bias, float* output, std::size_t rows,
   Check(hipGetLastError(), "launch unlimited-svg FP32 bias broadcast");
 }
 
-// ---- FloatBlas
-// ----------------------------------------------------------------
+// ---- FloatBlas -----------------------------------------------------------
 
 namespace {
 
