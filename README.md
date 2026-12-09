@@ -108,8 +108,11 @@ base64 -w0 drawing.png | jq -Rs '. as $png | {
   (`repeat_penalty`, `repeat_last_n`, `frequency_penalty`,
   `presence_penalty`); a request that sets only `temperature` keeps top_k 0,
   top_p 1 and min_p 0. Gufo's server ignores fields it does not know before
-  the extension sees the request, so vLLM's `repetition_penalty` has no
-  effect: use `repeat_penalty`.
+  the extension sees the request, so vLLM's `repetition_penalty` (and
+  `no_repeat_ngram_size`, `min_tokens`, ...) has no effect: use
+  `repeat_penalty`. `n` other than 1, `logit_bias` and llama.cpp samplers
+  such as `mirostat` are refused with HTTP 400. Checked through the server:
+  [docs/artifacts/request-parameters.json](docs/artifacts/request-parameters.json).
 - **`--svg-loop-guard on`** ends a generation whose last 256 tokens repeat
   with a period of at most 8 tokens (Limn's detector, checked every 16
   tokens), instead of letting it run to `max_tokens`. It only stops: no token

@@ -6,7 +6,9 @@ Usage (compute host, as a GPU step; starts and stops its own servers):
         --fixtures tests/fixtures --out DIR [--port 18751] [--expect-diagram FILE]
 
 Starts `GUFO serve llm ... --trace DIR/trace.jsonl --svg-loop-guard on`, reads /props, and sends
-short requests with the sample diagram (max_tokens 48 unless noted), each varying sampling fields.
+requests with the sample diagram, each varying sampling fields: max_tokens 600 for the accepted
+ones (the greedy reply ends at 469 tokens; 48 tokens of SVG header proved too few to show a change),
+48 for the ones Gufo refuses.
 Gufo's generation trace records the sampling each request actually ran with, so for each request
 the report holds the HTTP status, the error if any, the content's SHA-256 and the traced sampling.
 One request without max_tokens runs to the end and, with --expect-diagram, is compared with the
@@ -89,18 +91,19 @@ def stop(child, log):
 
 
 # name -> (extra request fields, max_tokens or None for the server's default)
+LONG = 600
 CASES = [
-    ("greedy", {}, 48),
-    ("temperature_only", {"temperature": 0.5, "seed": 11}, 48),
-    ("temperature_explicit_defaults", {"temperature": 0.5, "seed": 11, "top_k": 0, "top_p": 1.0, "min_p": 0.0}, 48),
-    ("temperature_other_seed", {"temperature": 0.5, "seed": 12}, 48),
-    ("temperature_top_k_top_p_min_p", {"temperature": 0.5, "seed": 11, "top_k": 5, "top_p": 0.9, "min_p": 0.1}, 48),
-    ("repeat_penalty", {"repeat_penalty": 1.3}, 48),
-    ("repetition_penalty_vllm", {"repetition_penalty": 1.3}, 48),
-    ("frequency_presence_penalty", {"frequency_penalty": 0.5, "presence_penalty": 0.5}, 48),
+    ("greedy", {}, LONG),
+    ("temperature_only", {"temperature": 0.5, "seed": 11}, LONG),
+    ("temperature_explicit_defaults", {"temperature": 0.5, "seed": 11, "top_k": 0, "top_p": 1.0, "min_p": 0.0}, LONG),
+    ("temperature_other_seed", {"temperature": 0.5, "seed": 12}, LONG),
+    ("temperature_top_k_top_p_min_p", {"temperature": 0.5, "seed": 11, "top_k": 5, "top_p": 0.9, "min_p": 0.1}, LONG),
+    ("repeat_penalty", {"repeat_penalty": 1.3}, LONG),
+    ("repetition_penalty_vllm", {"repetition_penalty": 1.3}, LONG),
+    ("frequency_presence_penalty", {"frequency_penalty": 0.5, "presence_penalty": 0.5}, LONG),
     ("vllm_only_fields", {"no_repeat_ngram_size": 20, "min_tokens": 10, "length_penalty": 1.0, "best_of": 1,
                           "use_beam_search": False, "stop_token_ids": [5], "skip_special_tokens": True,
-                          "include_stop_str_in_output": False, "top_a": 0.0}, 48),
+                          "include_stop_str_in_output": False, "top_a": 0.0}, LONG),
     ("max_completion_tokens", {"max_completion_tokens": 16}, None),
     ("n_2", {"n": 2}, 48),
     ("mirostat_2", {"mirostat": 2}, 48),
@@ -154,6 +157,12 @@ def main():
                 entry.update(finish_reason=choice.get("finish_reason"), usage=document.get("usage"),
                              content_sha256=hashlib.sha256(content.encode()).hexdigest(),
                              content_head=content[:80])
+                if name == "greedy":
+                    greedy = content
+                elif max_tokens == LONG:
+                    entry["same_as_greedy"] = content == greedy
+                    entry["common_prefix_chars"] = next(
+                        (i for i, (a, b) in enumerate(zip(content, greedy)) if a != b), min(len(content), len(greedy)))
                 if name == "no_max_tokens" and args.expect_diagram:
                     entry["equals_expected_diagram"] = content == args.expect_diagram.read_text(encoding="utf-8")
             else:
