@@ -1,0 +1,41 @@
+{
+  "date": "2026-12-09",
+  "gufo": "0.41.0 (06aea4c), Extension API 0.3.76",
+  "command": "UNLIMITED_SVG_SCRATCH=<dir> sh tools/dev/check.sh configure (on a copy of the tree with one edit to extension.json, fresh build directory)",
+  "positive": {
+    "result": "configured",
+    "last_line": "-- Generating done (0.0s)",
+    "log": "logs/t1-positive-1.log"
+  },
+  "negatives": [
+    {
+      "id": "N1",
+      "edit": "api_version -> \">= 0.3.76, < 0.4.0\"",
+      "result": "rejected at configure",
+      "message": "CMake Error at cmake/GufoExtension.cmake:138 (message): extension metadata: api_version must be >= MAJOR.MINOR.REVISION",
+      "log": "logs/t1-N1-1.log"
+    },
+    {
+      "id": "N2",
+      "edit": "api_version -> \">= 0.3.77\"",
+      "result": "rejected at configure",
+      "message": "CMake Error at cmake/GufoExtension.cmake:149 (message): extension metadata: incompatible API version/revision >= 0.3.77; runtime 0.3.76",
+      "log": "logs/t1-N2-1.log"
+    },
+    {
+      "id": "N3",
+      "edit": "targets.gufo_unlimited_svg.requires -> [\"hip\"]",
+      "result": "rejected at configure",
+      "message": "CMake Error at cmake/GufoExtension.cmake:226 (message): extension metadata: registration target must be an unconditional library",
+      "log": "logs/t1-N3-1.log"
+    },
+    {
+      "id": "N4",
+      "edit": "providers[0].capability -> \"image_to_text\"",
+      "result": "rejected at configure",
+      "message": "CMake Error at cmake/GufoExtension.cmake:244 (message): extension metadata: unknown capability image_to_text",
+      "log": "logs/t1-N4-1.log"
+    }
+  ],
+  "log_root": "/var/tmp/gufo-unlimited-svg on strix-coordinator"
+}
