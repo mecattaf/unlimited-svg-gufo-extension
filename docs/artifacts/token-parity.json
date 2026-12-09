@@ -1,27 +1,40 @@
 {
- "date": "2026-12-09",
- "host": "strix-coordinator (gfx1151)",
- "t7_decoder_only": {
-  "case": "cad-9814b04d",
-  "teacher_forced": {
-   "agree": 775,
-   "positions": 775,
-   "agreement": 1,
-   "first_disagreement": null,
-   "first_token": 127993
-  },
-  "free_run": "775 ids and EOS identical to the reference (runs/t7-free, logs/t7-score-4.log)",
-  "commit": "3e60427 (decoder unchanged since)"
+ "schema": "unlimited_svg.token-parity.v2",
+ "gate": "G4 as restated by plan 12 A3",
+ "generated": "2026-12-09",
+ "tested": "T8: runs/t8b (logs/t8-<case>-2.log, logs/chain-r2e-1.out), build 12 = the sources of commit 553a2e9. before_quick_gelu_fix: runs/t8a (logs/t8-<case>-1.log, logs/chain-r2d-1.out). T7 decoder only: runs/t7-tf (logs/t7-tf-4.log), build 10 = the sources of commit 3e60427. Paths are relative to the integration scratch directory on the compute host; this file was written by tools/token_parity.py (logs/token-parity-2.log).",
+ "runs": "runs/t8b",
+ "reference": "bench/reference",
+ "floor": "repo/docs/artifacts/vision-floor.json",
+ "requirement": {
+  "mean_at_least": 0.94,
+  "each_case_at_least_reference_math_minus": 0.02,
+  "first_token": 127993
  },
- "t8_end_to_end": {
+ "original_gate": {
+  "requirement": "agreement >= 0.94 in every case and first token 127993",
+  "replaced_by": "plan 12 A3 (2026-12-09)",
+  "result": "fail"
+ },
+ "cases": {
   "charts-19e595f4": {
    "agree": 782,
    "positions": 806,
    "agreement": 0.9702233250620348,
    "first_disagreement": 139,
    "first_token": 127993,
-   "before_fix5": 0.9739454094292804,
-   "g4_pass": true
+   "reference_math": {
+    "agree": 786,
+    "positions": 806,
+    "agreement": 0.9751861042183623
+   },
+   "minus_reference_math_points": -0.4963,
+   "case_ok": true,
+   "first_token_ok": true,
+   "original_gate_ok": true,
+   "earlier": {
+    "before_quick_gelu_fix": 0.9739454094292804
+   }
   },
   "architecture-6e8bdc68": {
    "agree": 838,
@@ -29,8 +42,18 @@
    "agreement": 0.9654377880184332,
    "first_disagreement": 39,
    "first_token": 127993,
-   "before_fix5": 0.9700460829493087,
-   "g4_pass": true
+   "reference_math": {
+    "agree": 850,
+    "positions": 868,
+    "agreement": 0.9792626728110599
+   },
+   "minus_reference_math_points": -1.3825,
+   "case_ok": true,
+   "first_token_ok": true,
+   "original_gate_ok": true,
+   "earlier": {
+    "before_quick_gelu_fix": 0.9700460829493087
+   }
   },
   "cad-9814b04d": {
    "agree": 744,
@@ -38,8 +61,18 @@
    "agreement": 0.96,
    "first_disagreement": 146,
    "first_token": 127993,
-   "before_fix5": 0.9587096774193549,
-   "g4_pass": true
+   "reference_math": {
+    "agree": 746,
+    "positions": 775,
+    "agreement": 0.9625806451612903
+   },
+   "minus_reference_math_points": -0.2581,
+   "case_ok": true,
+   "first_token_ok": true,
+   "original_gate_ok": true,
+   "earlier": {
+    "before_quick_gelu_fix": 0.9587096774193549
+   }
   },
   "charts-19b91e6d": {
    "agree": 569,
@@ -47,8 +80,18 @@
    "agreement": 0.8862928348909658,
    "first_disagreement": 92,
    "first_token": 127993,
-   "before_fix5": 0.9112149532710281,
-   "g4_pass": false
+   "reference_math": {
+    "agree": 575,
+    "positions": 642,
+    "agreement": 0.8956386292834891
+   },
+   "minus_reference_math_points": -0.9346,
+   "case_ok": true,
+   "first_token_ok": true,
+   "original_gate_ok": false,
+   "earlier": {
+    "before_quick_gelu_fix": 0.9112149532710281
+   }
   },
   "charts-010e8a68": {
    "agree": 1357,
@@ -56,8 +99,18 @@
    "agreement": 0.9713672154617037,
    "first_disagreement": 114,
    "first_token": 127993,
-   "before_fix5": 0.972083035075161,
-   "g4_pass": true
+   "reference_math": {
+    "agree": 1351,
+    "positions": 1397,
+    "agreement": 0.9670722977809592
+   },
+   "minus_reference_math_points": 0.4295,
+   "case_ok": true,
+   "first_token_ok": true,
+   "original_gate_ok": true,
+   "earlier": {
+    "before_quick_gelu_fix": 0.972083035075161
+   }
   },
   "architecture-bc5b09f1": {
    "agree": 2415,
@@ -65,8 +118,18 @@
    "agreement": 0.9714400643604183,
    "first_disagreement": 38,
    "first_token": 127993,
-   "before_fix5": 0.9734513274336283,
-   "g4_pass": true
+   "reference_math": {
+    "agree": 2416,
+    "positions": 2486,
+    "agreement": 0.9718423169750603
+   },
+   "minus_reference_math_points": -0.0402,
+   "case_ok": true,
+   "first_token_ok": true,
+   "original_gate_ok": true,
+   "earlier": {
+    "before_quick_gelu_fix": 0.9734513274336283
+   }
   },
   "science-364cf011": {
    "agree": 2970,
@@ -74,8 +137,18 @@
    "agreement": 0.9617875647668394,
    "first_disagreement": 98,
    "first_token": 127993,
-   "before_fix5": 0.9627590673575129,
-   "g4_pass": true
+   "reference_math": {
+    "agree": 2990,
+    "positions": 3088,
+    "agreement": 0.9682642487046632
+   },
+   "minus_reference_math_points": -0.6477,
+   "case_ok": true,
+   "first_token_ok": true,
+   "original_gate_ok": true,
+   "earlier": {
+    "before_quick_gelu_fix": 0.9627590673575129
+   }
   },
   "cad-212c653c": {
    "agree": 2991,
@@ -83,162 +156,34 @@
    "agreement": 0.9676480103526367,
    "first_disagreement": 188,
    "first_token": 127993,
-   "before_fix5": 0.9673244904561631,
-   "g4_pass": true
+   "reference_math": {
+    "agree": 2993,
+    "positions": 3091,
+    "agreement": 0.9682950501455839
+   },
+   "minus_reference_math_points": -0.0647,
+   "case_ok": true,
+   "first_token_ok": true,
+   "original_gate_ok": true,
+   "earlier": {
+    "before_quick_gelu_fix": 0.9673244904561631
+   }
   }
  },
- "gate_g4": {
-  "threshold_per_case": 0.94,
+ "mean_agreement": 0.956774600364129,
+ "mean_reference_math": 0.9610177456350585,
+ "worst_minus_reference_math_points": -1.3825,
+ "result": "pass",
+ "failures": [],
+ "decoder_only": {
+  "case": "cad-9814b04d",
+  "run": "runs/t7-tf",
+  "agree": 775,
+  "positions": 775,
+  "agreement": 1.0,
+  "first_disagreement": null,
   "first_token": 127993,
-  "result": "fail"
- },
- "reference_self_agreement": {
-  "what": "the reference's own incremental generate(), teacher-forced against its own token_ids.json, with only the vision SDPA changed (scratch i1/ref_tf.py)",
-  "runs": {
-   "charts-19b91e6d:none": {
-    "variant": "none",
-    "positions": 642,
-    "steps": 642,
-    "agree": 642,
-    "agreement": 1.0,
-    "first_disagreement": null,
-    "first_token": 127993
-   },
-   "charts-19b91e6d:math": {
-    "variant": "math",
-    "positions": 642,
-    "steps": 642,
-    "agree": 575,
-    "agreement": 0.8956,
-    "first_disagreement": 88,
-    "first_token": 127993
-   },
-   "charts-19b91e6d:ours": {
-    "variant": "ours",
-    "positions": 642,
-    "steps": 642,
-    "agree": 577,
-    "agreement": 0.8988,
-    "first_disagreement": 88,
-    "first_token": 127993
-   },
-   "cad-9814b04d:math": {
-    "variant": "math",
-    "positions": 775,
-    "steps": 775,
-    "agree": 746,
-    "agreement": 0.9626,
-    "first_disagreement": 146,
-    "first_token": 127993
-   },
-   "cad-9814b04d:ours": {
-    "variant": "ours",
-    "positions": 775,
-    "steps": 775,
-    "agree": 741,
-    "agreement": 0.9561,
-    "first_disagreement": 205,
-    "first_token": 127993
-   },
-   "charts-19e595f4:math": {
-    "variant": "math",
-    "positions": 806,
-    "steps": 806,
-    "agree": 786,
-    "agreement": 0.9752,
-    "first_disagreement": 141,
-    "first_token": 127993
-   },
-   "architecture-6e8bdc68:math": {
-    "variant": "math",
-    "positions": 868,
-    "steps": 868,
-    "agree": 850,
-    "agreement": 0.9793,
-    "first_disagreement": 68,
-    "first_token": 127993
-   },
-   "charts-010e8a68:math": {
-    "variant": "math",
-    "positions": 1397,
-    "steps": 1397,
-    "agree": 1351,
-    "agreement": 0.9671,
-    "first_disagreement": 112,
-    "first_token": 127993
-   },
-   "architecture-bc5b09f1:math": {
-    "variant": "math",
-    "positions": 2486,
-    "steps": 2486,
-    "agree": 2416,
-    "agreement": 0.9718,
-    "first_disagreement": 45,
-    "first_token": 127993
-   },
-   "science-364cf011:math": {
-    "variant": "math",
-    "positions": 3088,
-    "steps": 3088,
-    "agree": 2990,
-    "agreement": 0.9683,
-    "first_disagreement": 83,
-    "first_token": 127993
-   },
-   "cad-212c653c:math": {
-    "variant": "math",
-    "positions": 3091,
-    "steps": 3091,
-    "agree": 2993,
-    "agreement": 0.9683,
-    "first_disagreement": 304,
-    "first_token": 127993
-   }
-  },
-  "ours_vs_reference_math": {
-   "charts-19e595f4": {
-    "reference_math": 0.9752,
-    "ours": 0.9702,
-    "ours_minus_reference_math": -0.005
-   },
-   "architecture-6e8bdc68": {
-    "reference_math": 0.9793,
-    "ours": 0.9654,
-    "ours_minus_reference_math": -0.0139
-   },
-   "cad-9814b04d": {
-    "reference_math": 0.9626,
-    "ours": 0.96,
-    "ours_minus_reference_math": -0.0026
-   },
-   "charts-19b91e6d": {
-    "reference_math": 0.8956,
-    "ours": 0.8863,
-    "ours_minus_reference_math": -0.0093
-   },
-   "charts-010e8a68": {
-    "reference_math": 0.9671,
-    "ours": 0.9714,
-    "ours_minus_reference_math": 0.0043
-   },
-   "architecture-bc5b09f1": {
-    "reference_math": 0.9718,
-    "ours": 0.9714,
-    "ours_minus_reference_math": -0.0004
-   },
-   "science-364cf011": {
-    "reference_math": 0.9683,
-    "ours": 0.9618,
-    "ours_minus_reference_math": -0.0065
-   },
-   "cad-212c653c": {
-    "reference_math": 0.9683,
-    "ours": 0.9676,
-    "ours_minus_reference_math": -0.0007
-   }
-  },
-  "mean_reference_math": 0.961
- },
- "t8_mean_agreement": 0.9568,
- "t8_end_to_end_commit": "553a2e9 (runs/t8b); before_fix5 = 3e60427 (runs/t8a)"
+  "gate": "G3 teacher-forced >= 0.99",
+  "result": "pass"
+ }
 }

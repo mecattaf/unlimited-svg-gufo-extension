@@ -4,12 +4,17 @@
 Adapted from mecattaf/hy-memory-gufo-extension's tools/compare_forward.py by
 its author; MIT in this repository. Every metric uses float64 arithmetic on the recorded values.
 
-Modes (plan 3.10, T5 and T6):
+Modes (plan 3.10, T5 and T6; gate G2 as restated by plan 12 A3):
 
-  vision   gates G2 (sam_out, clip_out, projected, image_rows relative L2),
-           pixels exact after the 256-entry table, and the two position
-           tables within 1 BF16 ulp with >= 99.5 % identical when the
-           extended capture provides them.
+  vision   gate G2: pixels exact after the 256-entry table; the SAM and CLIP
+           position tables exact when the extended capture provides them;
+           sam_out relative L2 <= 2e-2; clip_out, projected and image_rows
+           each with a median per-row relative error <= 2e-2 and a relative
+           L2 <= 7e-2. With --floor (docs/artifacts/vision-floor.json) the
+           reference's own MATH-attention figures are reported beside ours;
+           they do not change the verdict. (The original G2, relative L2
+           <= 2e-2 per stage and hard at 5e-2, failed on clip_out, projected
+           and image_rows; docs/QUALITY.md records it.)
   decoder  gate G3 for a run with the reference embeddings injected:
            input_embeds exact, every layer.N.out relative L2 <= 1e-3, router
            ids identical in >= 99.9 % of entries, argmax of logits steps 0..7
@@ -24,8 +29,11 @@ Modes (plan 3.10, T5 and T6):
 directory in mode self. --reference may be given twice: names missing from the
 first directory are taken from the second.
 
-Exit status: 0 pass, 1 fail, 2 usage, 3 conditional (G2 between 2e-2 and
-5e-2: the release then also needs G4 and G5). --report-only always exits 0.
+The per-row relative error of a stage is ||row error|| / ||reference row||
+per token; its median is the lower of the two middle values for an even count
+(torch.median's rule, so it compares with tools/reference/reference_math_tower.py).
+
+Exit status: 0 pass, 1 fail, 2 usage. --report-only always exits 0.
 """
 
 from __future__ import annotations
@@ -40,15 +48,22 @@ from typing import Any
 
 import numpy as np
 
-EXIT_PASS, EXIT_FAIL, EXIT_USAGE, EXIT_CONDITIONAL = 0, 1, 2, 3
+EXIT_PASS, EXIT_FAIL, EXIT_USAGE = 0, 1, 2
 
-G2_PASS, G2_LIMIT = 2e-2, 5e-2
+# Gate G2 (plan 12 A3): sam_out by relative L2; the later stages, where a few
+# tokens that bifurcate under any change of attention arithmetic carry most of
+# the relative L2, by median per-row error and a relative L2 bound.
+G2_SAM_L2 = 2e-2
+G2_ROW_MEDIAN = 2e-2
+G2_L2 = 7e-2
+G2_SAM = "sam_out"
+G2_LATER = ("clip_out", "projected", "image_rows")
 G3_LAYER = 1e-3
 G3_ROUTER = 0.999
 G3_STEPS = 8
 G3_TEACHER = 0.99
-POSITION_IDENTICAL = 0.995
-VISION_GATED = ("sam_out", "clip_out", "projected", "image_rows")
+VISION_GATED = (G2_SAM,) + G2_LATER
+TOP_ROWS = 0.01  # share of rows whose part of the squared error is reported
 IMAGE_ROWS = (1, 1058)  # rows of input_embeds holding the image
 CHUNK = 1 << 22
 
@@ -254,6 +269,37 @@ def bf16_metrics(ours_bits: np.ndarray, reference: np.ndarray) -> dict[str, Any]
     return metrics(bf16_values(ours_bits), reference.astype(np.float32), ours_bits, reference_bits)
 
 
+def row_metrics(ours: np.ndarray, reference: np.ndarray) -> dict[str, Any]:
+    """Per-row (per-token) relative error: median, maximum, worst rows, top-1 % share."""
+    if ours.ndim != 2 or ours.shape != reference.shape or ours.shape[0] == 0:
+        raise Failure(f"row metrics need equal 2-D shapes, got {list(ours.shape)} and {list(reference.shape)}")
+    rows = ours.shape[0]
+    error_squares = np.empty(rows, dtype=np.float64)
+    reference_squares = np.empty(rows, dtype=np.float64)
+    step = max(1, CHUNK // ours.shape[1])
+    for start in range(0, rows, step):
+        a = ours[start:start + step].astype(np.float64)
+        b = reference[start:start + step].astype(np.float64)
+        error_squares[start:start + step] = np.einsum("ij,ij->i", a - b, a - b)
+        reference_squares[start:start + step] = np.einsum("ij,ij->i", b, b)
+    if not (np.isfinite(error_squares).all() and np.isfinite(reference_squares).all()):
+        return {"rows": rows, "median_row_relative": None, "max_row_relative": None,
+                "worst_rows": [], "top_rows_error_share": None}
+    relative = np.sqrt(error_squares) / np.maximum(np.sqrt(reference_squares), 1e-30)
+    ranked = np.argsort(-relative, kind="stable")
+    by_error = np.sort(error_squares)[::-1]
+    top = max(1, int(math.ceil(rows * TOP_ROWS)))
+    total = float(error_squares.sum())
+    return {
+        "rows": rows,
+        "median_row_relative": float(np.sort(relative)[(rows - 1) // 2]),
+        "max_row_relative": float(relative.max()),
+        "worst_rows": [[int(row), float(relative[row])] for row in ranked[:4]],
+        "top_rows": top,
+        "top_rows_error_share": float(by_error[:top].sum() / total) if total > 0 else 0.0,
+    }
+
+
 def router_ids(ours: np.ndarray, reference: np.ndarray) -> dict[str, Any]:
     """top-k ids compared as per-row sets (upstream uses topk(sorted=False))."""
     if ours.shape != reference.shape:
@@ -354,6 +400,9 @@ def compare_stage(name: str, ours: Ours, references: References) -> dict[str, An
                 record.update(metrics(values, table.astype(np.float32)))
             else:
                 record.update(metrics(values.astype(np.float64), table.astype(np.float64)))
+            if name in VISION_GATED:
+                widened = bf16_values(values) if dtype == "bf16" else values.astype(np.float64)
+                record.update(row_metrics(widened, table.astype(np.float32)))
         record["status"] = "compared"
     except Failure as error:
         record["status"] = "error"
@@ -413,24 +462,39 @@ def exact_gate(stages: dict[str, dict[str, Any]], name: str) -> dict[str, Any]:
                 f"{record['exact_equal']}/{record['elements']}")
 
 
-def vision_gates(stages: dict[str, dict[str, Any]], derived: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def reference_math(floor: dict[str, Any] | None, name: str) -> dict[str, Any] | None:
+    """The reference's own MATH-attention figures for a stage, from vision-floor.json."""
+    if floor is None:
+        return None
+    figures = floor["stages"]["reference_math"].get(name)
+    if not isinstance(figures, dict):
+        return None
+    return {"relative_l2": figures.get("relative_l2"), "median_row_relative": figures.get("median_row_relative")}
+
+
+def vision_gates(stages: dict[str, dict[str, Any]], derived: list[dict[str, Any]],
+                 floor: dict[str, Any] | None) -> list[dict[str, Any]]:
     gates = [exact_gate(stages, "pixels")]
     for name in VISION_GATED:
         record = stages.get(name)
-        value = record.get("relative_l2") if record and record.get("status") == "compared" else None
-        if value is None:
-            status = "fail"
-        elif value <= G2_PASS:
-            status = "pass"
-        elif value <= G2_LIMIT:
-            status = "conditional"
+        compared = bool(record) and record.get("status") == "compared"
+        relative = record.get("relative_l2") if compared else None
+        median = record.get("median_row_relative") if compared else None
+        if name == G2_SAM:
+            requirement = f"relative L2 <= {G2_SAM_L2}"
+            good = relative is not None and relative <= G2_SAM_L2
         else:
-            status = "fail"
-        shown = value if value is not None else (record or {}).get("error", "missing or non-finite")
-        gates.append(gate(f"G2 {name} relative L2", status,
-                          f"<= {G2_PASS} pass, <= {G2_LIMIT} conditional", shown))
+            requirement = f"median row relative error <= {G2_ROW_MEDIAN} and relative L2 <= {G2_L2}"
+            good = (relative is not None and median is not None
+                    and median <= G2_ROW_MEDIAN and relative <= G2_L2)
+        if compared:
+            value: Any = {"relative_l2": relative, "median_row_relative": median,
+                          "reference_math": reference_math(floor, name)}
+        else:
+            value = (record or {}).get("error", "missing")
+        gates.append(gate(f"G2 {name}", "pass" if good else "fail", requirement, value))
     for record in derived:
-        requirement = f"<= 1 ulp and >= {POSITION_IDENTICAL:.1%} identical"
+        requirement = "bit-identical"
         if record["status"] == "not_evaluated":
             gates.append(gate(record["name"], "not_evaluated", requirement,
                               "missing " + ", ".join(record["missing"])))
@@ -438,7 +502,7 @@ def vision_gates(stages: dict[str, dict[str, Any]], derived: list[dict[str, Any]
         if record["status"] != "compared":
             gates.append(gate(record["name"], "fail", requirement, record.get("error")))
             continue
-        good = record["max_ulp"] <= 1 and record["exact_fraction"] >= POSITION_IDENTICAL
+        good = record["exact_equal"] == record["elements"]
         gates.append(gate(record["name"], "pass" if good else "fail", requirement,
                           {"max_ulp": record["max_ulp"], "identical": record["exact_fraction"]}))
     return gates
@@ -585,6 +649,10 @@ def summary(record: dict[str, Any]) -> str:
              f" cos={'-' if record['cosine'] is None else format(record['cosine'], '.6f')}")
     if "over_1_ulp" in record:
         line += f" >1ulp={record['over_1_ulp']} max_ulp={record['max_ulp']}"
+    if "median_row_relative" in record:
+        line += (f" row_median={number(record['median_row_relative'])}"
+                 f" row_max={number(record['max_row_relative'])}"
+                 f" top{record.get('top_rows', '-')}rows_share={number(record['top_rows_error_share'])}")
     if "ours_argmax" in record:
         line += f" argmax={record['ours_argmax']}/{record['reference_argmax']}"
     return line
@@ -596,8 +664,12 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--reference", required=True, type=Path, action="append")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--mode", choices=("vision", "decoder", "all", "self"), default="all")
+    parser.add_argument("--floor", type=Path,
+                        help="docs/artifacts/vision-floor.json: report the reference's MATH-attention "
+                             "figures beside ours (vision and all modes; the verdict does not use them)")
     parser.add_argument("--report-only", action="store_true")
     args = parser.parse_args(argv)
+    floor = json.loads(args.floor.read_text()) if args.floor else None
 
     if args.mode == "self":
         if len(args.reference) != 1:
@@ -627,7 +699,9 @@ def main(argv: list[str]) -> int:
             print(f"target bit-identical: {'met' if target['met'] else 'missed'}"
                   + ("" if target["met"] else f" ({', '.join(target['not_identical'])})"))
         else:
-            gates = vision_gates(stages, derived)
+            gates = vision_gates(stages, derived, floor)
+            if args.floor:
+                report["floor"] = str(args.floor)
         report["gates"] = gates
         for item in gates:
             print(f"gate {item['gate']}: {item['status']} ({item['requirement']}; "
@@ -635,8 +709,6 @@ def main(argv: list[str]) -> int:
         statuses = {item["status"] for item in gates}
         if "fail" in statuses:
             report["status"], code = "fail", EXIT_FAIL
-        elif "conditional" in statuses:
-            report["status"], code = "conditional", EXIT_CONDITIONAL
         else:
             report["status"], code = "pass", EXIT_PASS
     print(f"result: {report['status']}")

@@ -1,0 +1,1548 @@
+{
+ "mode": "decoder",
+ "ours": "runs/t6-decoder/stages",
+ "references": [
+  "bench/reference/cad-9814b04d/tensors",
+  "runs/ref-ext/cad-9814b04d/tensors"
+ ],
+ "stages": [
+  {
+   "name": "input_embeds",
+   "reference": "input_embeds",
+   "dtype": "bf16",
+   "reference_shape": [
+    1,
+    1060,
+    1280
+   ],
+   "shape": [
+    1060,
+    1280
+   ],
+   "elements": 1356800,
+   "exact_equal": 1356800,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "over_1_ulp": 0,
+   "max_ulp": 0,
+   "status": "compared"
+  },
+  {
+   "name": "layer.0.attn_out",
+   "reference": "layer.0.attn_out",
+   "dtype": "bf16",
+   "reference_shape": [
+    1,
+    1060,
+    1280
+   ],
+   "shape": [
+    1060,
+    1280
+   ],
+   "elements": 1356800,
+   "exact_equal": 1356800,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0000000000000002,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "over_1_ulp": 0,
+   "max_ulp": 0,
+   "status": "compared"
+  },
+  {
+   "name": "layer.0.mlp_out",
+   "reference": "layer.0.mlp_out",
+   "dtype": "bf16",
+   "reference_shape": [
+    1,
+    1060,
+    1280
+   ],
+   "shape": [
+    1060,
+    1280
+   ],
+   "elements": 1356800,
+   "exact_equal": 1356800,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 0.9999999999999998,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "over_1_ulp": 0,
+   "max_ulp": 0,
+   "status": "compared"
+  },
+  {
+   "name": "layer.0.out",
+   "reference": "layer_00_out",
+   "dtype": "bf16",
+   "reference_shape": [
+    1,
+    1060,
+    1280
+   ],
+   "shape": [
+    1060,
+    1280
+   ],
+   "elements": 1356800,
+   "exact_equal": 1356800,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "over_1_ulp": 0,
+   "max_ulp": 0,
+   "status": "compared"
+  },
+  {
+   "name": "layer.1.attn_out",
+   "reference": "layer.1.attn_out",
+   "dtype": "bf16",
+   "reference_shape": [
+    1,
+    1060,
+    1280
+   ],
+   "shape": [
+    1060,
+    1280
+   ],
+   "elements": 1356800,
+   "exact_equal": 1356800,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "over_1_ulp": 0,
+   "max_ulp": 0,
+   "status": "compared"
+  },
+  {
+   "name": "layer.1.router.experts",
+   "reference": "layer_01_router_topk_idx",
+   "dtype": "uint32",
+   "reference_shape": [
+    1060,
+    6
+   ],
+   "shape": [
+    1060,
+    6
+   ],
+   "elements": 6360,
+   "exact_equal": 6360,
+   "exact_fraction": 1.0,
+   "ids_matched": 6360,
+   "id_fraction": 1.0,
+   "rows_identical": 1060,
+   "first_mismatch": null,
+   "status": "compared"
+  },
+  {
+   "name": "layer.1.router.weights",
+   "reference": "layer_01_router_topk_weight",
+   "dtype": "float32",
+   "reference_shape": [
+    1060,
+    6
+   ],
+   "note": "weights ordered by expert id on both sides",
+   "shape": [
+    1060,
+    6
+   ],
+   "elements": 6360,
+   "exact_equal": 6360,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "status": "compared"
+  },
+  {
+   "name": "layer.1.mlp_out",
+   "reference": "layer.1.mlp_out",
+   "dtype": "bf16",
+   "reference_shape": [
+    1,
+    1060,
+    1280
+   ],
+   "shape": [
+    1060,
+    1280
+   ],
+   "elements": 1356800,
+   "exact_equal": 1356800,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "over_1_ulp": 0,
+   "max_ulp": 0,
+   "status": "compared"
+  },
+  {
+   "name": "layer.1.out",
+   "reference": "layer_01_out",
+   "dtype": "bf16",
+   "reference_shape": [
+    1,
+    1060,
+    1280
+   ],
+   "shape": [
+    1060,
+    1280
+   ],
+   "elements": 1356800,
+   "exact_equal": 1356800,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "over_1_ulp": 0,
+   "max_ulp": 0,
+   "status": "compared"
+  },
+  {
+   "name": "layer.2.attn_out",
+   "reference": "layer.2.attn_out",
+   "dtype": "bf16",
+   "status": "no_reference",
+   "missing": [
+    "reference layer.2.attn_out.npy"
+   ]
+  },
+  {
+   "name": "layer.2.router.experts",
+   "reference": "layer_02_router_topk_idx",
+   "dtype": "uint32",
+   "reference_shape": [
+    1060,
+    6
+   ],
+   "shape": [
+    1060,
+    6
+   ],
+   "elements": 6360,
+   "exact_equal": 6360,
+   "exact_fraction": 1.0,
+   "ids_matched": 6360,
+   "id_fraction": 1.0,
+   "rows_identical": 1060,
+   "first_mismatch": null,
+   "status": "compared"
+  },
+  {
+   "name": "layer.2.router.weights",
+   "reference": "layer_02_router_topk_weight",
+   "dtype": "float32",
+   "reference_shape": [
+    1060,
+    6
+   ],
+   "note": "weights ordered by expert id on both sides",
+   "shape": [
+    1060,
+    6
+   ],
+   "elements": 6360,
+   "exact_equal": 6360,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0000000000000002,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "status": "compared"
+  },
+  {
+   "name": "layer.2.mlp_out",
+   "reference": "layer.2.mlp_out",
+   "dtype": "bf16",
+   "status": "no_reference",
+   "missing": [
+    "reference layer.2.mlp_out.npy"
+   ]
+  },
+  {
+   "name": "layer.2.out",
+   "reference": "layer_02_out",
+   "dtype": "bf16",
+   "reference_shape": [
+    1,
+    1060,
+    1280
+   ],
+   "shape": [
+    1060,
+    1280
+   ],
+   "elements": 1356800,
+   "exact_equal": 1356800,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "over_1_ulp": 0,
+   "max_ulp": 0,
+   "status": "compared"
+  },
+  {
+   "name": "layer.3.attn_out",
+   "reference": "layer.3.attn_out",
+   "dtype": "bf16",
+   "status": "no_reference",
+   "missing": [
+    "reference layer.3.attn_out.npy"
+   ]
+  },
+  {
+   "name": "layer.3.router.experts",
+   "reference": "layer_03_router_topk_idx",
+   "dtype": "uint32",
+   "reference_shape": [
+    1060,
+    6
+   ],
+   "shape": [
+    1060,
+    6
+   ],
+   "elements": 6360,
+   "exact_equal": 6360,
+   "exact_fraction": 1.0,
+   "ids_matched": 6360,
+   "id_fraction": 1.0,
+   "rows_identical": 1060,
+   "first_mismatch": null,
+   "status": "compared"
+  },
+  {
+   "name": "layer.3.router.weights",
+   "reference": "layer_03_router_topk_weight",
+   "dtype": "float32",
+   "reference_shape": [
+    1060,
+    6
+   ],
+   "note": "weights ordered by expert id on both sides",
+   "shape": [
+    1060,
+    6
+   ],
+   "elements": 6360,
+   "exact_equal": 6360,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0000000000000002,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "status": "compared"
+  },
+  {
+   "name": "layer.3.mlp_out",
+   "reference": "layer.3.mlp_out",
+   "dtype": "bf16",
+   "status": "no_reference",
+   "missing": [
+    "reference layer.3.mlp_out.npy"
+   ]
+  },
+  {
+   "name": "layer.3.out",
+   "reference": "layer_03_out",
+   "dtype": "bf16",
+   "reference_shape": [
+    1,
+    1060,
+    1280
+   ],
+   "shape": [
+    1060,
+    1280
+   ],
+   "elements": 1356800,
+   "exact_equal": 1356800,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "over_1_ulp": 0,
+   "max_ulp": 0,
+   "status": "compared"
+  },
+  {
+   "name": "layer.4.attn_out",
+   "reference": "layer.4.attn_out",
+   "dtype": "bf16",
+   "status": "no_reference",
+   "missing": [
+    "reference layer.4.attn_out.npy"
+   ]
+  },
+  {
+   "name": "layer.4.router.experts",
+   "reference": "layer_04_router_topk_idx",
+   "dtype": "uint32",
+   "reference_shape": [
+    1060,
+    6
+   ],
+   "shape": [
+    1060,
+    6
+   ],
+   "elements": 6360,
+   "exact_equal": 6360,
+   "exact_fraction": 1.0,
+   "ids_matched": 6360,
+   "id_fraction": 1.0,
+   "rows_identical": 1060,
+   "first_mismatch": null,
+   "status": "compared"
+  },
+  {
+   "name": "layer.4.router.weights",
+   "reference": "layer_04_router_topk_weight",
+   "dtype": "float32",
+   "reference_shape": [
+    1060,
+    6
+   ],
+   "note": "weights ordered by expert id on both sides",
+   "shape": [
+    1060,
+    6
+   ],
+   "elements": 6360,
+   "exact_equal": 6360,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "status": "compared"
+  },
+  {
+   "name": "layer.4.mlp_out",
+   "reference": "layer.4.mlp_out",
+   "dtype": "bf16",
+   "status": "no_reference",
+   "missing": [
+    "reference layer.4.mlp_out.npy"
+   ]
+  },
+  {
+   "name": "layer.4.out",
+   "reference": "layer_04_out",
+   "dtype": "bf16",
+   "reference_shape": [
+    1,
+    1060,
+    1280
+   ],
+   "shape": [
+    1060,
+    1280
+   ],
+   "elements": 1356800,
+   "exact_equal": 1356800,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "over_1_ulp": 0,
+   "max_ulp": 0,
+   "status": "compared"
+  },
+  {
+   "name": "layer.5.attn_out",
+   "reference": "layer.5.attn_out",
+   "dtype": "bf16",
+   "status": "no_reference",
+   "missing": [
+    "reference layer.5.attn_out.npy"
+   ]
+  },
+  {
+   "name": "layer.5.router.experts",
+   "reference": "layer_05_router_topk_idx",
+   "dtype": "uint32",
+   "reference_shape": [
+    1060,
+    6
+   ],
+   "shape": [
+    1060,
+    6
+   ],
+   "elements": 6360,
+   "exact_equal": 6360,
+   "exact_fraction": 1.0,
+   "ids_matched": 6360,
+   "id_fraction": 1.0,
+   "rows_identical": 1060,
+   "first_mismatch": null,
+   "status": "compared"
+  },
+  {
+   "name": "layer.5.router.weights",
+   "reference": "layer_05_router_topk_weight",
+   "dtype": "float32",
+   "reference_shape": [
+    1060,
+    6
+   ],
+   "note": "weights ordered by expert id on both sides",
+   "shape": [
+    1060,
+    6
+   ],
+   "elements": 6360,
+   "exact_equal": 6360,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 0.9999999999999998,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "status": "compared"
+  },
+  {
+   "name": "layer.5.mlp_out",
+   "reference": "layer.5.mlp_out",
+   "dtype": "bf16",
+   "status": "no_reference",
+   "missing": [
+    "reference layer.5.mlp_out.npy"
+   ]
+  },
+  {
+   "name": "layer.5.out",
+   "reference": "layer_05_out",
+   "dtype": "bf16",
+   "reference_shape": [
+    1,
+    1060,
+    1280
+   ],
+   "shape": [
+    1060,
+    1280
+   ],
+   "elements": 1356800,
+   "exact_equal": 1356800,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "over_1_ulp": 0,
+   "max_ulp": 0,
+   "status": "compared"
+  },
+  {
+   "name": "layer.6.attn_out",
+   "reference": "layer.6.attn_out",
+   "dtype": "bf16",
+   "status": "no_reference",
+   "missing": [
+    "reference layer.6.attn_out.npy"
+   ]
+  },
+  {
+   "name": "layer.6.router.experts",
+   "reference": "layer_06_router_topk_idx",
+   "dtype": "uint32",
+   "reference_shape": [
+    1060,
+    6
+   ],
+   "shape": [
+    1060,
+    6
+   ],
+   "elements": 6360,
+   "exact_equal": 6360,
+   "exact_fraction": 1.0,
+   "ids_matched": 6360,
+   "id_fraction": 1.0,
+   "rows_identical": 1060,
+   "first_mismatch": null,
+   "status": "compared"
+  },
+  {
+   "name": "layer.6.router.weights",
+   "reference": "layer_06_router_topk_weight",
+   "dtype": "float32",
+   "reference_shape": [
+    1060,
+    6
+   ],
+   "note": "weights ordered by expert id on both sides",
+   "shape": [
+    1060,
+    6
+   ],
+   "elements": 6360,
+   "exact_equal": 6360,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 0.9999999999999999,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "status": "compared"
+  },
+  {
+   "name": "layer.6.mlp_out",
+   "reference": "layer.6.mlp_out",
+   "dtype": "bf16",
+   "status": "no_reference",
+   "missing": [
+    "reference layer.6.mlp_out.npy"
+   ]
+  },
+  {
+   "name": "layer.6.out",
+   "reference": "layer_06_out",
+   "dtype": "bf16",
+   "reference_shape": [
+    1,
+    1060,
+    1280
+   ],
+   "shape": [
+    1060,
+    1280
+   ],
+   "elements": 1356800,
+   "exact_equal": 1356800,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 0.9999999999999999,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "over_1_ulp": 0,
+   "max_ulp": 0,
+   "status": "compared"
+  },
+  {
+   "name": "layer.7.attn_out",
+   "reference": "layer.7.attn_out",
+   "dtype": "bf16",
+   "status": "no_reference",
+   "missing": [
+    "reference layer.7.attn_out.npy"
+   ]
+  },
+  {
+   "name": "layer.7.router.experts",
+   "reference": "layer_07_router_topk_idx",
+   "dtype": "uint32",
+   "reference_shape": [
+    1060,
+    6
+   ],
+   "shape": [
+    1060,
+    6
+   ],
+   "elements": 6360,
+   "exact_equal": 6360,
+   "exact_fraction": 1.0,
+   "ids_matched": 6360,
+   "id_fraction": 1.0,
+   "rows_identical": 1060,
+   "first_mismatch": null,
+   "status": "compared"
+  },
+  {
+   "name": "layer.7.router.weights",
+   "reference": "layer_07_router_topk_weight",
+   "dtype": "float32",
+   "reference_shape": [
+    1060,
+    6
+   ],
+   "note": "weights ordered by expert id on both sides",
+   "shape": [
+    1060,
+    6
+   ],
+   "elements": 6360,
+   "exact_equal": 6360,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "status": "compared"
+  },
+  {
+   "name": "layer.7.mlp_out",
+   "reference": "layer.7.mlp_out",
+   "dtype": "bf16",
+   "status": "no_reference",
+   "missing": [
+    "reference layer.7.mlp_out.npy"
+   ]
+  },
+  {
+   "name": "layer.7.out",
+   "reference": "layer_07_out",
+   "dtype": "bf16",
+   "reference_shape": [
+    1,
+    1060,
+    1280
+   ],
+   "shape": [
+    1060,
+    1280
+   ],
+   "elements": 1356800,
+   "exact_equal": 1356800,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0000000000000002,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "over_1_ulp": 0,
+   "max_ulp": 0,
+   "status": "compared"
+  },
+  {
+   "name": "layer.8.attn_out",
+   "reference": "layer.8.attn_out",
+   "dtype": "bf16",
+   "status": "no_reference",
+   "missing": [
+    "reference layer.8.attn_out.npy"
+   ]
+  },
+  {
+   "name": "layer.8.router.experts",
+   "reference": "layer_08_router_topk_idx",
+   "dtype": "uint32",
+   "reference_shape": [
+    1060,
+    6
+   ],
+   "shape": [
+    1060,
+    6
+   ],
+   "elements": 6360,
+   "exact_equal": 6360,
+   "exact_fraction": 1.0,
+   "ids_matched": 6360,
+   "id_fraction": 1.0,
+   "rows_identical": 1060,
+   "first_mismatch": null,
+   "status": "compared"
+  },
+  {
+   "name": "layer.8.router.weights",
+   "reference": "layer_08_router_topk_weight",
+   "dtype": "float32",
+   "reference_shape": [
+    1060,
+    6
+   ],
+   "note": "weights ordered by expert id on both sides",
+   "shape": [
+    1060,
+    6
+   ],
+   "elements": 6360,
+   "exact_equal": 6360,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "status": "compared"
+  },
+  {
+   "name": "layer.8.mlp_out",
+   "reference": "layer.8.mlp_out",
+   "dtype": "bf16",
+   "status": "no_reference",
+   "missing": [
+    "reference layer.8.mlp_out.npy"
+   ]
+  },
+  {
+   "name": "layer.8.out",
+   "reference": "layer_08_out",
+   "dtype": "bf16",
+   "reference_shape": [
+    1,
+    1060,
+    1280
+   ],
+   "shape": [
+    1060,
+    1280
+   ],
+   "elements": 1356800,
+   "exact_equal": 1356800,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0000000000000002,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "over_1_ulp": 0,
+   "max_ulp": 0,
+   "status": "compared"
+  },
+  {
+   "name": "layer.9.attn_out",
+   "reference": "layer.9.attn_out",
+   "dtype": "bf16",
+   "status": "no_reference",
+   "missing": [
+    "reference layer.9.attn_out.npy"
+   ]
+  },
+  {
+   "name": "layer.9.router.experts",
+   "reference": "layer_09_router_topk_idx",
+   "dtype": "uint32",
+   "reference_shape": [
+    1060,
+    6
+   ],
+   "shape": [
+    1060,
+    6
+   ],
+   "elements": 6360,
+   "exact_equal": 6360,
+   "exact_fraction": 1.0,
+   "ids_matched": 6360,
+   "id_fraction": 1.0,
+   "rows_identical": 1060,
+   "first_mismatch": null,
+   "status": "compared"
+  },
+  {
+   "name": "layer.9.router.weights",
+   "reference": "layer_09_router_topk_weight",
+   "dtype": "float32",
+   "reference_shape": [
+    1060,
+    6
+   ],
+   "note": "weights ordered by expert id on both sides",
+   "shape": [
+    1060,
+    6
+   ],
+   "elements": 6360,
+   "exact_equal": 6360,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "status": "compared"
+  },
+  {
+   "name": "layer.9.mlp_out",
+   "reference": "layer.9.mlp_out",
+   "dtype": "bf16",
+   "status": "no_reference",
+   "missing": [
+    "reference layer.9.mlp_out.npy"
+   ]
+  },
+  {
+   "name": "layer.9.out",
+   "reference": "layer_09_out",
+   "dtype": "bf16",
+   "reference_shape": [
+    1,
+    1060,
+    1280
+   ],
+   "shape": [
+    1060,
+    1280
+   ],
+   "elements": 1356800,
+   "exact_equal": 1356800,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "over_1_ulp": 0,
+   "max_ulp": 0,
+   "status": "compared"
+  },
+  {
+   "name": "layer.10.attn_out",
+   "reference": "layer.10.attn_out",
+   "dtype": "bf16",
+   "status": "no_reference",
+   "missing": [
+    "reference layer.10.attn_out.npy"
+   ]
+  },
+  {
+   "name": "layer.10.router.experts",
+   "reference": "layer_10_router_topk_idx",
+   "dtype": "uint32",
+   "reference_shape": [
+    1060,
+    6
+   ],
+   "shape": [
+    1060,
+    6
+   ],
+   "elements": 6360,
+   "exact_equal": 6360,
+   "exact_fraction": 1.0,
+   "ids_matched": 6360,
+   "id_fraction": 1.0,
+   "rows_identical": 1060,
+   "first_mismatch": null,
+   "status": "compared"
+  },
+  {
+   "name": "layer.10.router.weights",
+   "reference": "layer_10_router_topk_weight",
+   "dtype": "float32",
+   "reference_shape": [
+    1060,
+    6
+   ],
+   "note": "weights ordered by expert id on both sides",
+   "shape": [
+    1060,
+    6
+   ],
+   "elements": 6360,
+   "exact_equal": 6360,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "status": "compared"
+  },
+  {
+   "name": "layer.10.mlp_out",
+   "reference": "layer.10.mlp_out",
+   "dtype": "bf16",
+   "status": "no_reference",
+   "missing": [
+    "reference layer.10.mlp_out.npy"
+   ]
+  },
+  {
+   "name": "layer.10.out",
+   "reference": "layer_10_out",
+   "dtype": "bf16",
+   "reference_shape": [
+    1,
+    1060,
+    1280
+   ],
+   "shape": [
+    1060,
+    1280
+   ],
+   "elements": 1356800,
+   "exact_equal": 1356800,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0000000000000002,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "over_1_ulp": 0,
+   "max_ulp": 0,
+   "status": "compared"
+  },
+  {
+   "name": "layer.11.attn_out",
+   "reference": "layer.11.attn_out",
+   "dtype": "bf16",
+   "status": "no_reference",
+   "missing": [
+    "reference layer.11.attn_out.npy"
+   ]
+  },
+  {
+   "name": "layer.11.router.experts",
+   "reference": "layer_11_router_topk_idx",
+   "dtype": "uint32",
+   "reference_shape": [
+    1060,
+    6
+   ],
+   "shape": [
+    1060,
+    6
+   ],
+   "elements": 6360,
+   "exact_equal": 6360,
+   "exact_fraction": 1.0,
+   "ids_matched": 6360,
+   "id_fraction": 1.0,
+   "rows_identical": 1060,
+   "first_mismatch": null,
+   "status": "compared"
+  },
+  {
+   "name": "layer.11.router.weights",
+   "reference": "layer_11_router_topk_weight",
+   "dtype": "float32",
+   "reference_shape": [
+    1060,
+    6
+   ],
+   "note": "weights ordered by expert id on both sides",
+   "shape": [
+    1060,
+    6
+   ],
+   "elements": 6360,
+   "exact_equal": 6360,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "status": "compared"
+  },
+  {
+   "name": "layer.11.mlp_out",
+   "reference": "layer.11.mlp_out",
+   "dtype": "bf16",
+   "status": "no_reference",
+   "missing": [
+    "reference layer.11.mlp_out.npy"
+   ]
+  },
+  {
+   "name": "layer.11.out",
+   "reference": "layer_11_out",
+   "dtype": "bf16",
+   "reference_shape": [
+    1,
+    1060,
+    1280
+   ],
+   "shape": [
+    1060,
+    1280
+   ],
+   "elements": 1356800,
+   "exact_equal": 1356800,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "over_1_ulp": 0,
+   "max_ulp": 0,
+   "status": "compared"
+  },
+  {
+   "name": "final_norm",
+   "reference": "final_norm_out",
+   "dtype": "bf16",
+   "reference_shape": [
+    1,
+    1060,
+    1280
+   ],
+   "shape": [
+    1060,
+    1280
+   ],
+   "elements": 1356800,
+   "exact_equal": 1356800,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "over_1_ulp": 0,
+   "max_ulp": 0,
+   "status": "compared"
+  },
+  {
+   "name": "logits",
+   "reference": "logits_step0",
+   "dtype": "float32",
+   "reference_shape": [
+    1,
+    129280
+   ],
+   "shape": [
+    1,
+    129280
+   ],
+   "elements": 129280,
+   "exact_equal": 129280,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "status": "compared",
+   "ours_argmax": 127993,
+   "reference_argmax": 127993
+  },
+  {
+   "name": "logits_step1",
+   "reference": "logits_step1",
+   "dtype": "float32",
+   "reference_shape": [
+    1,
+    129280
+   ],
+   "shape": [
+    1,
+    129280
+   ],
+   "elements": 129280,
+   "exact_equal": 129280,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "status": "compared",
+   "ours_argmax": 126942,
+   "reference_argmax": 126942
+  },
+  {
+   "name": "logits_step2",
+   "reference": "logits_step2",
+   "dtype": "float32",
+   "reference_shape": [
+    1,
+    129280
+   ],
+   "shape": [
+    1,
+    129280
+   ],
+   "elements": 129280,
+   "exact_equal": 129280,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 0.9999999999999998,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "status": "compared",
+   "ours_argmax": 6900,
+   "reference_argmax": 6900
+  },
+  {
+   "name": "logits_step3",
+   "reference": "logits_step3",
+   "dtype": "float32",
+   "reference_shape": [
+    1,
+    129280
+   ],
+   "shape": [
+    1,
+    129280
+   ],
+   "elements": 129280,
+   "exact_equal": 129280,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "status": "compared",
+   "ours_argmax": 2272,
+   "reference_argmax": 2272
+  },
+  {
+   "name": "logits_step4",
+   "reference": "logits_step4",
+   "dtype": "float32",
+   "reference_shape": [
+    1,
+    129280
+   ],
+   "shape": [
+    1,
+    129280
+   ],
+   "elements": 129280,
+   "exact_equal": 129280,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0000000000000002,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "status": "compared",
+   "ours_argmax": 4771,
+   "reference_argmax": 4771
+  },
+  {
+   "name": "logits_step5",
+   "reference": "logits_step5",
+   "dtype": "float32",
+   "reference_shape": [
+    1,
+    129280
+   ],
+   "shape": [
+    1,
+    129280
+   ],
+   "elements": 129280,
+   "exact_equal": 129280,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "status": "compared",
+   "ours_argmax": 8396,
+   "reference_argmax": 8396
+  },
+  {
+   "name": "logits_step6",
+   "reference": "logits_step6",
+   "dtype": "float32",
+   "reference_shape": [
+    1,
+    129280
+   ],
+   "shape": [
+    1,
+    129280
+   ],
+   "elements": 129280,
+   "exact_equal": 129280,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 1.0000000000000002,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "status": "compared",
+   "ours_argmax": 21,
+   "reference_argmax": 21
+  },
+  {
+   "name": "logits_step7",
+   "reference": "logits_step7",
+   "dtype": "float32",
+   "reference_shape": [
+    1,
+    129280
+   ],
+   "shape": [
+    1,
+    129280
+   ],
+   "elements": 129280,
+   "exact_equal": 129280,
+   "exact_fraction": 1.0,
+   "max_abs": 0.0,
+   "relative_l2": 0.0,
+   "cosine": 0.9999999999999999,
+   "nonfinite_ours": 0,
+   "nonfinite_reference": 0,
+   "first_mismatch": null,
+   "status": "compared",
+   "ours_argmax": 3964,
+   "reference_argmax": 3964
+  }
+ ],
+ "derived": [
+  {
+   "name": "SAM position table",
+   "reference": "sam.pos_embed_resized",
+   "rule": "sam.pos_added == bf16(sam.patch_embed + sam.pos_embed_resized)",
+   "status": "not_evaluated",
+   "missing": [
+    "sam.patch_embed",
+    "sam.pos_added"
+   ]
+  },
+  {
+   "name": "CLIP position table",
+   "reference": "clip.pos_resized",
+   "rule": "clip.embeddings == bf16(sam_out + clip.pos_resized)",
+   "status": "not_evaluated",
+   "missing": [
+    "sam_out",
+    "clip.embeddings"
+   ]
+  }
+ ],
+ "target": {
+  "requirement": "layer outputs, final_norm and logits_step0 bit-identical",
+  "met": true,
+  "not_identical": []
+ },
+ "gates": [
+  {
+   "gate": "input_embeds exact",
+   "status": "pass",
+   "requirement": "bit-identical",
+   "value": "1356800/1356800"
+  },
+  {
+   "gate": "G3 layer.0.out relative L2",
+   "status": "pass",
+   "requirement": "<= 0.001",
+   "value": 0.0
+  },
+  {
+   "gate": "G3 layer.1.out relative L2",
+   "status": "pass",
+   "requirement": "<= 0.001",
+   "value": 0.0
+  },
+  {
+   "gate": "G3 layer.2.out relative L2",
+   "status": "pass",
+   "requirement": "<= 0.001",
+   "value": 0.0
+  },
+  {
+   "gate": "G3 layer.3.out relative L2",
+   "status": "pass",
+   "requirement": "<= 0.001",
+   "value": 0.0
+  },
+  {
+   "gate": "G3 layer.4.out relative L2",
+   "status": "pass",
+   "requirement": "<= 0.001",
+   "value": 0.0
+  },
+  {
+   "gate": "G3 layer.5.out relative L2",
+   "status": "pass",
+   "requirement": "<= 0.001",
+   "value": 0.0
+  },
+  {
+   "gate": "G3 layer.6.out relative L2",
+   "status": "pass",
+   "requirement": "<= 0.001",
+   "value": 0.0
+  },
+  {
+   "gate": "G3 layer.7.out relative L2",
+   "status": "pass",
+   "requirement": "<= 0.001",
+   "value": 0.0
+  },
+  {
+   "gate": "G3 layer.8.out relative L2",
+   "status": "pass",
+   "requirement": "<= 0.001",
+   "value": 0.0
+  },
+  {
+   "gate": "G3 layer.9.out relative L2",
+   "status": "pass",
+   "requirement": "<= 0.001",
+   "value": 0.0
+  },
+  {
+   "gate": "G3 layer.10.out relative L2",
+   "status": "pass",
+   "requirement": "<= 0.001",
+   "value": 0.0
+  },
+  {
+   "gate": "G3 layer.11.out relative L2",
+   "status": "pass",
+   "requirement": "<= 0.001",
+   "value": 0.0
+  },
+  {
+   "gate": "G3 router ids identical",
+   "status": "pass",
+   "requirement": ">= 99.9% of entries",
+   "value": {
+    "fraction": 1.0,
+    "missing_layers": []
+   }
+  },
+  {
+   "gate": "G3 argmax step 0",
+   "status": "pass",
+   "requirement": "reference id",
+   "value": {
+    "ours": 127993,
+    "expected": 127993
+   }
+  },
+  {
+   "gate": "G3 argmax step 1",
+   "status": "pass",
+   "requirement": "reference id",
+   "value": {
+    "ours": 126942,
+    "expected": 126942
+   }
+  },
+  {
+   "gate": "G3 argmax step 2",
+   "status": "pass",
+   "requirement": "reference id",
+   "value": {
+    "ours": 6900,
+    "expected": 6900
+   }
+  },
+  {
+   "gate": "G3 argmax step 3",
+   "status": "pass",
+   "requirement": "reference id",
+   "value": {
+    "ours": 2272,
+    "expected": 2272
+   }
+  },
+  {
+   "gate": "G3 argmax step 4",
+   "status": "pass",
+   "requirement": "reference id",
+   "value": {
+    "ours": 4771,
+    "expected": 4771
+   }
+  },
+  {
+   "gate": "G3 argmax step 5",
+   "status": "pass",
+   "requirement": "reference id",
+   "value": {
+    "ours": 8396,
+    "expected": 8396
+   }
+  },
+  {
+   "gate": "G3 argmax step 6",
+   "status": "pass",
+   "requirement": "reference id",
+   "value": {
+    "ours": 21,
+    "expected": 21
+   }
+  },
+  {
+   "gate": "G3 argmax step 7",
+   "status": "pass",
+   "requirement": "reference id",
+   "value": {
+    "ours": 3964,
+    "expected": 3964
+   }
+  },
+  {
+   "gate": "G3 teacher-forced agreement",
+   "status": "not_evaluated",
+   "requirement": ">= 99.0%",
+   "value": "no teacher_forced.json next to the stages"
+  }
+ ],
+ "status": "pass"
+}

@@ -158,10 +158,14 @@ embeddings injected unless stated).
   layer_00..11_out, the router ids and FP32 weights of all 11 MoE layers,
   final_norm and logits steps 0-7. Teacher forcing agrees at 775 of 775
   positions, and the free run reproduces the reference's 775 ids and EOS.
-- **Vision (T6):** pixels and both position tables exact; sam_out relative L2
-  0.0070 (G2 pass); clip_out 0.064, projected 0.056 (above 5e-2). SAM patch
+- **Vision (T6, round 1, before the quick-GELU fix):** pixels and both
+  position tables exact; sam_out relative L2 0.0070; clip_out 0.064, projected
+  0.056 (above the original G2 bound of 5e-2). SAM patch
   embedding already differs (the reference's conv is not a GEMM); CLIP's error
   grows from 0.007 (layer 0) to 0.064 (layer 23), sharply after layer 15.
+  After the fix (build 13): clip_out 0.0627 and projected 0.0554 relative L2,
+  median row errors 0.0107 and 0.0085; that passes G2 as restated in plan
+  amendment A3 (`docs/artifacts/stage-parity-vision.json`).
 - **CLIP quick-GELU (round 2).** Upstream's `quick_gelu` is a
   `torch.jit.script` function. Under autocast every call returns FP32 equal
   to `x * torch.sigmoid(1.702 * x)` computed in FP32 (0 of 4,198,400 differ;
@@ -194,4 +198,7 @@ embeddings injected unless stated).
   SAM's windowed block 1 for 99.2 % of outputs. It matches the global
   blocks for only 75 % of outputs, and it moves the tower from 0.050 to
   0.041. It is not implemented; that would be a new softmax arithmetic
-  plus an FP32 apply.
+  plus an FP32 apply. These figures, with the run behind each, are in
+  `docs/artifacts/vision-floor.json`; `tools/reference/reference_math_tower.py`,
+  `reference_vision_replay.py` and `reference_teacher_forced.py` reproduce
+  the reference's side (commands in `docs/RELEASING.md`).
