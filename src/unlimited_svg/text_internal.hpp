@@ -39,8 +39,13 @@ inline constexpr std::size_t kMaxExpertsPerToken = 8;
 //   kSerial:   ((((e0+e1)+e2)+e3)+e4)+e5
 //   kPairwise: adjacent pairs, repeatedly, an odd last term carried:
 //              ((e0+e1)+(e2+e3))+(e4+e5)
-// With two terms all three are e0+e1. text.hip selects one (kExpertSumOrder).
-enum class ExpertSumOrder { kBlockY4, kSerial, kPairwise };
+//   kThreadVt4: PyTorch's Reduce.cuh thread_reduce with vt0 = 4
+//              accumulators, which an FP32 sum over a short non-innermost
+//              dimension runs in one thread: accumulator j starts at +0 and
+//              adds e(j), e(j+4), ... in turn; then ((a0+a1)+a2)+a3; for six
+//              terms (((e0+e4)+(e1+e5))+e2)+e3
+// With two terms all four are e0+e1. text.hip selects one (kExpertSumOrder).
+enum class ExpertSumOrder { kBlockY4, kSerial, kPairwise, kThreadVt4 };
 
 // Summation order of the router's FP32 softmax denominator:
 //   kTorchWarp: PyTorch's persistent warp softmax (PersistentSoftmax.cuh),
@@ -286,8 +291,9 @@ inline ScratchSizes ScratchSizesForRows(std::size_t rows,
 // Bytes the decoder reserves for prefill of `max_rows` rows at position 0 and
 // decode of one row against `max_keys` KV positions, when the KV view passed
 // to Forward has capacity `max_keys`:
-//  - its own scratch for max_rows rows (ScratchSizesForRows) and the bf16 and
-//    FP32 logits of one row;
+//  - its own scratch for max_rows rows (ScratchSizesForRows), the bf16
+//    logits of max_rows rows (prefill projects every row, as Torch's head
+//    does) and the FP32 logits of one row;
 //  - Blas::Attention's grow-only buffers: bf16 scores of
 //    max(max_rows * max_rows, max_keys) per head, and the one-query value
 //    copy of max_keys * heads * head_dim bf16 values.
@@ -300,7 +306,9 @@ inline std::size_t DecoderScratchBytes(const DecoderConfig& c,
     throw std::invalid_argument(
         "unlimited-svg: decoder scratch needs 0 < rows <= keys");
   auto bytes = ScratchSizesForRows(max_rows, c).Total();
-  bytes = CheckedAdd(bytes, CheckedMul(c.vocabulary, 6));
+  bytes = CheckedAdd(bytes,
+                     CheckedMul(CheckedMul(max_rows, c.vocabulary), 2));
+  bytes = CheckedAdd(bytes, CheckedMul(c.vocabulary, 4));
   const auto score_columns =
       std::max(CheckedMul(max_rows, max_rows), max_keys);
   bytes = CheckedAdd(bytes,

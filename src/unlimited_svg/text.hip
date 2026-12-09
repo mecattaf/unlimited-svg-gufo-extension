@@ -189,6 +189,16 @@ __global__ void WeightedSumKernel(const Bf16* values,
       n = m;
     }
     sum = terms[0];
+  } else if (order == ExpertSumOrder::kThreadVt4) {
+    // Reduce.cuh thread_reduce, vt0 = 4: accumulators start at the identity
+    // +0 (so a -0 term becomes +0, as in Torch), accumulator j adds terms j,
+    // j + 4, ... in turn; then the four are combined in index order.
+    float partial[4] = {0.F, 0.F, 0.F, 0.F};
+    for (std::size_t s = 0; s < top_k; ++s)
+      partial[s % 4] = partial[s % 4] + terms[s];
+    sum = partial[0];
+    for (std::size_t j = 1; j < 4; ++j)
+      sum = sum + partial[j];
   } else {
     // kBlockY4: partial j takes terms j, j + 4, j + 8, ... in turn; then
     // (p0 + p2) + (p1 + p3).
@@ -260,7 +270,8 @@ void WeightedSum(const void* values, const std::uint32_t* positions,
     throw std::invalid_argument(
         "unlimited-svg: the weighted expert sum takes 1 to 8 experts");
   if (order != ExpertSumOrder::kBlockY4 && order != ExpertSumOrder::kSerial &&
-      order != ExpertSumOrder::kPairwise)
+      order != ExpertSumOrder::kPairwise &&
+      order != ExpertSumOrder::kThreadVt4)
     throw std::invalid_argument("unlimited-svg: unknown expert sum order");
   if (!rows || !width)
     return;
@@ -279,12 +290,13 @@ namespace {
 using Bf16 = std::uint16_t;
 
 // Plan 3.9 item 2: the association of the routed six-term sum, settled by
-// measurement (I1, 2026-12-09, reference embeddings injected, after the
-// attention and gate/up fixes): layer_01_out differs from the reference in
-// 6 elements with kSerial, 5 with kBlockY4 and 2 with kPairwise; none is
-// bit-identical, so the fewest wins (docs/MODEL-CONTRACTS.md).
+// measurement (I1, 2026-12-09). None of the plan's three candidates was
+// bit-identical. moe_infer's own products and results, captured from the
+// reference for layers 1 to 3 (1,356,800 sums each), were tested against
+// every one of the 945 distinct six-term trees: only kThreadVt4 matches, in
+// all of them (docs/MODEL-CONTRACTS.md).
 inline constexpr detail::ExpertSumOrder kExpertSumOrder =
-    detail::ExpertSumOrder::kPairwise;
+    detail::ExpertSumOrder::kThreadVt4;
 // The router softmax's denominator order (text_internal.hpp). kTorchWarp is
 // the order of the kernel a dim-64 FP32 softmax dispatches to; kSerial is
 // the alternative to try if the router weights differ from a capture.
@@ -348,7 +360,7 @@ struct TextDecoder::Impl {
   std::vector<detail::LayerWeights> layers;
   detail::Scratch scratch;
   native::DeviceBuffer embedded, logits_bf16, logits_float;
-  std::size_t embedded_rows = 0, logit_rows = 0;
+  std::size_t embedded_rows = 0, logit_rows = 0, widened_rows = 0;
 
   Impl(const TensorLookup& tensors, native::Blas& library,
        DecoderConfig settings)
@@ -408,24 +420,33 @@ struct TextDecoder::Impl {
     embedded.Resize(bytes);
     embedded_rows = rows;
   }
-  void GrowLogits(std::size_t rows) {
-    if (rows <= logit_rows)
+  // bf16 logits of `rows` rows (the GEMM output) and FP32 logits of
+  // `widened` rows (what the caller reads).
+  void GrowLogits(std::size_t rows, std::size_t widened) {
+    if (rows <= logit_rows && widened <= widened_rows)
       return;
-    const auto count = detail::CheckedMul(rows, config.vocabulary);
-    const auto float_bytes = detail::CheckedMul(count, 4);
+    const auto vocabulary = config.vocabulary;
     native::Check(hipDeviceSynchronize(),
                   "unlimited-svg: wait before growing the logit buffers");
-    logit_rows = 0;
-    logits_bf16.Resize(count * 2);
-    logits_float.Resize(float_bytes);
-    logit_rows = rows;
+    if (rows > logit_rows) {
+      logit_rows = 0;  // a failed Resize leaves the buffer empty
+      logits_bf16.Resize(
+          detail::CheckedMul(detail::CheckedMul(rows, vocabulary), 2));
+      logit_rows = rows;
+    }
+    if (widened > widened_rows) {
+      widened_rows = 0;
+      logits_float.Resize(
+          detail::CheckedMul(detail::CheckedMul(widened, vocabulary), 4));
+      widened_rows = widened;
+    }
   }
   void Reserve(std::size_t max_rows, std::size_t max_keys) {
     // Validates the dimensions and that every byte count fits.
     (void)detail::DecoderScratchBytes(config, max_rows, max_keys);
     GrowRows(max_rows);
     GrowEmbedded(max_rows);
-    GrowLogits(1);
+    GrowLogits(max_rows, 1);
   }
 
   void* Embed(const std::uint32_t* tokens, std::size_t rows,
@@ -439,17 +460,20 @@ struct TextDecoder::Impl {
     return embedded.data();
   }
 
-  // Plan 3.6 step 9 (second half): logits = lm_head(final) in BF16, widened.
-  const float* Project(const void* input, std::size_t rows,
+  // Plan 3.6 step 9 (second half): logits = lm_head(final) in BF16 for all
+  // `rows` rows in one GEMM, then rows first..rows-1 widened to FP32.
+  const float* Project(const void* input, std::size_t rows, std::size_t first,
                        hipStream_t stream) {
-    if (!input || !rows)
+    if (!input || !rows || first >= rows)
       throw std::invalid_argument("unlimited-svg: Project needs hidden rows");
-    GrowLogits(rows);
-    blas.Linear(input, head.data(), logits_bf16.data(), rows,
-                config.vocabulary, config.hidden, stream);
-    native::Bf16ToFloat(logits_bf16.data(),
-                        static_cast<float*>(logits_float.data()),
-                        rows * config.vocabulary, stream);
+    const auto vocabulary = config.vocabulary;
+    GrowLogits(rows, rows - first);
+    blas.Linear(input, head.data(), logits_bf16.data(), rows, vocabulary,
+                config.hidden, stream);
+    native::Bf16ToFloat(
+        static_cast<const Bf16*>(logits_bf16.data()) + first * vocabulary,
+        static_cast<float*>(logits_float.data()), (rows - first) * vocabulary,
+        stream);
     return static_cast<const float*>(logits_float.data());
   }
 
@@ -666,10 +690,13 @@ struct TextDecoder::Impl {
     if (observer)
       Observe(observer, stream, "final_norm", s.normalized.data(), rows,
               c.hidden, StageDtype::kBf16);
+    // Every row is projected, as Torch's head does at prefill (one GEMM,
+    // m = vocabulary, n = rows): hipBLASLt picks its kernel by problem, and
+    // the last row of an n = 1 product differs from the last row of the
+    // n = 1060 product in 59 of 129,280 logits (I1 capture, 2026-12-09).
     const auto logit_rows = all_logits ? rows : std::size_t{1};
-    const auto* projected = static_cast<const Bf16*>(s.normalized.data()) +
-                            (all_logits ? 0 : (rows - 1) * c.hidden);
-    const auto* logits = Project(projected, logit_rows, stream);
+    const auto* logits =
+        Project(s.normalized.data(), rows, rows - logit_rows, stream);
     if (observer)
       Observe(observer, stream, "logits", logits, logit_rows, c.vocabulary,
               StageDtype::kFloat32);
@@ -729,7 +756,7 @@ TextOutput TextDecoder::Forward(const void* input_embeddings, std::size_t rows,
 }
 const float* TextDecoder::Project(const void* normalized_hidden,
                                   std::size_t rows, hipStream_t stream) {
-  return impl_->Project(normalized_hidden, rows, stream);
+  return impl_->Project(normalized_hidden, rows, 0, stream);
 }
 
 }  // namespace unlimited_svg

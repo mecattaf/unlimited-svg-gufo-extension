@@ -319,6 +319,13 @@ float HostWeightedSum(std::vector<float> terms, detail::ExpertSumOrder order) {
       n = m;
     }
     sum = terms[0];
+  } else if (order == detail::ExpertSumOrder::kThreadVt4) {
+    float partial[4] = {0.F, 0.F, 0.F, 0.F};
+    for (std::size_t s = 0; s < top_k; ++s)
+      partial[s % 4] = partial[s % 4] + terms[s];
+    sum = partial[0];
+    for (std::size_t j = 1; j < 4; ++j)
+      sum = sum + partial[j];
   } else {
     float partial[4] = {};
     const std::size_t used = std::min<std::size_t>(top_k, 4);
@@ -367,18 +374,23 @@ std::vector<Bf16> RunWeightedSum(const std::vector<Bf16>& values,
 void WeightedSum() {
   using Order = detail::ExpertSumOrder;
   constexpr Order orders[] = {Order::kBlockY4, Order::kSerial,
-                              Order::kPairwise};
-  // Six terms whose three associations give three different BF16 results
-  // (B = 2^24, the FP32 spacing there is 2): ((B+3)-B)+(0+1) = 5,
-  // ((((2B-B)+1)+3)-B) = 4, ((2B+(1-B))+(3-B)) = 3.
+                              Order::kPairwise, Order::kThreadVt4};
+  // Six terms whose four associations give four different BF16 results
+  // (B = 2^24; above it the FP32 spacing is 2, ties go to even):
+  // kBlockY4 ((-B+1)+B)+((-3+1)+1) = 0; kSerial -B-3 = -B-4, then +B+1+1+1
+  // = -1; kPairwise ((-B-3)+(B+1))+(1+1) = (-B-4+B)+2 = -2; kThreadVt4
+  // ((-B+1)+(-3+1)) = -B, +B = 0, +1 = 1.
   const float big = 16777216.F;
-  const std::vector<float> terms{big, big, -big, 1.F, 3.F, -big};
+  const std::vector<float> terms{-big, -3.F, big, 1.F, 1.F, 1.F};
   const std::vector<float> ones(6, 1.F);
   std::vector<Bf16> values(6);
   for (std::size_t s = 0; s < 6; ++s)
     values[s] = Round(terms[s]);
   const std::map<Order, float> distinct{
-      {Order::kBlockY4, 5.F}, {Order::kSerial, 4.F}, {Order::kPairwise, 3.F}};
+      {Order::kBlockY4, 0.F},
+      {Order::kSerial, -1.F},
+      {Order::kPairwise, -2.F},
+      {Order::kThreadVt4, 1.F}};
   for (const auto order : orders) {
     Require(HostWeightedSum(terms, order) == distinct.at(order),
             "host weighted-sum twin: wrong association");
@@ -433,7 +445,7 @@ void WeightedSum() {
           }
       }
   }
-  std::cout << "weighted sum: the three associations differ as specified and "
+  std::cout << "weighted sum: the four associations differ as specified and "
                "match the host twin\n";
 }
 
@@ -1040,9 +1052,11 @@ void ToyDecoder() {
               detail::DecoderScratchBytes(c, capacity, capacity),
           "ScratchBytesForRows formula");
   decoder.Reserve(capacity, capacity);
+  // Own scratch, bf16 logits of every reserved row (the prefill head) and
+  // FP32 logits of one row.
   Require(decoder.ScratchBytes() ==
               detail::ScratchSizesForRows(capacity, c).Total() +
-                  c.vocabulary * 6,
+                  capacity * c.vocabulary * 2 + c.vocabulary * 4,
           "Reserve did not allocate the scratch of ScratchSizesForRows");
   (void)Throws<std::invalid_argument>([&] { decoder.Reserve(5, 4); },
                                       "Reserve with fewer keys than rows");
@@ -1217,16 +1231,18 @@ void Refusals() {
 }
 
 // The resource claim of the checkpoint's decoder at its native context,
-// evaluated by hand in the P4 report: 1060 * 97,632 own bytes per row,
-// 129,280 * 6 logit bytes, 1060 * 1060 * 10 * 2 score bytes and
-// 32768 * 10 * 128 * 2 bytes of one-query value copy.
+// evaluated by hand (P4 report, amended by I1 for the prefill head):
+// 1060 * 97,632 own bytes per row, 1060 * 129,280 * 2 bf16 logit bytes (the
+// head projects every prefill row) and 129,280 * 4 FP32 logit bytes,
+// 1060 * 1060 * 10 * 2 score bytes and 32768 * 10 * 128 * 2 bytes of
+// one-query value copy.
 void ClaimFormula() {
   const unlimited_svg::DecoderConfig checkpoint;
   Require(detail::ScratchSizesForRows(1, checkpoint).Total() == 97632,
           "per-row decoder scratch of the checkpoint");
   const auto bytes = detail::DecoderScratchBytes(
       checkpoint, unlimited_svg::kPromptTokens, unlimited_svg::kNativeContext);
-  Require(bytes == 210623680,
+  Require(bytes == 484438720,
           "ScratchBytesForRows(1060, 32768) is " + std::to_string(bytes));
   std::cout << "decoder scratch claim at 1060 rows and 32768 keys: " << bytes
             << " bytes\n";

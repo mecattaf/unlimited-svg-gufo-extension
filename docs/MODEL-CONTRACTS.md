@@ -86,17 +86,17 @@ source pixel.
 | CLIP residual adds | `x += float(bf16 value)` | |
 | Projector input | `bf16(clip_out)` then `sam_out` | |
 | Projector | `LinearBias`, [bf16] | |
-| Decoder RMSNorm | `bf16(weight * bf16(x * rsqrt(mean(x^2) + eps)))`, PyTorch reduction order | |
-| Decoder q, k, v, o | BF16 GEMMs, no bias | |
+| Decoder RMSNorm | `bf16(weight * bf16(x * rsqrt(mean(x^2) + eps)))`, PyTorch reduction order | T6-decoder: every layer output and final_norm bit-identical (2026-12-09) |
+| Decoder q, k, v, o | BF16 GEMMs, no bias | T6-decoder layer.0/1.attn_out bit-identical (2026-12-09) |
 | RoPE | NeoX rotate-half, inverse frequencies from `rope_table.hpp`, `cos`/`sin` rounded to BF16 | I1 RoPE harness: angle, cos and sin equal LlamaRotaryEmbedding on the GPU for positions 0..1059 (2026-12-09) |
 | Attention | BF16 QK, `bf16(score * scale)`, causal mask, FP32 softmax rounded to BF16, BF16 PV. Prefill: Torch's two strided-batched hipBLASLt problems (batch = heads, head-major scores and PV result, then the transpose copy); decode: per-head QK, one-query contiguous value copy | prefill: I1 attention harness, 1060 x 1060 x 10 x 128, scores, probabilities and output bit-identical to LlamaAttention eager (2026-12-09); decode: same harness, one query at 1060 keys, bit-identical; T6-decoder layer.0/1.attn_out exact |
 | Dense MLP (layer 0) | separate gate and up GEMMs (the reference's M = 6848), `bf16(bf16(silu(g)) * u)`, down GEMM | T6-decoder layer.0.mlp_out bit-identical (2026-12-09) |
-| Router | BF16 gate GEMM, FP32 softmax, top 6 by repeated maximum (lower id wins ties), no renormalisation | T6-decoder layer 1 (exact input): ids and FP32 weights bit-identical for all 1060 x 6 entries (2026-12-09) |
-| Expert sum | `bf16(sum_s float(e_s) * w_s)`, FP32, association `kExpertSumOrder` = `kPairwise` (fewest mismatches; none exact, see Findings) | |
-| Shared experts | separate gate and up GEMMs (M = 1792), SwiGLU, down GEMM | |
-| FFN add, residual adds | [bf16] + [bf16] -> [bf16] | |
-| Head | BF16 GEMM of the last normalised row, widened to FP32 | |
-| Greedy selection | device argmax, first index wins ties, non-finite skipped | |
+| Router | BF16 gate GEMM, FP32 softmax, top 6 by repeated maximum (lower id wins ties), no renormalisation | T6-decoder: ids and FP32 weights of layers 1-11 bit-identical for all 1060 x 6 entries (2026-12-09) |
+| Expert sum | `bf16(sum_s float(e_s) * w_s)`, FP32, association `kExpertSumOrder` = `kThreadVt4`: `(((e0+e4)+(e1+e5))+e2)+e3`, PyTorch's `Reduce.cuh` per-thread reduction with four accumulators (see Findings) | offline: equal to the captured `moe_infer` result for all 1,356,800 sums of layers 1, 2 and 3; T6-decoder layer_01..11_out bit-identical (2026-12-09) |
+| Shared experts | separate gate and up GEMMs (M = 1792), SwiGLU, down GEMM | T6-decoder layer.1.mlp_out bit-identical (2026-12-09) |
+| FFN add, residual adds | [bf16] + [bf16] -> [bf16] | T6-decoder layer_00..11_out bit-identical (2026-12-09) |
+| Head | Prefill: one BF16 GEMM over all 1060 normalised rows (Torch's problem, M 129280, N 1060), the last row widened to FP32; decode: the one row | T6-decoder final_norm and logits steps 0-7 bit-identical (129,280 of 129,280 each); T7 teacher-forced 775/775 and free run identical to the reference, 775 ids and EOS (2026-12-09) |
+| Greedy selection | device argmax, first index wins ties, non-finite skipped | T7 free run: 775 ids and EOS identical (2026-12-09) |
 
 ## Deviations from the reference
 
@@ -125,7 +125,11 @@ embeddings injected unless stated).
   - gate/up: the reference issues separate gate and up GEMMs; ours were
     packed. Fixed (`kPackedGateUp = false`): layer 0 MLP exact.
   - lm_head: the reference multiplies all 1060 prompt rows at prefill
-    (M 129280, N 1060); ours only the last row. Open.
+    (M 129280, N 1060); ours only the last row. Torch's own N = 1 product of
+    the last row differs from the last row of its N = 1060 product in 59 of
+    129,280 logits (max 0.0625; round 2 capture). Fixed in round 2: prefill
+    projects every row into a 1060 x 129280 BF16 buffer (274,073,600 bytes,
+    counted in `ScratchBytesForRows`) and widens the last row.
   - vision: every biased Linear uses the hipBLASLt bias epilogue (BF16 bias
     vector, beta 0); ours preloads the bias and uses beta 1. SAM relative
     position terms are batched GEMMs in the reference. SAM and CLIP attention
@@ -136,16 +140,24 @@ embeddings injected unless stated).
 - **Router tie rule (3.9 item 1).** With exact layer-1 input, the ids of all
   1060 x 6 routing decisions equal the capture; no boundary tie occurred in
   this input, so the lower-id rule is consistent but not exercised by it.
-- **Expert-sum association (3.9 item 2).** After the two fixes above,
-  layer_01_out differs from the reference in 6 elements with `kSerial`, 5 with
-  `kBlockY4` and 2 with `kPairwise` (layer.1.mlp_out: 8, 6 and 8). None is
-  bit-identical; `kPairwise` is kept by the rule "fewest mismatches". The true
-  association is probably none of the three; next step: capture the
-  reference's per-expert outputs and weights of layer 1 and test orders
-  offline.
-- **Decoder status after these fixes:** layers 0 and 1 attention exact, layer
-  1 router exact, layer_02_out relative L2 9.5e-5, layer_11_out 0.026 (G3 hard
-  bound 1e-3 is exceeded from layer 3 on); argmax of logits steps 0..7 equal.
+- **Expert-sum association (3.9 item 2).** In round 1, layer_01_out differed
+  from the reference in 6 elements with `kSerial`, 5 with `kBlockY4` and 2 with
+  `kPairwise`. Round 2 captured `moe_infer`'s own inputs and result for layers
+  1-3 (a scratch wrapper around `tools/reference/reference_run.py`; the
+  recomputed result equals the real one) and tested all 945 distinct trees
+  over the six FP32 products: exactly one equals the captured result in all
+  1,356,800 sums of each layer, `(((e0+e4)+(e1+e5))+e2)+e3`. It is PyTorch's
+  `Reduce.cuh` `thread_reduce` with `vt0 = 4`: with six values per output
+  (fewer than 16 per `block.y` thread) the y dimension of the block splits
+  outputs, not inputs, so one thread sums all six with four accumulators that
+  start at +0 and are combined in order. The plan's `kBlockY4` assumed the
+  block-y tree. `kExpertSumOrder = kThreadVt4`; `text_ops_test` has a case
+  where all four orders give different BF16 results.
+- **Decoder status (round 2, 2026-12-09):** with the reference embeddings
+  injected, every stage is bit-identical: layer.0/1 attention and MLP outputs,
+  layer_00..11_out, the router ids and FP32 weights of all 11 MoE layers,
+  final_norm and logits steps 0-7. Teacher forcing agrees at 775 of 775
+  positions, and the free run reproduces the reference's 775 ids and EOS.
 - **Vision (T6):** pixels and both position tables exact; sam_out relative L2
   0.0070 (G2 pass); clip_out 0.064, projected 0.056 (above 5e-2). SAM patch
   embedding already differs (the reference's conv is not a GEMM); CLIP's error
