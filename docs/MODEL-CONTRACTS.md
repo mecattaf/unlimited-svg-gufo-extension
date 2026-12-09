@@ -82,7 +82,7 @@ source pixel.
 | CLIP embeddings | `bf16(float(e) + float(pos))` | |
 | CLIP residual stream | [f32]; pre-layer norm kept in FP32 | |
 | CLIP layer norms | FP32 LayerNorm, [bf16] before each GEMM | |
-| CLIP quick-GELU | `bf16(h * bf16(sigmoid(bf16(1.702 * h))))` | |
+| CLIP quick-GELU | `bf16(h * sigmoid(1.702 * h))`, all FP32, one rounding (the scripted `quick_gelu` returns FP32 under autocast; fc2's cast rounds it) | I1 harness: equal to the scripted function under autocast after rounding, 0 of 4,198,400 differ, calls 0-4 (2026-12-09) |
 | CLIP residual adds | `x += float(bf16 value)` | |
 | Projector input | `bf16(clip_out)` then `sam_out` | |
 | Projector | `LinearBias`, [bf16] | |
@@ -162,3 +162,12 @@ embeddings injected unless stated).
   0.0070 (G2 pass); clip_out 0.064, projected 0.056 (above 5e-2). SAM patch
   embedding already differs (the reference's conv is not a GEMM); CLIP's error
   grows from 0.007 (layer 0) to 0.064 (layer 23), sharply after layer 15.
+- **CLIP quick-GELU (round 2).** Upstream's `quick_gelu` is a
+  `torch.jit.script` function. Under autocast every call returns FP32 equal
+  to `x * torch.sigmoid(1.702 * x)` computed in FP32 (0 of 4,198,400 differ;
+  calls 0 to 4), so the only rounding is fc2's autocast cast. Without
+  autocast, the profiling executor fuses it after the first call into an NNC
+  kernel `x * (1/(1 + expf(0 - x * 1.703125f)))` (the constant rounded to
+  BF16), which does not apply here. Plan 3.4's eager three-rounding form
+  differed after rounding in 1,607,758 of 4,198,400 values. Fixed:
+  `QuickGelu` is all FP32 with one rounding. clip_out 0.0637 -> 0.0627.

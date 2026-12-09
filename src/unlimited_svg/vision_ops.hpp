@@ -40,7 +40,8 @@ void LayerNormFloat(const float* input, const void* weight, const void* bias, vo
 // Same, FP32 output kept (CLIP pre-layer norm): bf16 input, FP32 output.
 void LayerNormToFloat(const void* input, const void* weight, const void* bias, float* output,
                       std::size_t rows, std::size_t width, float epsilon, hipStream_t);
-// bf16(h * bf16(sigmoid(bf16(1.702f * h)))), section 3.4.
+// bf16(h * sigmoid(1.702f * h)), all FP32, one rounding (what the reference's
+// scripted quick_gelu returns under autocast, rounded by fc2's cast).
 void QuickGelu(const void* input, void* output, std::size_t count, hipStream_t);
 void AddToFloat(float* accumulator, const void* values, std::size_t count, hipStream_t);  // acc += float(v)
 // features[rows][2*width]: bf16(clip[rows][width] FP32) then sam[rows][width] bf16.

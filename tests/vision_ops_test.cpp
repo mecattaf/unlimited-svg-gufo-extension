@@ -455,9 +455,10 @@ void FloatLayerNorms() {
   }
 }
 
-// Every finite BF16 pattern. The host and device exp may differ by an FP32
-// ulp or two; where that moves the BF16 rounding of the sigmoid, the
-// neighbouring result is accepted and counted.
+// Every finite BF16 pattern, against bf16(h * sigmoid(1.702 h)) computed in
+// FP32. The host and device exp may differ by an FP32 ulp or two; where that
+// moves the final BF16 rounding, the neighbouring result is accepted and
+// counted.
 void QuickGelu() {
   std::vector<Bf16> inputs;
   for (std::uint32_t bits = 0; bits <= 0xffffU; ++bits)
@@ -468,13 +469,14 @@ void QuickGelu() {
   native::QuickGelu(input_gpu.data(), output.data(), inputs.size(), nullptr);
   const auto actual = Readback<Bf16>(output, inputs.size());
   const auto evaluate = [](float h, float sigmoid) {
-    return Round(h * Rounded(sigmoid));
+    volatile float product = h * sigmoid;
+    return Round(product);
   };
   std::size_t boundary = 0;
   for (std::size_t i = 0; i < inputs.size(); ++i) {
     const float h = Read(inputs[i]);
     volatile float product = 1.702F * h;
-    const float a = Rounded(product);
+    const float a = product;
     const float sigmoid = 1.F / (1.F + std::exp(-a));
     const auto expected = evaluate(h, sigmoid);
     if (actual[i] == expected)

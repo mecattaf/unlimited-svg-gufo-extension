@@ -307,9 +307,14 @@ __global__ void QuickGeluKernel(const Bf16* input, Bf16* output,
   const auto i = Index();
   if (i >= count)
     return;
+  // The reference's quick_gelu is a torch.jit.script function; under
+  // autocast the scripted graph returns FP32 (no rounding between its three
+  // operations), and fc2's autocast cast rounds that once to BF16. Measured
+  // by I1 (2026-12-09): the eager three-rounding form moves clip_out by a
+  // relative L2 of 0.043 with every other stage exact.
   const float h = Read(input[i]);
-  const float a = Rounded(1.702F * h);
-  const float gate = Rounded(1.F / (1.F + expf(-a)));
+  const float a = 1.702F * h;
+  const float gate = 1.F / (1.F + expf(-a));
   output[i] = Round(h * gate);
 }
 
