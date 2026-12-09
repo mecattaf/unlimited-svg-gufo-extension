@@ -7,8 +7,9 @@ Every number here comes from a retained run and is recorded in a file under
 artifacts name them by path relative to its scratch directory.
 
 0.2.0 adds `--svg-precision fp32|bf16`. `fp32`, the default, computes the
-activations in FP32 from the BF16 weights; `bf16` is 0.1.0's path, bit for bit
-the model card's PyTorch run. Sections 1 to 4 below are 0.2.0's; the sections
+activations in FP32 from the BF16 weights; `bf16` is 0.1.0's path unchanged,
+the model card's BF16 arithmetic (its decoder bit-identical to PyTorch's, its
+vision tower within tolerance). Sections 1 to 4 below are 0.2.0's; the sections
 after [0.1.0 measurements](#010-measurements-the-bf16-path) are 0.1.0's and
 still describe the `bf16` path.
 
