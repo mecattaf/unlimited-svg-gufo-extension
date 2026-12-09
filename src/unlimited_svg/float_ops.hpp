@@ -63,6 +63,31 @@ void SumSplitF32(const float* partials, float* output, std::size_t count,
 void CausalSoftmaxF32(float* scores, std::size_t heads, std::size_t queries,
                       std::size_t keys, float divisor, std::size_t start,
                       hipStream_t stream);
+
+// Plan 10 N5 step 3 (fp32 decode). FP32 arithmetic, not PyTorch's order.
+// GemvF32: output[rows][out] = input[rows][in] * float(weight[out][in])^T for
+// rows <= kGemvRows, one wave per output column, FP32 fused multiply-adds;
+// needs in % 8 == 0 and 16-byte aligned input and weight (GemvF32Fits).
+inline constexpr std::size_t kGemvRows = 8;
+bool GemvF32Fits(const float* input, const void* weight, std::size_t rows,
+                 std::size_t in);
+void GemvF32(const float* input, const void* weight, float* output,
+             std::size_t rows, std::size_t out, std::size_t in,
+             hipStream_t stream);
+// One-query FP32 attention on the token-major FP32 cache (head width 128):
+// query [heads][128], key/value [keys][heads][128], output [heads][128];
+// scores divided by `divisor`, online FP32 softmax over the `keys` keys,
+// split into DecodeSplits(keys) spans of kDecodeSpan keys (one span up to
+// 2 * kDecodeSpan keys) merged by a second kernel through `partial`
+// (DecodePartialElements floats; unused with one span).
+inline constexpr std::size_t kDecodeSpan = 256, kMaxDecodeSplits = 128;
+std::size_t DecodeSplits(std::size_t keys);
+std::size_t DecodePartialElements(std::size_t keys, std::size_t heads);
+void DecodeAttentionF32(const float* query, const float* key,
+                        const float* value, float* output, float* partial,
+                        std::size_t keys, std::size_t heads,
+                        std::size_t dimension, float divisor,
+                        hipStream_t stream);
 }  // namespace detail
 
 }  // namespace unlimited_svg::native

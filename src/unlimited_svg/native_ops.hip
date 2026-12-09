@@ -1365,6 +1365,12 @@ void Blas::LinearF32(const float* input, const void* weight, float* output,
                      hipStream_t stream) {
   if (!rows || !out || !in)
     throw std::invalid_argument("empty unlimited-svg FP32 affine");
+  // Plan 10 N5 step 3: up to kGemvRows rows (every decode GEMM) one GEMV
+  // reads the bf16 weights once and widens them in registers; no split.
+  if (detail::GemvF32Fits(input, weight, rows, in)) {
+    detail::GemvF32(input, weight, output, rows, out, in, stream);
+    return;
+  }
   auto& impl = *impl_;
   const auto count = CheckedProduct({rows, in});
   Impl::Grow(impl.split_input, CheckedProduct({3, count, sizeof(Bf16)}));
@@ -1397,6 +1403,17 @@ void Blas::AttentionF32(const float* query, const float* key,
   const auto score_elements = CheckedProduct({heads, queries, keys});
   Impl::Grow(impl.float_scores, CheckedProduct({score_elements, sizeof(float)}));
   auto* scores = static_cast<float*>(impl.float_scores.data());
+  if (queries == 1 && dimension == 128) {
+    // Plan 10 N5 step 3: one-query split-K attention over the start + 1
+    // visible keys; its partials fit in the scores it replaces
+    // (DecodePartialElements <= heads * keys).
+    const auto visible = start + 1;
+    if (detail::DecodePartialElements(visible, heads) > score_elements)
+      throw std::logic_error("unlimited-svg: decode partials exceed scores");
+    detail::DecodeAttentionF32(query, key, value, output, scores, visible,
+                               heads, dimension, divisor, stream);
+    return;
+  }
   const auto token = heads * dimension;
   const auto block = static_cast<std::int64_t>(queries * keys);
   const auto head = static_cast<std::int64_t>(dimension);

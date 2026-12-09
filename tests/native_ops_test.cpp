@@ -1,5 +1,6 @@
 // Adapted from mecattaf/hy-memory-gufo-extension by its author; MIT in this
 // repository.
+#include "unlimited_svg/float_ops.hpp"
 #include "unlimited_svg/native_ops.hpp"
 
 #include <hip/hip_runtime.h>
@@ -343,8 +344,10 @@ void EagerAttention(std::span<const Bf16> golden = {}) {
 // terms. With an identity weight every partial product is one term, so the
 // output must be the input exactly (the split is exact); with general
 // weights the result must be within an FP32 accumulation bound of the exact
-// sum, far inside the error of a bf16-rounded input. Both the stacked
-// (rows <= Blas::kStackedRows) and the accumulating path are run.
+// sum, far inside the error of a bf16-rounded input. Up to kGemvRows rows a
+// 16-byte aligned input takes the FP32 GEMV (plan 10 N5); the same rows from
+// an input one float off that alignment take the stacked split
+// (rows <= Blas::kStackedRows); 37 rows take the accumulating split.
 std::vector<float> FullMantissaValues(std::size_t count, std::uint32_t seed) {
   std::vector<float> values(count);
   std::uint32_t state = seed;
@@ -360,11 +363,23 @@ std::vector<float> FullMantissaValues(std::size_t count, std::uint32_t seed) {
 }
 void LinearF32() {
   unlimited_svg::native::Blas blas;
-  for (const std::size_t rows : {std::size_t{1}, std::size_t{5},
-                                 std::size_t{37}}) {
+  struct Case {
+    std::size_t rows, offset;
+  };
+  for (const auto [rows, offset] : {Case{1, 0}, Case{1, 1}, Case{5, 0},
+                                    Case{5, 1}, Case{37, 0}}) {
     const std::size_t in = 96, out = 40;
     const auto input = FullMantissaValues(rows * in, 7U + rows);
-    const auto device_input = Upload(input);
+    std::vector<float> padded(offset, 0.F);
+    padded.insert(padded.end(), input.begin(), input.end());
+    const auto device_padded = Upload(padded);
+    const auto* device_x =
+        static_cast<const float*>(device_padded.data()) + offset;
+    Require(offset ||
+                unlimited_svg::native::detail::GemvF32Fits(device_x, nullptr,
+                                                           rows, in) ==
+                    (rows <= unlimited_svg::native::detail::kGemvRows),
+            "LinearF32 test: unexpected GEMV eligibility");
     // Identity weight [in][in]: the output is the FP32 input. Not bit for
     // bit: hipBLASLt's BF16-in, FP32-out product on gfx1151 moves some exact
     // results by one ulp toward -infinity (measured 2026-12-09 with the
@@ -378,9 +393,8 @@ void LinearF32() {
       identity[i * in + i] = Round(1.F);
     const auto device_identity = Upload(identity);
     DeviceBuffer copy(rows * in * sizeof(float));
-    blas.LinearF32(static_cast<const float*>(device_input.data()),
-                   device_identity.data(), static_cast<float*>(copy.data()),
-                   rows, in, in, nullptr);
+    blas.LinearF32(device_x, device_identity.data(),
+                   static_cast<float*>(copy.data()), rows, in, in, nullptr);
     unlimited_svg::native::Check(hipDeviceSynchronize(), "LinearF32 identity");
     const auto copied = Readback<float>(copy, rows * in);
     double largest_third = 0;
@@ -399,7 +413,8 @@ void LinearF32() {
     }
     Require(largest_third > std::ldexp(1.0, -20),
             "LinearF32 identity inputs do not exercise the third term");
-    std::cout << "LinearF32 identity, " << rows << " rows: " << exact_copies
+    std::cout << "LinearF32 identity, " << rows << " rows, offset " << offset
+              << ": " << exact_copies
               << " of " << copied.size() << " bit for bit, all within 2^-22\n";
     // General bf16 weights.
     const auto raw = FullMantissaValues(out * in, 99U + rows);
@@ -407,9 +422,8 @@ void LinearF32() {
     std::transform(raw.begin(), raw.end(), weight.begin(), Round);
     const auto device_weight = Upload(weight);
     DeviceBuffer output(rows * out * sizeof(float));
-    blas.LinearF32(static_cast<const float*>(device_input.data()),
-                   device_weight.data(), static_cast<float*>(output.data()),
-                   rows, out, in, nullptr);
+    blas.LinearF32(device_x, device_weight.data(),
+                   static_cast<float*>(output.data()), rows, out, in, nullptr);
     unlimited_svg::native::Check(hipDeviceSynchronize(), "LinearF32 general");
     const auto actual = Readback<float>(output, rows * out);
     double total_error = 0, total_rounded_error = 0;
@@ -438,14 +452,18 @@ void LinearF32() {
 
 // Blas::AttentionF32 against an FP64 host computation of the same FP32
 // inputs: prefill from 0, a chunk after cached keys, and one-query decode.
+// Head width 128 with one query takes the split-K decode kernel (plan 10
+// N5): one span (300 keys), six spans (1500), and five spans over the 1201
+// keys visible at start 1200 of 2000 (the masked keys must not count).
 void AttentionF32() {
   unlimited_svg::native::Blas blas;
-  const std::size_t heads = 3, dimension = 16;
   struct Case {
-    std::size_t queries, keys, start;
+    std::size_t heads, dimension, queries, keys, start;
   };
-  for (const auto [queries, keys, start] :
-       {Case{6, 6, 0}, Case{3, 7, 4}, Case{1, 9, 8}}) {
+  for (const auto [heads, dimension, queries, keys, start] :
+       {Case{3, 16, 6, 6, 0}, Case{3, 16, 3, 7, 4}, Case{3, 16, 1, 9, 8},
+        Case{2, 128, 1, 300, 299}, Case{2, 128, 1, 1500, 1499},
+        Case{2, 128, 1, 2000, 1200}}) {
     const auto token = heads * dimension;
     const auto query = FullMantissaValues(queries * token, 3U + keys);
     const auto key = FullMantissaValues(keys * token, 5U + keys);
