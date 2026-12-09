@@ -110,7 +110,7 @@ PyTorch's bits:
 | Stage | fp32 computation |
 | --- | --- |
 | Embeddings | the bf16 table row widened exactly; image rows widened exactly from the vision tower's bf16 output |
-| Every GEMM (q, k, v, o, MLPs, experts, router, head) | `Blas::LinearF32`: the FP32 input split exactly into three bf16 terms, each multiplied with the bf16 weights by hipBLASLt (bf16 in, FP32 accumulate and out; every product exact), partials added `(p3 + p2) + p1`. Weights stay bf16 in memory |
+| Every GEMM (q, k, v, o, MLPs, experts, router, head) | `Blas::LinearF32`: the FP32 input split exactly into three bf16 terms, each multiplied with the bf16 weights by hipBLASLt (bf16 in, FP32 accumulate and out; every product exact), partials added `(p3 + p2) + p1`. Weights stay bf16 in memory. The products are exact, but hipBLASLt's sums on gfx1151 are not IEEE: some exact results move one ulp toward -infinity (an identity weight returns 4 of 96 FP32 inputs one ulp low; native_ops_test, 2026-12-09) |
 | RMSNorm | `w * (x * rsqrtf(sum(x^2) * (1/width) + eps))`, FP32 |
 | RoPE | the bf16 path's FP32 angle, `cosf`/`sinf` not rounded, `x*cos + (-y)*sin` each product rounded on its own |
 | Attention | FP32 QK (hipBLASLt FP32, read in place from the token-major FP32 KV), `/ sqrtf(head_dim)`, causal mask, FP32 softmax, FP32 PV |

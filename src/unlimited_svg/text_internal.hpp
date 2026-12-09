@@ -319,6 +319,12 @@ inline ScratchSizes ScratchSizesForRows(std::size_t rows,
 inline std::size_t WidestInput(const DecoderConfig& c) {
   return std::max({c.hidden, CheckedMul(c.heads, c.head_dim), WidestMlp(c)});
 }
+// The widest output of any FP32 affine: the head, the packed gate|up of the
+// widest MLP, q/k/v, o and the router.
+inline std::size_t WidestOutput(const DecoderConfig& c) {
+  return std::max({c.vocabulary, CheckedMul(WidestMlp(c), 2), c.hidden,
+                   CheckedMul(c.heads, c.head_dim), c.experts});
+}
 // FP32 attention scores [heads][queries][keys] for prefill of max_rows rows
 // and decode against max_keys keys.
 inline std::size_t ScoreElements(const DecoderConfig& c, std::size_t max_rows,
@@ -341,7 +347,7 @@ inline std::size_t DecoderScratchBytes(const DecoderConfig& c,
         CheckedAdd(ScratchSizesForRows(max_rows, c).Total(),
                    CheckedMul(c.vocabulary, 4)),
         native::Blas::ScratchBytesForF32(max_rows, WidestInput(c),
-                                         c.vocabulary,
+                                         WidestOutput(c),
                                          ScoreElements(c, max_rows, max_keys)));
   auto bytes = ScratchSizesForRows(max_rows, c).Total();
   bytes = CheckedAdd(bytes, CheckedMul(CheckedMul(max_rows, c.vocabulary), 2));

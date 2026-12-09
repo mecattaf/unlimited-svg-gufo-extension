@@ -502,7 +502,8 @@ struct TextDecoder::Impl {
       // FP32 logits only (Project writes them directly), and the Blas FP32
       // scratch of DecoderScratchBytes.
       GrowLogits(0, 1);
-      blas.ReserveF32(max_rows, detail::WidestInput(config), config.vocabulary,
+      blas.ReserveF32(max_rows, detail::WidestInput(config),
+                      detail::WidestOutput(config),
                       detail::ScoreElements(config, max_rows, max_keys));
       return;
     }

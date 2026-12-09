@@ -365,7 +365,14 @@ void LinearF32() {
     const std::size_t in = 96, out = 40;
     const auto input = FullMantissaValues(rows * in, 7U + rows);
     const auto device_input = Upload(input);
-    // Identity weight [in][in]: output == input bit for bit.
+    // Identity weight [in][in]: the output is the FP32 input. Not bit for
+    // bit: hipBLASLt's BF16-in, FP32-out product on gfx1151 moves some exact
+    // results by one ulp toward -infinity (measured 2026-12-09 with the
+    // inputs below: 1.0 * 1.0 -> 0x1.fffffep-1, -0x1.dp-18 -> -0x1.d00002p-18;
+    // 4 of 96, 1 of 480 and 5 of 3552 identity outputs differ; see also
+    // BatchedProducts). So each output must lie within 2^-22 |x| of x. A bf16
+    // input (error up to 2^-9 |x|) or a lost third term (h3, checked below to
+    // reach more than 2^-20 |x| for some input) is far outside that.
     std::vector<Bf16> identity(in * in, 0);
     for (std::size_t i = 0; i < in; ++i)
       identity[i * in + i] = Round(1.F);
@@ -376,12 +383,24 @@ void LinearF32() {
                    rows, in, in, nullptr);
     unlimited_svg::native::Check(hipDeviceSynchronize(), "LinearF32 identity");
     const auto copied = Readback<float>(copy, rows * in);
-    for (std::size_t i = 0; i < copied.size(); ++i)
-      if (std::bit_cast<std::uint32_t>(copied[i]) !=
-          std::bit_cast<std::uint32_t>(input[i]))
+    double largest_third = 0;
+    std::size_t exact_copies = 0;
+    for (std::size_t i = 0; i < copied.size(); ++i) {
+      const double x = input[i];
+      const float rest = input[i] - Read(Round(input[i]));
+      const float third = rest - Read(Round(rest));
+      largest_third = std::max(largest_third, std::fabs(double(third) / x));
+      exact_copies += std::bit_cast<std::uint32_t>(copied[i]) ==
+                      std::bit_cast<std::uint32_t>(input[i]);
+      if (std::fabs(double(copied[i]) - x) > std::ldexp(std::fabs(x), -22))
         throw std::runtime_error("LinearF32 identity: element " +
                                  std::to_string(i) + " is " + Exact(copied[i]) +
                                  ", not " + Exact(input[i]));
+    }
+    Require(largest_third > std::ldexp(1.0, -20),
+            "LinearF32 identity inputs do not exercise the third term");
+    std::cout << "LinearF32 identity, " << rows << " rows: " << exact_copies
+              << " of " << copied.size() << " bit for bit, all within 2^-22\n";
     // General bf16 weights.
     const auto raw = FullMantissaValues(out * in, 99U + rows);
     std::vector<Bf16> weight(raw.size());
