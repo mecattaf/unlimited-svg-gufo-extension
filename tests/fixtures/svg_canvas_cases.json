@@ -1,0 +1,1025 @@
+{
+ "generator": "tools/reference/svg_canvas.py fixture",
+ "rules": "plan section 12 A2; the root tag must end within max_root_tag_bytes of the start of the text, leading whitespace included",
+ "max_root_tag_bytes": 2048,
+ "chunk_patterns": [
+  [
+   3,
+   1,
+   4,
+   1,
+   5,
+   9,
+   2,
+   6,
+   5,
+   3,
+   5
+  ],
+  [
+   1000,
+   1,
+   1047,
+   2,
+   3000
+  ]
+ ],
+ "parse_mode": [
+  {
+   "value": "source",
+   "mode": "source"
+  },
+  {
+   "value": "model",
+   "mode": "model"
+  },
+  {
+   "value": "",
+   "mode": null
+  },
+  {
+   "value": "Source",
+   "mode": null
+  },
+  {
+   "value": "MODEL",
+   "mode": null
+  },
+  {
+   "value": " source",
+   "mode": null
+  },
+  {
+   "value": "model ",
+   "mode": null
+  },
+  {
+   "value": "none",
+   "mode": null
+  },
+  {
+   "value": "1024",
+   "mode": null
+  }
+ ],
+ "mode_error": "unlimited-svg: --svg-canvas must be source or model",
+ "format_half": [
+  {
+   "pixels": 0,
+   "text": "0"
+  },
+  {
+   "pixels": 1,
+   "text": "0.5"
+  },
+  {
+   "pixels": 2,
+   "text": "1"
+  },
+  {
+   "pixels": 3,
+   "text": "1.5"
+  },
+  {
+   "pixels": 369,
+   "text": "184.5"
+  },
+  {
+   "pixels": 654,
+   "text": "327"
+  },
+  {
+   "pixels": 739,
+   "text": "369.5"
+  },
+  {
+   "pixels": 1310,
+   "text": "655"
+  },
+  {
+   "pixels": 2047,
+   "text": "1023.5"
+  },
+  {
+   "pixels": 2048,
+   "text": "1024"
+  },
+  {
+   "pixels": 4294967294,
+   "text": "2147483647"
+  },
+  {
+   "pixels": 4294967295,
+   "text": "2147483647.5"
+  }
+ ],
+ "boxes": {
+  "wide_odd_offset_480x307": {
+   "source_width": 480,
+   "source_height": 307,
+   "content_x": 0,
+   "content_y": 369,
+   "content_width": 2048,
+   "content_height": 1310
+  },
+  "wide_half_height_848x306": {
+   "source_width": 848,
+   "source_height": 306,
+   "content_x": 0,
+   "content_y": 654,
+   "content_width": 2048,
+   "content_height": 739
+  },
+  "wide_sample_800x500": {
+   "source_width": 800,
+   "source_height": 500,
+   "content_x": 0,
+   "content_y": 384,
+   "content_width": 2048,
+   "content_height": 1280
+  },
+  "square_256x256": {
+   "source_width": 256,
+   "source_height": 256,
+   "content_x": 0,
+   "content_y": 0,
+   "content_width": 2048,
+   "content_height": 2048
+  },
+  "tall_859x3400": {
+   "source_width": 859,
+   "source_height": 3400,
+   "content_x": 766,
+   "content_y": 0,
+   "content_width": 517,
+   "content_height": 2048
+  },
+  "tall_odd_offset_511x1024": {
+   "source_width": 511,
+   "source_height": 1024,
+   "content_x": 513,
+   "content_y": 0,
+   "content_width": 1022,
+   "content_height": 2048
+  },
+  "upscaled_tiny_40x7": {
+   "source_width": 40,
+   "source_height": 7,
+   "content_x": 0,
+   "content_y": 845,
+   "content_width": 2048,
+   "content_height": 358
+  },
+  "synthetic_all_odd": {
+   "source_width": 1001,
+   "source_height": 999,
+   "content_x": 3,
+   "content_y": 5,
+   "content_width": 2041,
+   "content_height": 2037
+  }
+ },
+ "box_errors": [
+  {
+   "name": "zero_source_width",
+   "box": {
+    "source_width": 0,
+    "source_height": 307,
+    "content_x": 0,
+    "content_y": 369,
+    "content_width": 2048,
+    "content_height": 1310
+   }
+  },
+  {
+   "name": "zero_content_height",
+   "box": {
+    "source_width": 480,
+    "source_height": 307,
+    "content_x": 0,
+    "content_y": 369,
+    "content_width": 2048,
+    "content_height": 0
+   }
+  },
+  {
+   "name": "content_past_right_edge",
+   "box": {
+    "source_width": 480,
+    "source_height": 307,
+    "content_x": 1,
+    "content_y": 369,
+    "content_width": 2048,
+    "content_height": 1310
+   }
+  },
+  {
+   "name": "content_past_bottom_edge",
+   "box": {
+    "source_width": 480,
+    "source_height": 307,
+    "content_x": 0,
+    "content_y": 739,
+    "content_width": 2048,
+    "content_height": 1310
+   }
+  },
+  {
+   "name": "offset_overflows_32_bits",
+   "box": {
+    "source_width": 480,
+    "source_height": 307,
+    "content_x": 4294967295,
+    "content_y": 0,
+    "content_width": 2,
+    "content_height": 2048
+   }
+  },
+  {
+   "name": "default_box",
+   "box": {
+    "source_width": 0,
+    "source_height": 0,
+    "content_x": 0,
+    "content_y": 0,
+    "content_width": 0,
+    "content_height": 0
+   }
+  }
+ ],
+ "root_tags": [
+  {
+   "name": "minimal",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"0 0 1024 1024\">",
+   "result": "<svg viewBox=\"0 184.5 1024 655\" width=\"480\" height=\"307\">"
+  },
+  {
+   "name": "viewbox_first_order",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">",
+   "result": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 184.5 1024 655\" width=\"480\" height=\"307\">"
+  },
+  {
+   "name": "size_first_order",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1024\" height=\"1024\" viewBox=\"0 0 1024 1024\">",
+   "result": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"480\" height=\"307\" viewBox=\"0 184.5 1024 655\">"
+  },
+  {
+   "name": "namespaced_attribute",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" viewBox=\"0 0 1024 1024\">",
+   "result": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" viewBox=\"0 184.5 1024 655\" width=\"480\" height=\"307\">"
+  },
+  {
+   "name": "self_closing",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"0 0 1024 1024\"/>",
+   "result": "<svg viewBox=\"0 184.5 1024 655\" width=\"480\" height=\"307\"/>"
+  },
+  {
+   "name": "empty_values_kept",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg class=\"\" viewBox=\"0 0 1024 1024\" id=''>",
+   "result": "<svg class=\"\" viewBox=\"0 184.5 1024 655\" id='' width=\"480\" height=\"307\">"
+  },
+  {
+   "name": "height_before_viewbox",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg height=\"1\" viewBox=\"0 0 1024 1024\">",
+   "result": "<svg height=\"307\" viewBox=\"0 184.5 1024 655\" width=\"480\">"
+  },
+  {
+   "name": "trailing_bytes_after_tag",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"0 0 1024 1024\"> ",
+   "result": null
+  },
+  {
+   "name": "two_closings",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox='0 0 1024 1024'>>",
+   "result": null
+  },
+  {
+   "name": "not_svg",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svgz viewBox=\"0 0 1024 1024\">",
+   "result": null
+  },
+  {
+   "name": "no_closing",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"0 0 1024 1024\"",
+   "result": null
+  },
+  {
+   "name": "unterminated_value",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"0 0 1024 1024>",
+   "result": null
+  },
+  {
+   "name": "height_twice",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"0 0 1024 1024\" height=\"1\" height=\"2\">",
+   "result": null
+  },
+  {
+   "name": "missing_equals",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox \"0 0 1024 1024\">",
+   "result": null
+  },
+  {
+   "name": "empty_tag",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg>",
+   "result": null
+  },
+  {
+   "name": "viewbox_spelling_00",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"0 0 1024 1024\">",
+   "result": "<svg viewBox=\"0 184.5 1024 655\" width=\"480\" height=\"307\">"
+  },
+  {
+   "name": "viewbox_spelling_01",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"+0 +0 +1024 +1024\">",
+   "result": "<svg viewBox=\"0 184.5 1024 655\" width=\"480\" height=\"307\">"
+  },
+  {
+   "name": "viewbox_spelling_02",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"-0 -0.0 1024. 1024.0\">",
+   "result": "<svg viewBox=\"0 184.5 1024 655\" width=\"480\" height=\"307\">"
+  },
+  {
+   "name": "viewbox_spelling_03",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\".0 0. 1024 1024\">",
+   "result": "<svg viewBox=\"0 184.5 1024 655\" width=\"480\" height=\"307\">"
+  },
+  {
+   "name": "viewbox_spelling_04",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"0e5 0E-5 1.024e3 1.024E+3\">",
+   "result": "<svg viewBox=\"0 184.5 1024 655\" width=\"480\" height=\"307\">"
+  },
+  {
+   "name": "viewbox_spelling_05",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"0 0 102400e-2 0102.4e1\">",
+   "result": "<svg viewBox=\"0 184.5 1024 655\" width=\"480\" height=\"307\">"
+  },
+  {
+   "name": "viewbox_spelling_06",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"0e999999999999999999999 0 1024e0000000000000000000000000 1024\">",
+   "result": "<svg viewBox=\"0 184.5 1024 655\" width=\"480\" height=\"307\">"
+  },
+  {
+   "name": "viewbox_spelling_07",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"0,0,1024,1024\">",
+   "result": "<svg viewBox=\"0 184.5 1024 655\" width=\"480\" height=\"307\">"
+  },
+  {
+   "name": "viewbox_spelling_08",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\",0, 0 ,1024,,1024,\">",
+   "result": "<svg viewBox=\"0 184.5 1024 655\" width=\"480\" height=\"307\">"
+  },
+  {
+   "name": "viewbox_spelling_09",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"0\t0\r\n1024 1024\">",
+   "result": "<svg viewBox=\"0 184.5 1024 655\" width=\"480\" height=\"307\">"
+  },
+  {
+   "name": "viewbox_spelling_10",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"0 0 -1024 1024\">",
+   "result": null
+  },
+  {
+   "name": "viewbox_spelling_11",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"0 0 1024 1023.999999999999999999999\">",
+   "result": null
+  },
+  {
+   "name": "viewbox_spelling_12",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"0 0 1e 1024\">",
+   "result": null
+  },
+  {
+   "name": "viewbox_spelling_13",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"0 0 . 1024\">",
+   "result": null
+  },
+  {
+   "name": "viewbox_spelling_14",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"0 0 0x400 1024\">",
+   "result": null
+  },
+  {
+   "name": "viewbox_spelling_15",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"0 0 inf 1024\">",
+   "result": null
+  },
+  {
+   "name": "viewbox_spelling_16",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"0 0 1024 1024 1024\">",
+   "result": null
+  },
+  {
+   "name": "viewbox_spelling_17",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"0 0 1024\">",
+   "result": null
+  },
+  {
+   "name": "viewbox_spelling_18",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"\">",
+   "result": null
+  },
+  {
+   "name": "viewbox_spelling_19",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"0 0 1024 1024e-99999\">",
+   "result": null
+  },
+  {
+   "name": "viewbox_spelling_20",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"1e-99999 0 1024 1024\">",
+   "result": null
+  },
+  {
+   "name": "viewbox_spelling_21",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"0 0 1_024 1024\">",
+   "result": null
+  },
+  {
+   "name": "viewbox_spelling_22",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"0;0;1024;1024\">",
+   "result": null
+  },
+  {
+   "name": "viewbox_spelling_23",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"0 0 1024 1024\f\">",
+   "result": null
+  },
+  {
+   "name": "viewbox_spelling_24",
+   "box": "wide_odd_offset_480x307",
+   "tag": "<svg viewBox=\"0 0 1024e999999999999999999999 1024\">",
+   "result": null
+  }
+ ],
+ "cases": [
+  {
+   "name": "viewbox_first_order_wide",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 184.5 1024 655\" width=\"480\" height=\"307\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "size_first_order_wide_half_height",
+   "mode": "source",
+   "box": "wide_half_height_848x306",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1024\" height=\"1024\" viewBox=\"0 0 1024 1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"848\" height=\"306\" viewBox=\"0 327 1024 369.5\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "sample_diagram_box",
+   "mode": "source",
+   "box": "wide_sample_800x500",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 192 1024 640\" width=\"800\" height=\"500\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "square_box",
+   "mode": "source",
+   "box": "square_256x256",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1024\" height=\"1024\" viewBox=\"0 0 1024 1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"256\" height=\"256\" viewBox=\"0 0 1024 1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "tall_box",
+   "mode": "source",
+   "box": "tall_859x3400",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1024\" height=\"1024\" viewBox=\"0 0 1024 1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"859\" height=\"3400\" viewBox=\"383 0 258.5 1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "tall_odd_offset",
+   "mode": "source",
+   "box": "tall_odd_offset_511x1024",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"256.5 0 511 1024\" width=\"511\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "upscaled_tiny_source",
+   "mode": "source",
+   "box": "upscaled_tiny_40x7",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 422.5 1024 179\" width=\"40\" height=\"7\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "synthetic_all_odd_box",
+   "mode": "source",
+   "box": "synthetic_all_odd",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"1.5 2.5 1020.5 1018.5\" width=\"1001\" height=\"999\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "single_quotes",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024' width='1024' height='1024'>\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 184.5 1024 655' width='480' height='307'>\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "mixed_quotes",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox='0 0 1024 1024' width=\"1024\" height='1024'>\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox='0 184.5 1024 655' width=\"480\" height='307'>\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "self_closing_root",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\"/>",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 184.5 1024 655\" width=\"480\" height=\"307\"/>",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "self_closing_root_with_space",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=\"1024\" />\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 184.5 1024 655\" width=\"480\"  height=\"307\"/>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "width_and_height_absent",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 184.5 1024 655\" width=\"480\" height=\"307\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "height_absent",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 184.5 1024 655\" width=\"480\" height=\"307\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "space_before_closing",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" >\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 184.5 1024 655\"  width=\"480\" height=\"307\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "width_percent_replaced",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" viewBox=\"0 0 1024 1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"480\" height=\"307\" viewBox=\"0 184.5 1024 655\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "leading_whitespace",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "\n\t \r\n  <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "\n\t \r\n  <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 184.5 1024 655\" width=\"480\" height=\"307\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "gt_inside_double_quoted_value",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" data-note=\"a > b\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" data-note=\"a > b\" viewBox=\"0 184.5 1024 655\" width=\"480\" height=\"307\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "gt_and_quote_inside_single_quoted_value",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" data-note='say \"x>y\"' viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" data-note='say \"x>y\"' viewBox=\"0 184.5 1024 655\" width=\"480\" height=\"307\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "attributes_on_separate_lines",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  viewBox = \"0 0 1024 1024\"\n\twidth\t=\t\"1024\"\r\n  height=\"1024\"\n>\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  viewBox = \"0 184.5 1024 655\"\n\twidth\t=\t\"480\"\r\n  height=\"307\"\n>\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "tab_after_svg",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg\tviewBox=\"0 0 1024 1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg\tviewBox=\"0 184.5 1024 655\" width=\"480\" height=\"307\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "viewbox_commas",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0,0,1024,1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 184.5 1024 655\" width=\"480\" height=\"307\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "viewbox_number_spellings",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\" 0.0, -0 1024.000 1.024e3 \" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 184.5 1024 655\" width=\"480\" height=\"307\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "utf8_in_root_and_body",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" aria-label=\"caf\u00e9 \u2713 \u56f3 \ud83d\ude00\" viewBox=\"0 0 1024 1024\">\n<text x=\"10\" y=\"40\">\u00e9\u2713\u56f3\ud83d\ude00</text>\n</svg>",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" aria-label=\"caf\u00e9 \u2713 \u56f3 \ud83d\ude00\" viewBox=\"0 184.5 1024 655\" width=\"480\" height=\"307\">\n<text x=\"10\" y=\"40\">\u00e9\u2713\u56f3\ud83d\ude00</text>\n</svg>",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "nested_svg_left_alone",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<svg x=\"0\" y=\"0\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\"/>\n</svg>",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 184.5 1024 655\" width=\"480\" height=\"307\">\n<svg x=\"0\" y=\"0\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\"/>\n</svg>",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "viewbox_other_size",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 768\" width=\"1024\" height=\"768\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 768\" width=\"1024\" height=\"768\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "viewbox_other_origin",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "viewbox_five_numbers",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024 0\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024 0\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "viewbox_three_numbers",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "viewbox_with_units",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024px 1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024px 1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "viewbox_absent",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "viewbox_lowercase_name",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewbox=\"0 0 1024 1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewbox=\"0 0 1024 1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "viewbox_twice",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" viewBox=\"0 0 1024 1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" viewBox=\"0 0 1024 1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "width_twice",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=\"1024\" width=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=\"1024\" width=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "unquoted_value",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=1024 height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=1024 height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "stray_character",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" , width=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" , width=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "attributes_not_separated",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\"width=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\"width=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "slash_not_closing",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" / >\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" / >\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "no_attributes",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg>\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg>\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "empty_self_closing",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg/>",
+   "output": "<svg/>",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "uppercase_svg",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<SVG xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<SVG xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "svg_prefix_of_longer_name",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svgx xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svgx xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "xml_declaration_first",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "prose_first",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "Here is the SVG:\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "Here is the SVG:\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "model_mode",
+   "mode": "model",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "default_constructed",
+   "mode": "default",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "empty",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "",
+   "output": "",
+   "held": "",
+   "passing": false
+  },
+  {
+   "name": "whitespace_only",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": " \n\t\r\n ",
+   "output": "",
+   "held": " \n\t\r\n ",
+   "passing": false
+  },
+  {
+   "name": "open_bracket_only",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "\n<sv",
+   "output": "",
+   "held": "\n<sv",
+   "passing": false
+  },
+  {
+   "name": "svg_name_only",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg",
+   "output": "",
+   "held": "<svg",
+   "passing": false
+  },
+  {
+   "name": "tag_never_closes",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=\"10",
+   "output": "",
+   "held": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=\"10",
+   "passing": false
+  },
+  {
+   "name": "unterminated_quote_hides_every_gt",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" data-note=\"open>\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "",
+   "held": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" data-note=\"open>\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "passing": false
+  },
+  {
+   "name": "tag_ends_at_byte_2048",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" data-pad=\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" data-pad=\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\" viewBox=\"0 184.5 1024 655\" width=\"480\" height=\"307\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "tag_ends_at_byte_2049",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" data-pad=\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" data-pad=\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "whitespace_then_tag_ends_at_byte_2048",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "                                                                                                                                                                                                                                                                                                            <svg xmlns=\"http://www.w3.org/2000/svg\" data-pad=\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "                                                                                                                                                                                                                                                                                                            <svg xmlns=\"http://www.w3.org/2000/svg\" data-pad=\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\" viewBox=\"0 184.5 1024 655\" width=\"480\" height=\"307\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "tag_over_2048_bytes",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" data-pad=\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" data-pad=\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "tag_never_closes_over_2048_bytes",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "<svg xmlns=\"http://www.w3.org/2000/svg\" data-pad=\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "output": "<svg xmlns=\"http://www.w3.org/2000/svg\" data-pad=\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "leading_whitespace_over_2048_bytes",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "output": "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">\n<rect x=\"0\" y=\"0\" width=\"1024\" height=\"1024\" fill=\"#ffffff\"/>\n<circle cx=\"512\" cy=\"512\" r=\"200\" fill=\"none\" stroke=\"#1f4e79\" stroke-width=\"8\"/>\n<path d=\"M 312 512 L 712 512 M 512 312 L 512 712\" stroke=\"#c00000\"/>\n</svg>\n",
+   "held": "",
+   "passing": true
+  },
+  {
+   "name": "whitespace_only_2048_bytes",
+   "mode": "source",
+   "box": "wide_odd_offset_480x307",
+   "input": "                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                ",
+   "output": "",
+   "held": "                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                ",
+   "passing": false
+  }
+ ]
+}
