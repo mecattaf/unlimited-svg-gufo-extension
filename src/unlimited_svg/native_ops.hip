@@ -664,6 +664,9 @@ void LayerNorm(const void* input, const void* weight, const void* bias,
         epsilon, false);
   Check(hipGetLastError(), "launch unlimited-svg layer normalization");
 }
+// The torch-ordered path assumes bit_floor(width / 4) >= kWave (one full
+// wave per row in the __shfl_down tree): width >= 128. TextDecoder refuses
+// hidden < 128 (ValidateDecoderConfig in text.hip); the model uses 1280.
 void RmsNorm(const void* input, const void* weight, void* output,
              std::size_t rows, std::size_t width, float epsilon,
              hipStream_t stream, bool canonical_single_query) {
