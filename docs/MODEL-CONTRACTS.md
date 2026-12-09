@@ -1,8 +1,11 @@
 # Unlimited-SVG model contract
 
-Draft written by the scaffold from the implementation plan. The "Confirmed by"
-column is filled by the integrator with the test or measurement that confirms
-each row; an empty cell means not yet confirmed.
+Written from the implementation plan and checked during integration. The
+"Confirmed by" column names the test or measurement that confirms a row on its
+own. An empty cell means no test isolates that row: the preprocessing rows are
+confirmed together by gate G1 (identical bytes for PNG input), and the vision
+rows are checked together by gate G2, within a tolerance and not bit for bit
+(see [QUALITY.md](QUALITY.md)).
 
 The provider targets [Baidu Unlimited-SVG](https://huggingface.co/baidu/Unlimited-SVG/tree/b639846504cd82058351bd2db65da17c4a848b6c),
 revision `b639846504cd82058351bd2db65da17c4a848b6c`: a DeepEncoder vision

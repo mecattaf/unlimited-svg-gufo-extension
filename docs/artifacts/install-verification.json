@@ -1,0 +1,82 @@
+{
+ "schema": "unlimited_svg.install-verification.v1",
+ "date": "2026-12-09",
+ "commit": "342c726b6debbf2a695a77d91ab44078b0148665",
+ "source": "https://github.com/mecattaf/unlimited-svg-gufo-extension",
+ "gufo": {
+  "version": "0.41.0",
+  "commit": "06aea4c2a05a199eb053e10a14ec6ee4b858673f",
+  "extension_api": "0.3.76",
+  "sdk_build_id": "34d29fdce5b91f013a87c9cdbae69b1566b8c30f1cf0a780758574b5dea48ae0"
+ },
+ "paths": "run directories are relative to the release scratch directory on the qualification host; each step ran in fresh directories with HOME set to an empty directory",
+ "run": "runs/t13-c1-342c726",
+ "install_by_url": {
+  "command": "gufo extension install https://github.com/mecattaf/unlimited-svg-gufo-extension@342c726b6debbf2a695a77d91ab44078b0148665 --yes",
+  "rc": 0,
+  "seconds": 8,
+  "compiler_warnings": 0,
+  "last_line": "Installed unlimited_svg 0.1.0 (https://github.com/mecattaf/unlimited-svg-gufo-extension@342c726b6debbf2a695a77d91ab44078b0148665)",
+  "listed": {
+   "version": "0.1.0",
+   "status": "ready",
+   "sourceKind": "git",
+   "source": "https://github.com/mecattaf/unlimited-svg-gufo-extension",
+   "revision": "342c726b6debbf2a695a77d91ab44078b0148665",
+   "digest": "828a81cb5dfe5a3453416a5637080fdbd9ee542711f6d8b474d5b1ea956e76c7"
+  },
+  "provider_available": true
+ },
+ "install_offline": {
+  "command": "git clone <source> && git checkout --detach <commit>; unshare -rn gufo extension install <clone> --yes",
+  "clone_head": "342c726b6debbf2a695a77d91ab44078b0148665",
+  "clone_changed_files": 0,
+  "rc": 0,
+  "seconds": 7,
+  "compiler_warnings": 0,
+  "last_line": "Installed unlimited_svg 0.1.0 (<scratch>/runs/t13-c1-342c726/clone/src, sha256 828a81cb5dfe)"
+ },
+ "model": {
+  "install": {
+   "command": "gufo model install unlimited-svg",
+   "run": "runs/t13-pre-79f7c61",
+   "commit_of_installed_extension": "79f7c612a045d4104fb7c86e9ab2479971cac6d0",
+   "rc": 0,
+   "seconds": 65,
+   "last_lines": [
+    "Downloaded 6.68 GB in 64.6 s (103 MB/s)",
+    "Installed unlimited-svg in <scratch>/models/unlimited-svg"
+   ]
+  },
+  "verify": {
+   "command": "gufo model verify unlimited-svg",
+   "rc": 0,
+   "output": [
+    "unlimited-svg: ok"
+   ]
+  },
+  "note": "the weights were downloaded once, by the install of the commit named in install.commit_of_installed_extension, whose extension.json and models.lock.json are identical to this commit's; this commit's installed extension verified them"
+ },
+ "serving": {
+  "command": "tools/serving_check.py --model unlimited-svg --only ready,basic,stream,reject_text,canvas --expect-canvas <T10 reply for the sample diagram>",
+  "rc": 0,
+  "passed": true,
+  "checks": {
+   "ready": true,
+   "basic": true,
+   "stream": true,
+   "reject_text": true,
+   "canvas": true
+  },
+  "basic_content_sha256": "f278ada828289df1b6826c7b1f7d0177d01a24f849321f763f7ced3ffc7aa6d9",
+  "t10_content_sha256": "f278ada828289df1b6826c7b1f7d0177d01a24f849321f763f7ced3ffc7aa6d9",
+  "basic_equals_t10": true,
+  "completion_tokens": 469
+ },
+ "module_sha256": {
+  "url": "4e77dd2aa61bc37e774c2b9e9066ed219154417abf6ed09fac508e73da47beef",
+  "offline": "16d808b3bf35eefdf87fc17adfd2d8dfbffce949eac6488769573d36db793a79"
+ },
+ "module_note": "the two stores hold different bytes for the same source: the build embeds its staging path, which differs between stores",
+ "result": "pass"
+}

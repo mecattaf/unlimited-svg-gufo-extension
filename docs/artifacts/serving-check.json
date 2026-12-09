@@ -2,7 +2,7 @@
  "date": "2026-12-09",
  "host": "qualification host (gfx1151)",
  "gufo": "0.41.0 (/nix/store/5gqb652kxmykq15nz050rpbhpxkidm40-gufo-0.41.0)",
- "commit": "553a2e9 (staged tree; installed offline with unshare -rn, module sha256 99a720de9857...)",
+ "commit": "553a2e9 (staged tree; installed offline with unshare -rn; gufo extension install printed the source digest sha256 99a720de9857...)",
  "launches": {
   "default (source canvas), context 8192, sessions 2, with --extra-image cad-9814b04d prepared.png (expected: svg_canvas.py mapping of the probe raw text), --expect-canvas, --expect-raw": {
    "schema": "unlimited-svg.serving-check.v1",
