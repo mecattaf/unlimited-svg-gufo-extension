@@ -102,14 +102,19 @@ source pixel.
 | Greedy selection | device argmax, first index wins ties, non-finite skipped | T7 free run: 775 ids and EOS identical (2026-12-09) |
 
 The table above is `--svg-precision bf16`. In `--svg-precision fp32` (the
-default from 0.2.0) the decoder computes PyTorch's `model.float()` forward
-with autocast off (the reference: the card's code with the weights widened,
-eager `LlamaAttention`), up to FP32 summation order; it does not claim
+default from 0.2.0) the vision tower and the decoder compute PyTorch's
+`model.float()` forward with autocast off (the reference: the card's code with
+the weights widened, eager `LlamaAttention` in the decoder, the default SDPA
+backend in the vision tower), up to FP32 summation order; they do not claim
 PyTorch's bits:
 
 | Stage | fp32 computation |
 | --- | --- |
-| Embeddings | the bf16 table row widened exactly; image rows widened exactly from the vision tower's bf16 output |
+| Pixels, position tables | the same as bf16 (pixels are the card's BF16 values widened); the SAM and CLIP position tables are the same interpolations without the final BF16 rounding |
+| Vision GEMMs and convolutions (SAM patch embedding, qkv, proj, MLPs, neck, both stride-2 convolutions, CLIP, projector) | `native::FloatBlas`: FP32 hipBLASLt over the bf16 weights widened exactly into a scratch buffer just before each GEMM; FP32 inputs and outputs |
+| Vision attention | FP32 scores and relative-position terms, FP32 softmax in place, FP32 apply; the SAM global blocks in the bf16 path's 1024-row chunks |
+| Vision norms, activations, residuals | FP32 LayerNorm (rows and 2-D), GELU, quick-GELU and adds, no rounding |
+| Embeddings | the bf16 table row widened exactly; image rows are the FP32 vision tower's FP32 rows |
 | GEMMs of up to 8 rows (every decode step; prefill experts with few rows) | `detail::GemvF32`: one wave per output column reads the bf16 weights once, widens them exactly and accumulates `input * weight` with FP32 fused multiply-adds (eight per lane and step), then adds the 32 lane sums by a butterfly. FP32 arithmetic in another order than PyTorch's GEMM (0.2.0 speed work, plan 10 N5) |
 | Other GEMMs (q, k, v, o, MLPs, experts, router, head) | `Blas::LinearF32`: the FP32 input split exactly into three bf16 terms, each multiplied with the bf16 weights by hipBLASLt (bf16 in, FP32 accumulate and out; every product exact), partials added `(p3 + p2) + p1`. Weights stay bf16 in memory. The products are exact, but hipBLASLt's sums on gfx1151 are not IEEE: some exact results move one ulp toward -infinity (an identity weight returns 4 of 96 FP32 inputs one ulp low; native_ops_test, 2026-12-09) |
 | RMSNorm | `w * (x * rsqrtf(sum(x^2) * (1/width) + eps))`, FP32 |
@@ -122,9 +127,11 @@ PyTorch's bits:
 
 ## Deviations from the reference
 
-- The vision tower is not bit-identical: the reference's attention kernel is
-  a fused library kernel, ours is hipBLASLt GEMMs plus elementwise kernels
-  (gated by stage error and token agreement, see QUALITY).
+- The bf16 vision tower is not bit-identical: the reference's attention
+  kernel is a fused library kernel, ours is hipBLASLt GEMMs plus elementwise
+  kernels (gated by stage error and token agreement, see QUALITY). In fp32
+  neither tower claims bits; both are gated by stage error against the FP32
+  PyTorch run (QUALITY, gates D and V).
 - The reference skips the vision path when the normalised image sums to
   exactly zero; this extension does not replicate that.
 - JPEG decoding differs from Pillow's (IDCT and chroma upsampling rounding).
