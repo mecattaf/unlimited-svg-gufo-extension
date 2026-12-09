@@ -60,8 +60,10 @@ public:
   // Throws std::invalid_argument in kSource mode for a box RewriteRootTag
   // would refuse; kModel ignores the box.
   SvgCanvas(CanvasMode mode, const CanvasBox& box);
-  std::string Feed(std::string_view piece);  // bytes to publish now, may be empty
-  std::string_view Held() const noexcept;    // raw bytes fed but not yet published
+  // The bytes to publish now; may be empty.
+  std::string Feed(std::string_view piece);
+  // The raw bytes fed but not yet published.
+  std::string_view Held() const noexcept;
   bool PassingThrough() const noexcept;
 
 private:

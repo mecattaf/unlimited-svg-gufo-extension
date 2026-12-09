@@ -453,9 +453,14 @@ def build_fixture() -> dict:
         data = text.encode("utf-8")
         published, held, passing = run_case(None if mode == "default" else mode,
                                             BOXES[box_name], data)
-        # Whatever the canvas holds is raw input; nothing is lost or reordered.
-        if mode != "source" or published == b"" or published == data:
-            assert published + held == data, name
+        # Unless the root tag was rewritten, the reply is the input itself;
+        # when it was, only the bytes of the root tag changed.
+        if published + held != data:
+            lead = len(data) - len(data.lstrip(SPACE))
+            tag = TAG_END.match(data, lead)
+            assert mode == "source" and passing and held == b"" and tag, name
+            assert published.startswith(data[:lead]), name
+            assert published.endswith(data[tag.end():]), name
         cases.append({"name": name, "mode": mode, "box": box_name, "input": text,
                       "output": published.decode("utf-8"), "held": held.decode("utf-8"),
                       "passing": passing})

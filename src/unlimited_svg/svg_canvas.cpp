@@ -27,7 +27,9 @@ bool IsSpace(char c) noexcept {
   return c == ' ' || c == '\t' || c == '\r' || c == '\n';
 }
 
-bool IsDigit(char c) noexcept { return c >= '0' && c <= '9'; }
+bool IsDigit(char c) noexcept {
+  return c >= '0' && c <= '9';
+}
 
 // ASCII letters and digits, '_', ':', '-', '.', and every byte of a UTF-8
 // sequence: the bytes an XML attribute name may hold.
@@ -97,7 +99,8 @@ bool NumberEquals(std::string_view token, std::uint64_t target) {
   if (negative || target == 0)
     return false;
   const auto last = digits.find_last_not_of('0');
-  const auto significant = std::string_view(digits).substr(first, last - first + 1);
+  const auto significant =
+      std::string_view(digits).substr(first, last - first + 1);
   // value = significant * 10^(exponent - fraction.size() + trailing zeros)
   const auto trailing = digits.size() - 1 - last;
   const auto exponent_first = exponent.find_first_not_of('0');
@@ -251,19 +254,18 @@ std::optional<std::string> RewriteRootTag(std::string_view root_tag,
       *slot = span;
     }
   }
-  if (!view_box ||
-      !IsModelViewBox(root_tag.substr(view_box->begin,
-                                      view_box->end - view_box->begin)))
+  if (!view_box || !IsModelViewBox(root_tag.substr(
+                       view_box->begin, view_box->end - view_box->begin)))
     return std::nullopt;
 
   const auto source_width = std::to_string(box.source_width);
   const auto source_height = std::to_string(box.source_height);
   std::array<Edit, 4> edits;
   std::size_t count = 0;
-  edits[count++] = {view_box->begin, view_box->end,
-                    FormatHalf(box.content_x) + ' ' + FormatHalf(box.content_y) +
-                        ' ' + FormatHalf(box.content_width) + ' ' +
-                        FormatHalf(box.content_height)};
+  edits[count++] = {
+      view_box->begin, view_box->end,
+      FormatHalf(box.content_x) + ' ' + FormatHalf(box.content_y) + ' ' +
+          FormatHalf(box.content_width) + ' ' + FormatHalf(box.content_height)};
   if (width)
     edits[count++] = {width->begin, width->end, source_width};
   if (height)
@@ -336,9 +338,13 @@ std::string SvgCanvas::Feed(std::string_view piece) {
   return published;
 }
 
-std::string_view SvgCanvas::Held() const noexcept { return held_; }
+std::string_view SvgCanvas::Held() const noexcept {
+  return held_;
+}
 
-bool SvgCanvas::PassingThrough() const noexcept { return passing_; }
+bool SvgCanvas::PassingThrough() const noexcept {
+  return passing_;
+}
 
 // Publishes every held byte unchanged and passes through from now on.
 std::string SvgCanvas::Release() {

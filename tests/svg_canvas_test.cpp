@@ -9,6 +9,8 @@
 // root tag is undecided nothing may be published and Held() must be exactly
 // the bytes fed so far. Needs no model directory. Exits 0 on success, 1 on
 // failure.
+#include "unlimited_svg/svg_canvas.hpp"
+
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -23,8 +25,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include "unlimited_svg/svg_canvas.hpp"
 
 namespace {
 namespace j = gufo::json;
@@ -130,8 +130,8 @@ std::size_t CheckFormatHalf(const j::Value& fixture) {
     const auto pixels = Uint32(entry, "pixels");
     const auto expected = String(entry, "text");
     const auto text = us::FormatHalf(pixels);
-    Require(text == expected, "FormatHalf(" + std::to_string(pixels) +
-                                  ") is " + text + ", expected " + expected);
+    Require(text == expected, "FormatHalf(" + std::to_string(pixels) + ") is " +
+                                  text + ", expected " + expected);
     ++checked;
   }
   return checked;
@@ -146,12 +146,14 @@ std::size_t CheckBoxErrors(const j::Value& fixture) {
     try {
       (void)us::RewriteRootTag("<svg viewBox=\"0 0 1024 1024\">", box);
     } catch (const std::invalid_argument& error) {
-      rewrite_refused = std::string_view(error.what()).starts_with("unlimited-svg: ");
+      rewrite_refused =
+          std::string_view(error.what()).starts_with("unlimited-svg: ");
     }
     try {
       us::SvgCanvas canvas(us::CanvasMode::kSource, box);
     } catch (const std::invalid_argument& error) {
-      canvas_refused = std::string_view(error.what()).starts_with("unlimited-svg: ");
+      canvas_refused =
+          std::string_view(error.what()).starts_with("unlimited-svg: ");
     }
     Require(rewrite_refused && canvas_refused,
             name + ": the box was accepted or refused without the prefix");
@@ -231,9 +233,9 @@ std::size_t CheckStreaming(const j::Value& fixture,
       sizes.push_back(size.as_size());
     }
   }
-  Require(Member(fixture, "max_root_tag_bytes").as_size() ==
-              us::kMaxRootTagBytes,
-          "the fixture was written for another root tag limit");
+  Require(
+      Member(fixture, "max_root_tag_bytes").as_size() == us::kMaxRootTagBytes,
+      "the fixture was written for another root tag limit");
 
   std::size_t checked = 0;
   for (const auto& entry : Array(fixture, "cases")) {
@@ -247,12 +249,14 @@ std::size_t CheckStreaming(const j::Value& fixture,
 
     std::vector<std::pair<std::string, std::vector<std::string_view>>> feedings;
     feedings.push_back({"whole", {text}});
-    auto& bytes = feedings.emplace_back("bytes", std::vector<std::string_view>{}).second;
+    auto& bytes =
+        feedings.emplace_back("bytes", std::vector<std::string_view>{}).second;
     for (std::size_t i = 0; i < text.size(); ++i)
       bytes.push_back(text.substr(i, 1));
     for (std::size_t p = 0; p < patterns.size(); ++p) {
-      auto& chunks = feedings.emplace_back("chunks" + std::to_string(p),
-                                           std::vector<std::string_view>{})
+      auto& chunks = feedings
+                         .emplace_back("chunks" + std::to_string(p),
+                                       std::vector<std::string_view>{})
                          .second;
       for (std::size_t pos = 0, i = 0; pos < text.size(); ++i) {
         const auto size = patterns[p][i % patterns[p].size()];
