@@ -156,7 +156,7 @@ __global__ void SumSplitF32Kernel(const float* partials, float* output,
 }
 
 __global__ void CausalSoftmaxF32Kernel(float* scores, std::size_t queries,
-                                       std::size_t keys, float scale,
+                                       std::size_t keys, float divisor,
                                        std::size_t start) {
   __shared__ float shared[kThreads / kWave];
   const std::size_t row = blockIdx.x;  // head * queries + query
@@ -166,19 +166,19 @@ __global__ void CausalSoftmaxF32Kernel(float* scores, std::size_t queries,
       start + query + 1 < keys ? start + query + 1 : keys;
   float maximum = -INFINITY;
   for (std::size_t k = threadIdx.x; k < visible; k += blockDim.x) {
-    const float value = values[k] * scale;
+    const float value = values[k] / divisor;
     maximum = fmaxf(maximum, value);
   }
   maximum = BlockReduce<true>(maximum, shared);
   float sum = 0.F;
   for (std::size_t k = threadIdx.x; k < visible; k += blockDim.x) {
-    const float value = values[k] * scale;
+    const float value = values[k] / divisor;
     sum += expf(value - maximum);
   }
   sum = BlockReduce<false>(sum, shared);
   for (std::size_t k = threadIdx.x; k < keys; k += blockDim.x) {
     if (k < visible) {
-      const float value = values[k] * scale;
+      const float value = values[k] / divisor;
       values[k] = expf(value - maximum) / sum;
     } else {
       values[k] = 0.F;
@@ -285,12 +285,12 @@ void SumSplitF32(const float* partials, float* output, std::size_t count,
 }
 
 void CausalSoftmaxF32(float* scores, std::size_t heads, std::size_t queries,
-                      std::size_t keys, float scale, std::size_t start,
+                      std::size_t keys, float divisor, std::size_t start,
                       hipStream_t stream) {
   if (!heads || !queries || !keys)
     return;
   CausalSoftmaxF32Kernel<<<GridRows(heads * queries), kThreads, 0, stream>>>(
-      scores, queries, keys, scale, start);
+      scores, queries, keys, divisor, start);
   Check(hipGetLastError(), "launch unlimited-svg FP32 attention softmax");
 }
 }  // namespace detail

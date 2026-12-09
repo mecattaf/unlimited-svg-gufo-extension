@@ -169,11 +169,12 @@ public:
                  std::size_t input_width, hipStream_t stream);
   // FP32 causal attention, query heads == key heads. query [queries][heads]
   // [head_dim], key/value [keys][heads][head_dim] (token-major, read in
-  // place), output [queries][heads][head_dim], all FP32: scores = FP32 GEMM,
-  // times scale, keys after start + query masked, FP32 softmax, FP32 PV.
+  // place), output [queries][heads][head_dim], all FP32: scores = FP32 GEMM
+  // divided by `divisor`, keys after start + query masked, FP32 softmax,
+  // FP32 PV.
   void AttentionF32(const float* query, const float* key, const float* value,
                     float* output, std::size_t queries, std::size_t keys,
-                    std::size_t heads, std::size_t head_dim, float scale,
+                    std::size_t heads, std::size_t head_dim, float divisor,
                     std::size_t start, hipStream_t stream);
   // Grows the FP32 scratch to these bounds (after waiting for the device),
   // so that later LinearF32 and AttentionF32 calls within them allocate

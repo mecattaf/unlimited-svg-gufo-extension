@@ -1377,8 +1377,8 @@ void Blas::LinearF32(const float* input, const void* weight, float* output,
 void Blas::AttentionF32(const float* query, const float* key,
                         const float* value, float* output, std::size_t queries,
                         std::size_t keys, std::size_t heads,
-                        std::size_t dimension, float scale, std::size_t start,
-                        hipStream_t stream) {
+                        std::size_t dimension, float divisor,
+                        std::size_t start, hipStream_t stream) {
   if (!queries || !keys || !heads || !dimension || start > keys ||
       queries > keys - start)
     throw std::invalid_argument("invalid unlimited-svg FP32 attention geometry");
@@ -1394,7 +1394,8 @@ void Blas::AttentionF32(const float* query, const float* key,
   auto& qk = impl.ResolveF32({true, HIP_R_32F, keys, queries, dimension, token,
                               token, keys, head, head, block, Int(heads)});
   impl.RunF32(qk, key, query, 0.F, scores, stream);
-  detail::CausalSoftmaxF32(scores, heads, queries, keys, scale, start, stream);
+  detail::CausalSoftmaxF32(scores, heads, queries, keys, divisor, start,
+                           stream);
   // output[h] (dim x queries, token-major ld heads * dim) = value[h] * P[h].
   auto& pv = impl.ResolveF32({false, HIP_R_32F, dimension, queries, keys, token,
                               keys, token, head, block, head, Int(heads)});

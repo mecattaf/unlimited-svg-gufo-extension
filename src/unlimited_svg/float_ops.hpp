@@ -56,11 +56,12 @@ void SplitF32(const float* input, void* parts, std::size_t count,
 // values apart: the three split products, smallest terms first.
 void SumSplitF32(const float* partials, float* output, std::size_t count,
                  hipStream_t stream);
-// In place on head-major scores [heads][queries][keys]: s = raw * scale,
-// keys after start + query masked, then an FP32 softmax per row (maximum,
+// In place on head-major scores [heads][queries][keys]: s = raw / divisor
+// (LlamaAttention's matmul(q, k^T) / math.sqrt(head_dim)), keys after
+// start + query masked, then an FP32 softmax per row (maximum,
 // expf(s - maximum) summed, divided by the sum).
 void CausalSoftmaxF32(float* scores, std::size_t heads, std::size_t queries,
-                      std::size_t keys, float scale, std::size_t start,
+                      std::size_t keys, float divisor, std::size_t start,
                       hipStream_t stream);
 }  // namespace detail
 

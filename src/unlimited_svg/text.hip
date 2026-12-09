@@ -820,7 +820,8 @@ struct TextDecoder::Impl {
     const auto& c = config;
     const auto attention_width = c.heads * c.head_dim;
     const auto values = rows * c.hidden;
-    const float scale = 1.F / std::sqrt(float(c.head_dim));
+    // LlamaAttention divides the FP32 scores by math.sqrt(head_dim).
+    const float divisor = std::sqrt(float(c.head_dim));
     const auto* inverse_frequencies =
         static_cast<const float*>(frequencies.data());
     auto* state = F(s.state);
@@ -852,8 +853,8 @@ struct TextDecoder::Impl {
                          attention_width, start, stream);
       blas.AttentionF32(F(s.query), static_cast<const float*>(kv.key),
                         static_cast<const float*>(kv.value), F(s.attention),
-                        rows, start + rows, c.heads, c.head_dim, scale, start,
-                        stream);
+                        rows, start + rows, c.heads, c.head_dim, divisor,
+                        start, stream);
       blas.LinearF32(F(s.attention), w.output.data(), F(s.branch), rows,
                      c.hidden, attention_width, stream);
       if (observer)

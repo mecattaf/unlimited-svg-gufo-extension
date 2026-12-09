@@ -339,6 +339,143 @@ void EagerAttention(std::span<const Bf16> golden = {}) {
       }
     }
 }
+// --svg-precision fp32: Blas::LinearF32 splits FP32 inputs into three bf16
+// terms. With an identity weight every partial product is one term, so the
+// output must be the input exactly (the split is exact); with general
+// weights the result must be within an FP32 accumulation bound of the exact
+// sum, far inside the error of a bf16-rounded input. Both the stacked
+// (rows <= Blas::kStackedRows) and the accumulating path are run.
+std::vector<float> FullMantissaValues(std::size_t count, std::uint32_t seed) {
+  std::vector<float> values(count);
+  std::uint32_t state = seed;
+  for (auto& value : values) {
+    state = state * 1664525U + 1013904223U;
+    // A 24-bit significand in [1, 2), a sign and an exponent in [-4, 3].
+    const auto mantissa = (state >> 8) & 0x7fffffU;
+    const auto exponent = 127U - 4U + ((state >> 4) & 7U);
+    const auto sign = (state & 1U) << 31;
+    value = std::bit_cast<float>(sign | (exponent << 23) | mantissa);
+  }
+  return values;
+}
+void LinearF32() {
+  unlimited_svg::native::Blas blas;
+  for (const std::size_t rows : {std::size_t{1}, std::size_t{5},
+                                 std::size_t{37}}) {
+    const std::size_t in = 96, out = 40;
+    const auto input = FullMantissaValues(rows * in, 7U + rows);
+    const auto device_input = Upload(input);
+    // Identity weight [in][in]: output == input bit for bit.
+    std::vector<Bf16> identity(in * in, 0);
+    for (std::size_t i = 0; i < in; ++i)
+      identity[i * in + i] = Round(1.F);
+    const auto device_identity = Upload(identity);
+    DeviceBuffer copy(rows * in * sizeof(float));
+    blas.LinearF32(static_cast<const float*>(device_input.data()),
+                   device_identity.data(), static_cast<float*>(copy.data()),
+                   rows, in, in, nullptr);
+    unlimited_svg::native::Check(hipDeviceSynchronize(), "LinearF32 identity");
+    const auto copied = Readback<float>(copy, rows * in);
+    for (std::size_t i = 0; i < copied.size(); ++i)
+      if (std::bit_cast<std::uint32_t>(copied[i]) !=
+          std::bit_cast<std::uint32_t>(input[i]))
+        throw std::runtime_error("LinearF32 identity: element " +
+                                 std::to_string(i) + " is " + Exact(copied[i]) +
+                                 ", not " + Exact(input[i]));
+    // General bf16 weights.
+    const auto raw = FullMantissaValues(out * in, 99U + rows);
+    std::vector<Bf16> weight(raw.size());
+    std::transform(raw.begin(), raw.end(), weight.begin(), Round);
+    const auto device_weight = Upload(weight);
+    DeviceBuffer output(rows * out * sizeof(float));
+    blas.LinearF32(static_cast<const float*>(device_input.data()),
+                   device_weight.data(), static_cast<float*>(output.data()),
+                   rows, out, in, nullptr);
+    unlimited_svg::native::Check(hipDeviceSynchronize(), "LinearF32 general");
+    const auto actual = Readback<float>(output, rows * out);
+    double total_error = 0, total_rounded_error = 0;
+    for (std::size_t r = 0; r < rows; ++r)
+      for (std::size_t o = 0; o < out; ++o) {
+        double exact = 0, magnitude = 0, rounded_input = 0;
+        for (std::size_t k = 0; k < in; ++k) {
+          const double w = Read(weight[o * in + k]);
+          const double x = input[r * in + k];
+          exact += w * x;
+          magnitude += std::fabs(w * x);
+          rounded_input += w * double(Read(Round(input[r * in + k])));
+        }
+        // FP32 accumulation: at most about (in + 4) roundings of 2^-24 of
+        // the term magnitudes; a bf16-rounded input errs by up to 2^-9.
+        const double bound = double(in + 4) * std::ldexp(1.0, -24) * magnitude;
+        const double error = std::fabs(double(actual[r * out + o]) - exact);
+        Require(error <= bound, "LinearF32 is outside the FP32 bound");
+        total_error += error;
+        total_rounded_error += std::fabs(rounded_input - exact);
+      }
+    Require(total_error < 1e-3 * total_rounded_error,
+            "LinearF32 is not clearly more precise than a bf16 input");
+  }
+}
+
+// Blas::AttentionF32 against an FP64 host computation of the same FP32
+// inputs: prefill from 0, a chunk after cached keys, and one-query decode.
+void AttentionF32() {
+  unlimited_svg::native::Blas blas;
+  const std::size_t heads = 3, dimension = 16;
+  struct Case {
+    std::size_t queries, keys, start;
+  };
+  for (const auto [queries, keys, start] :
+       {Case{6, 6, 0}, Case{3, 7, 4}, Case{1, 9, 8}}) {
+    const auto token = heads * dimension;
+    const auto query = FullMantissaValues(queries * token, 3U + keys);
+    const auto key = FullMantissaValues(keys * token, 5U + keys);
+    const auto value = FullMantissaValues(keys * token, 11U + keys);
+    const auto device_query = Upload(query);
+    const auto device_key = Upload(key);
+    const auto device_value = Upload(value);
+    DeviceBuffer output(queries * token * sizeof(float));
+    const float scale = 0.25F;  // a power of two: divisor 4 is the same
+    blas.AttentionF32(static_cast<const float*>(device_query.data()),
+                      static_cast<const float*>(device_key.data()),
+                      static_cast<const float*>(device_value.data()),
+                      static_cast<float*>(output.data()), queries, keys, heads,
+                      dimension, 1.F / scale, start, nullptr);
+    unlimited_svg::native::Check(hipDeviceSynchronize(), "AttentionF32");
+    const auto actual = Readback<float>(output, queries * token);
+    for (std::size_t q = 0; q < queries; ++q)
+      for (std::size_t h = 0; h < heads; ++h) {
+        const std::size_t visible = start + q + 1;
+        std::vector<double> weights(visible);
+        double maximum = -INFINITY, sum = 0;
+        for (std::size_t k = 0; k < visible; ++k) {
+          double dot = 0;
+          for (std::size_t d = 0; d < dimension; ++d)
+            dot += double(query[(q * heads + h) * dimension + d]) *
+                   double(key[(k * heads + h) * dimension + d]);
+          weights[k] = dot * scale;
+          maximum = std::max(maximum, weights[k]);
+        }
+        for (auto& w : weights)
+          sum += w = std::exp(w - maximum);
+        for (std::size_t d = 0; d < dimension; ++d) {
+          double expected = 0, magnitude = 0;
+          for (std::size_t k = 0; k < visible; ++k) {
+            const double term =
+                weights[k] / sum * double(value[(k * heads + h) * dimension + d]);
+            expected += term;
+            magnitude += std::fabs(term);
+          }
+          const double got = actual[(q * heads + h) * dimension + d];
+          if (std::fabs(got - expected) > 1e-5 * std::max(magnitude, 1.0))
+            throw std::runtime_error(
+                "AttentionF32 query " + std::to_string(q) + " head " +
+                std::to_string(h) + " dim " + std::to_string(d) + ": " +
+                std::to_string(got) + " vs " + std::to_string(expected));
+        }
+      }
+  }
+}
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -361,9 +498,11 @@ int main(int argc, char** argv) {
     LinearBias();
     BatchedProducts();
     RopeTable();
+    LinearF32();
+    AttentionF32();
     std::cout << "frozen Torch attention, analytic causal GQA, single-rounding "
-                 "LinearBias, strided batched products and the RoPE table "
-                 "passed\n";
+                 "LinearBias, strided batched products, the RoPE table, the "
+                 "exact FP32 split linear and FP32 attention passed\n";
   } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';
     return 1;
