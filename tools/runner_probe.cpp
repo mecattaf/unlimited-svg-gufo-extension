@@ -49,6 +49,7 @@
 
 #include "unlimited_svg/bf16.hpp"
 #include "unlimited_svg/detokenizer.hpp"
+#include "unlimited_svg/generation.hpp"
 #include "unlimited_svg/image.hpp"
 #include "unlimited_svg/model_config.hpp"
 #include "unlimited_svg/model_files.hpp"
@@ -80,8 +81,8 @@ constexpr std::string_view kUsage =
     "    [--seed S=0] [--dump-stages] [--inject-embeds FILE.npy]\n"
     "    [--teacher-forced TOKENS.json] [--ignore-eos] [--prepare-only]\n"
     "    [--svg-canvas source|model=model] [--svg-precision fp32|bf16=fp32]\n"
-    "    [--vision-precision bf16|fp32] [--vision-repeat N=0]\n"
-    "    [--vision-stage-times]\n"
+    "    [--svg-loop-guard on|off] [--vision-precision bf16|fp32]\n"
+    "    [--vision-repeat N=0] [--vision-stage-times]\n"
     "Exactly one of --image and --inject-embeds; --prepare-only needs only\n"
     "--image and --out. The vision tower follows --svg-precision unless\n"
     "--vision-precision overrides it (direct modes with --image only: fp32\n"
@@ -118,6 +119,8 @@ struct Options {
   u::VisionPrecision Vision() const {
     return vision_precision.value_or(u::VisionPrecisionFor(precision));
   }
+  // Plan 10 N6: passed to the runner as given; absent, the runner's default.
+  std::optional<std::string> loop_guard;
   bool UsesDirect() const {
     return dump || !inject.empty() || !teacher.empty();
   }
@@ -185,6 +188,9 @@ Options ParseOptions(int argc, char** argv) {
         throw UsageError("--vision-precision must be bf16 or fp32");
     } else if (flag == "--vision-repeat") {
       options.vision_repeat = ParseSize(flag, value);
+    } else if (flag == "--svg-loop-guard") {
+      (void)u::ParseLoopGuardOption(&value);
+      options.loop_guard = value;
     } else if (flag == "--context") {
       options.context = ParseSize(flag, value);
     } else if (flag == "--max-tokens") {
@@ -230,6 +236,8 @@ Options ParseOptions(int argc, char** argv) {
     throw UsageError(
         "--vision-precision and --vision-repeat need --image and a direct "
         "mode (--dump-stages or --teacher-forced)");
+  if (options.loop_guard && options.UsesDirect())
+    throw UsageError("--svg-loop-guard applies to plain generation only");
   return options;
 }
 
@@ -637,6 +645,8 @@ void RunRunner(const Options& options) {
       options.svg_canvas.value_or("model");
   runner_options.provider_options["--svg-precision"] =
       std::string(u::PrecisionName(options.precision));
+  if (options.loop_guard)
+    runner_options.provider_options["--svg-loop-guard"] = *options.loop_guard;
   std::string error;
   const auto runner = u::CreateRunner(runner_options, &error);
   if (!runner)
@@ -685,8 +695,17 @@ void RunRunner(const Options& options) {
   s::SamplerState sampler(Sampling(options), prepared->tokens);
   std::vector<Token> ids;
   std::string reply;
+  // The runner reports a loop-guard stop as a plain stop; the probe tells it
+  // from EOS with the same decision over the same tokens, and writes no EOS.
+  const bool loop_guard = u::ParseLoopGuardOption(
+      options.loop_guard ? &*options.loop_guard : nullptr);
+  bool loop_guard_stop = false;
   while (ids.size() < options.max_tokens) {
     const auto selection = runner->SelectNext(*state, sampler);
+    if (selection.stop && loop_guard && u::LoopGuardFires(ids)) {
+      loop_guard_stop = true;
+      break;
+    }
     timing.OnToken(Clock::now());
     ids.push_back(selection.token);
     reply += selection.piece;
@@ -710,6 +729,8 @@ void RunRunner(const Options& options) {
   }
   auto report = timing.Json();
   report["mode"] = "runner";
+  report["loop_guard"] = loop_guard;
+  report["loop_guard_stop"] = loop_guard_stop;
   report["prefill_includes_vision"] = true;
   report["context"] = Count(options.context);
   report["precision"] = std::string(u::PrecisionName(options.precision));
@@ -736,7 +757,7 @@ public:
         capacity_(capacity) {
     if (!options.image.empty())
       vision_ = std::make_unique<u::VisionEncoder>(files_.Lookup(), blas_,
-                                                   options.vision_precision);
+                                                   options.Vision());
     const auto& config = text_.config();
     text_.Reserve(u::kPromptTokens, capacity_);
     const auto kv_bytes =
@@ -804,21 +825,23 @@ public:
     n::Check(hipStreamSynchronize(stream()), "finish vision");
     timing.vision_ms = Milliseconds(begin, Clock::now());
     timing.Sample();
-    const auto row_bytes = config().hidden * sizeof(std::uint16_t);
     if (!rows.rows || rows.count != u::kImageRows ||
         rows.width != config().hidden)
       throw std::runtime_error("vision output shape differs from the prompt");
-    if (rows.dtype == u::StageDtype::kFloat32) {
-      // This branch's decoder is bf16: round the FP32 rows once (RNE), as
-      // the reference's v32 variant does.
-      const auto count = u::kImageRows * config().hidden;
+    if (rows.dtype != u::StageDtype::kFloat32 &&
+        rows.dtype != u::StageDtype::kBf16)
+      throw std::runtime_error("vision rows have an unexpected dtype");
+    const auto count = u::kImageRows * config().hidden;
+    const bool fp32_decoder = config().precision == u::Precision::kFp32;
+    const bool fp32_rows = rows.dtype == u::StageDtype::kFloat32;
+    if (fp32_rows && !fp32_decoder) {
+      // v32: FP32 rows for a bf16 decoder, rounded once (RNE), as the
+      // reference's v32 variant does.
       rounded_.Resize(count * sizeof(std::uint16_t));
       n::FloatToBf16(static_cast<const float*>(rows.rows), rounded_.data(),
                      count, stream());
       rows.rows = rounded_.data();
       rows.dtype = u::StageDtype::kBf16;
-    } else if (rows.dtype != u::StageDtype::kBf16) {
-      throw std::runtime_error("vision rows have an unexpected dtype");
     }
     const auto prompt = u::FixedPromptTokens();
     if (prompt.size() != u::kPromptTokens)
@@ -826,13 +849,16 @@ public:
     UploadTokens(prompt);
     auto* embeddings = text_.Embed(static_cast<const Token*>(tokens_.data()),
                                    prompt.size(), stream());
-    if (config().precision == u::Precision::kFp32)
-      // As the runner: the bf16 image rows widened into FP32 embeddings.
+    const auto row_bytes =
+        config().hidden * u::ActivationBytes(config().precision);
+    if (fp32_decoder && !fp32_rows)
+      // d32 (plan 10 N3): the bf16 rows widened exactly into FP32 embeddings.
       n::Bf16ToFloat(rows.rows,
                      static_cast<float*>(embeddings) +
                          u::kImageSpanBegin * config().hidden,
-                     u::kImageRows * config().hidden, stream());
+                     count, stream());
     else
+      // As the runner: rows already in the embeddings' element type.
       n::Check(hipMemcpyAsync(static_cast<std::byte*>(embeddings) +
                                   u::kImageSpanBegin * row_bytes,
                               rows.rows, u::kImageRows * row_bytes,

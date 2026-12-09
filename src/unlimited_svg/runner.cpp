@@ -3,7 +3,8 @@
 //
 // The text runner of plan section 3.8: one fixed 1060-token prompt per
 // request, whose rows 1..1057 are the vision tower's output; whole-prompt
-// prefill; greedy device argmax unless the sampler needs the host.
+// prefill; greedy device argmax unless the sampler needs the host; the
+// optional stop-only loop guard of plan 10 N6 (generation.hpp).
 #include "runner.hpp"
 
 #include <algorithm>
@@ -31,6 +32,7 @@
 #include <vector>
 
 #include "detokenizer.hpp"
+#include "generation.hpp"
 #include "image.hpp"
 #include "model_config.hpp"
 #include "model_files.hpp"
@@ -126,6 +128,11 @@ struct RunnerState final : e::TextRunnerState {
   // feeding it twice.
   SvgCanvas canvas_before;
   std::optional<std::size_t> canvas_position;
+  // The tokens advanced after the prompt, by position: Advance at position
+  // prompt_tokens + i writes entry i and drops any later ones, so the first
+  // slot.position - prompt_tokens entries are always the current
+  // generation's. Read by the loop guard only.
+  std::vector<Token> generated;
 };
 RunnerState& State(e::TextRunnerState& state) {
   return dynamic_cast<RunnerState&>(state);
@@ -137,14 +144,16 @@ const RunnerState& State(const e::TextRunnerState& state) {
 class Runner final : public e::HipTextModelRunner {
 public:
   Runner(std::shared_ptr<ModelFiles> files, std::size_t context,
-         CanvasMode canvas_mode, Precision precision)
+         CanvasMode canvas_mode, Precision precision, bool loop_guard)
       : files_(std::move(files)),
         context_(context),
         canvas_mode_(canvas_mode),
         precision_(precision),
+        loop_guard_(loop_guard),
         detokenizer_(files_->directory() / "tokenizer.json"),
-        // Plan 10: package VIS hands precision_ to the vision encoder too.
-        vision_(files_->Lookup(), blas_),
+        // One precision for both towers (plan 10 N1): fp32 runs the FP32
+        // vision tower and hands its FP32 rows to the FP32 decoder.
+        vision_(files_->Lookup(), blas_, VisionPrecisionFor(precision)),
         text_(files_->Lookup(), blas_, DecoderSettings(precision)),
         fixed_tokens_(FixedPromptTokens()) {
     const auto& config = text_.config();
@@ -198,7 +207,7 @@ public:
             : 0;
     // Image rows on the device and prepared pixels on the host, per request.
     const auto visual =
-        Sum({Mul(Mul(kImageRows, config.hidden), sizeof(std::uint16_t)),
+        Sum({Mul(Mul(kImageRows, config.hidden), ImageRowElementBytes()),
              Mul(Mul(kImageSide, kImageSide), 3)});
     // Independently owned, retained allocations: the shared hipBLASLt
     // workspace, the vision scratch, the decoder scratch, and the runner's
@@ -284,6 +293,7 @@ public:
     state.input = std::move(image);
     state.encoded = false;
     state.ResetCanvas();
+    state.generated.clear();
   }
   e::InitialOutputState InitialOutputState(
       const e::ChatRequest&) const override {
@@ -355,7 +365,9 @@ public:
       return state.Cancelled();
     };
     const auto& config = text_.config();
-    const auto row_bytes = config.hidden * sizeof(std::uint16_t);
+    // The image rows are kept in the vision tower's element type: bf16 in
+    // bf16, FP32 in fp32 (the decoder's activation type in both modes).
+    const auto row_bytes = config.hidden * ImageRowElementBytes();
     const auto image_bytes = kImageRows * row_bytes;
     std::lock_guard lock(execution_mutex_);
     slot.GuardExecution(0, prompt.size());
@@ -366,6 +378,9 @@ public:
           image.width != config.hidden)
         throw std::runtime_error(
             "unlimited-svg: vision output shape differs from the prompt");
+      if (image.dtype != ImageRowDtype())
+        throw std::logic_error(
+            "unlimited-svg: vision rows differ from the decoder's precision");
       state.image_rows.Resize(image_bytes);
       native::Check(
           hipMemcpyAsync(state.image_rows.data(), image.rows, image_bytes,
@@ -377,18 +392,13 @@ public:
     auto* embeddings =
         text_.Embed(static_cast<const Token*>(device_tokens_.data()),
                     prompt.size(), slot.stream);
-    if (precision_ == Precision::kFp32)
-      // The bf16 image rows widened exactly into the FP32 embeddings.
-      native::Bf16ToFloat(
-          state.image_rows.data(),
-          static_cast<float*>(embeddings) + kImageSpanBegin * config.hidden,
-          kImageRows * config.hidden, slot.stream);
-    else
-      native::Check(hipMemcpyAsync(static_cast<std::byte*>(embeddings) +
-                                       kImageSpanBegin * row_bytes,
-                                   state.image_rows.data(), image_bytes,
-                                   hipMemcpyDeviceToDevice, slot.stream),
-                    "insert unlimited-svg image rows");
+    // The rows are already in the embeddings' element type (FP32 rows into
+    // FP32 embeddings, bf16 into bf16).
+    native::Check(hipMemcpyAsync(static_cast<std::byte*>(embeddings) +
+                                     kImageSpanBegin * row_bytes,
+                                 state.image_rows.data(), image_bytes,
+                                 hipMemcpyDeviceToDevice, slot.stream),
+                  "insert unlimited-svg image rows");
     const auto output =
         text_.Forward(embeddings, prompt.size(), 0, slot.TargetKv(), false,
                       slot.stream, cancelled);
@@ -405,6 +415,13 @@ public:
     auto& state = State(value);
     if (!state.slot.logits_ready)
       throw std::logic_error("unlimited-svg: decode without logits");
+    // The loop guard ends generation before a selection, as EOS would, and
+    // never changes a token. Not with stop_at_eos off (a fixed-length run).
+    if (loop_guard_ && value.stop_at_eos() && LoopStops(state))
+      return {.stop = true,
+              .token = kEosToken,
+              .piece = std::string{},
+              .logprobs = std::nullopt};
     auto selection = Select(state.slot, sampler, value.stop_at_eos());
     if (!selection.stop)
       selection.piece = Publish(state, selection.piece);
@@ -435,11 +452,46 @@ public:
     SaveFrontier(slot, output, 0);
     native::Check(hipStreamSynchronize(slot.stream),
                   "finish unlimited-svg decode");
+    if (slot.position >= slot.prompt_tokens) {
+      state.generated.resize(slot.position - slot.prompt_tokens);
+      state.generated.push_back(token);
+    }
     ++slot.position;
     slot.logits_ready = true;
   }
 
 private:
+  // The element type of the vision tower's output rows, which the runner
+  // keeps per request: FP32 in fp32, bf16 in bf16.
+  StageDtype ImageRowDtype() const {
+    return vision_.precision() == VisionPrecision::kFloat32
+               ? StageDtype::kFloat32
+               : StageDtype::kBf16;
+  }
+  std::size_t ImageRowElementBytes() const {
+    return ImageRowDtype() == StageDtype::kFloat32 ? sizeof(float)
+                                                   : sizeof(std::uint16_t);
+  }
+  // Whether the loop guard ends the generation at the current frontier:
+  // LoopGuardFires over the tokens generated so far. Logs the stop, which
+  // the client sees as an ordinary stop (finish_reason "stop").
+  bool LoopStops(const RunnerState& state) const {
+    const auto& slot = state.slot;
+    if (slot.position < slot.prompt_tokens)
+      return false;
+    const auto count = slot.position - slot.prompt_tokens;
+    if (count > state.generated.size())
+      return false;
+    const auto generated = std::span<const Token>(state.generated).first(count);
+    const auto period = LoopGuardFires(generated);
+    if (!period)
+      return false;
+    std::fprintf(stderr,
+                 "[unlimited-svg] loop guard: generation ended after %zu "
+                 "tokens; the last %zu repeat with a period of %zu\n",
+                 count, kLoopGuard.window, *period);
+    return true;
+  }
   // Feeds one raw piece through the generation's output canvas and returns
   // the bytes to publish. The first selection after the prompt starts a new
   // canvas from the prepared image's box.
@@ -548,6 +600,7 @@ private:
   std::size_t context_{};
   CanvasMode canvas_mode_{CanvasMode::kSource};
   Precision precision_{Precision::kFp32};
+  bool loop_guard_{kLoopGuardDefault};
   Detokenizer detokenizer_;
   mutable native::Blas blas_;
   mutable VisionEncoder vision_;
@@ -563,13 +616,16 @@ private:
 }  // namespace
 
 gufo::sampling::TextSamplingDefaults SamplingDefaults() {
-  s::TextSamplingValues greedy;
-  greedy.temperature = 0.0F;
-  greedy.top_k = 0;
-  greedy.top_p = 1.0F;
-  greedy.min_p = 0.0F;
-  greedy.repeat_penalty = 1.0F;
-  return s::TextSamplingDefaults{greedy, greedy, greedy};
+  // Every control is set, so a request that sends only a temperature keeps
+  // top_k 0, top_p 1 and min_p 0 (Gufo's ResolveTextSampling, then
+  // ParseSamplingConfig over these values).
+  s::TextSamplingValues values;
+  values.temperature = kDefaultTemperature;
+  values.top_k = 0;
+  values.top_p = 1.0F;
+  values.min_p = 0.0F;
+  values.repeat_penalty = 1.0F;
+  return s::TextSamplingDefaults{values, values, values};
 }
 
 std::shared_ptr<e::TextModelRunner> CreateRunner(
@@ -593,6 +649,9 @@ std::shared_ptr<e::TextModelRunner> CreateRunner(
         e::FindOption<std::string>(options.provider_options, "--svg-precision");
     const auto precision =
         precision_text ? ParsePrecision(*precision_text) : Precision::kFp32;
+    // --svg-loop-guard (plan 10 N6): kLoopGuardDefault when absent.
+    const bool loop_guard = ParseLoopGuardOption(e::FindOption<std::string>(
+        options.provider_options, "--svg-loop-guard"));
     const std::size_t context =
         options.max_context ? options.max_context : kNativeContext;
     if (context < kPromptTokens + 1 || context > kNativeContext)
@@ -602,7 +661,7 @@ std::shared_ptr<e::TextModelRunner> CreateRunner(
     auto files = std::make_shared<ModelFiles>(options.model_path);
     ValidateConfig(files->config());
     return std::make_shared<Runner>(std::move(files), context, canvas_mode,
-                                    precision);
+                                    precision, loop_guard);
   } catch (const std::exception& failure) {
     if (error)
       *error = failure.what();

@@ -16,6 +16,7 @@ gufo_extension_target(
     src/unlimited_svg/prompt.cpp
     src/unlimited_svg/detokenizer.cpp
     src/unlimited_svg/svg_canvas.cpp
+    src/unlimited_svg/generation.cpp
     src/unlimited_svg/session.cpp
     src/unlimited_svg/runner.cpp
   LINK_LIBRARIES gufo_ext_runtime gufo_ext_core gufo_ext_cache gufo_ext_hip hip::host roc::hipblas roc::hipblaslt
@@ -131,6 +132,17 @@ if(TARGET unlimited_svg_svg_canvas_test)
   add_test(NAME unlimited_svg.svg_canvas COMMAND unlimited_svg_svg_canvas_test
     "${GUFO_EXTENSION_BUILD_ROOT}/tests/fixtures/svg_canvas_cases.json")
   set_tests_properties(unlimited_svg.svg_canvas PROPERTIES LABELS "unlimited_svg;cpu;canvas")
+endif()
+
+gufo_extension_target(
+  NAME unlimited_svg_generation_test
+  SOURCES tests/generation_test.cpp src/unlimited_svg/generation.cpp
+  LINK_LIBRARIES gufo_ext_runtime gufo_ext_core
+)
+if(TARGET unlimited_svg_generation_test)
+  target_include_directories(unlimited_svg_generation_test PRIVATE "${GUFO_EXTENSION_BUILD_ROOT}/src")
+  add_test(NAME unlimited_svg.generation COMMAND unlimited_svg_generation_test)
+  set_tests_properties(unlimited_svg.generation PROPERTIES LABELS "unlimited_svg;cpu;generation")
 endif()
 
 # GPU tests.
