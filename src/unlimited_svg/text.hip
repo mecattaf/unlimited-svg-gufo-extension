@@ -278,11 +278,13 @@ namespace unlimited_svg {
 namespace {
 using Bf16 = std::uint16_t;
 
-// Plan 3.9 item 2: the association of the routed six-term sum. The
-// integrator settles it by measurement (layer_01_out against the reference)
-// and records the result in docs/MODEL-CONTRACTS.md.
+// Plan 3.9 item 2: the association of the routed six-term sum, settled by
+// measurement (I1, 2026-12-09, reference embeddings injected, after the
+// attention and gate/up fixes): layer_01_out differs from the reference in
+// 6 elements with kSerial, 5 with kBlockY4 and 2 with kPairwise; none is
+// bit-identical, so the fewest wins (docs/MODEL-CONTRACTS.md).
 inline constexpr detail::ExpertSumOrder kExpertSumOrder =
-    detail::ExpertSumOrder::kBlockY4;
+    detail::ExpertSumOrder::kPairwise;
 // The router softmax's denominator order (text_internal.hpp). kTorchWarp is
 // the order of the kernel a dim-64 FP32 softmax dispatches to; kSerial is
 // the alternative to try if the router weights differ from a capture.
@@ -292,7 +294,10 @@ inline constexpr detail::RouterSumOrder kRouterSumOrder =
 // PackedSwiGlu. false runs them as two GEMMs and SwiGlu, the reference's own
 // call shapes: the switch plan 3.9 item 3 asks for when packed GEMMs are
 // suspected. Both give bf16(bf16(silu(gate)) * up).
-inline constexpr bool kPackedGateUp = true;
+// Settled 2026-12-09 (plan 3.9 item 3, I1): the reference issues separate
+// gate and up GEMMs (M = 6848, 1792, 896); the packed M differs and selects
+// other hipBLASLt kernels.
+inline constexpr bool kPackedGateUp = false;
 
 void ValidateDecoderConfig(const DecoderConfig& c) {
   const auto fail = [](const char* rule) {

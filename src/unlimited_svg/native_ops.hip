@@ -334,18 +334,38 @@ __global__ void ArgmaxKernel(const float* logits, std::uint32_t* output,
     output[blockIdx.x] = indices[0];
 }
 
+// head_major_queries == 0: scores are [query][head][key]; otherwise they are
+// [head][query][key] with that many queries.
 __global__ void EagerScaleMaskKernel(Bf16* scores, std::size_t count,
                                      std::size_t keys, std::size_t heads,
                                      float scale, bool causal,
-                                     std::size_t start) {
+                                     std::size_t start,
+                                     std::size_t head_major_queries) {
   const auto block = std::size_t(blockIdx.y) * gridDim.x + blockIdx.x;
   const auto i = block * blockDim.x + threadIdx.x;
   if (i < count) {
-    const auto query_row = i / keys / heads;
+    const auto query_row = head_major_queries
+                               ? i / keys % head_major_queries
+                               : i / keys / heads;
     const auto key_row = i % keys;
     scores[i] = causal && key_row > start + query_row
                     ? static_cast<Bf16>(0xff7fU)
                     : Round(Read(scores[i]) * scale);
+  }
+}
+
+// [head][query][dimension] -> [query][head][dimension]: the
+// transpose(1, 2).contiguous() after Torch's PV bmm, an exact copy.
+__global__ void HeadsToTokensKernel(const Bf16* input, Bf16* output,
+                                    std::size_t count, std::size_t queries,
+                                    std::size_t heads, std::size_t dimension) {
+  const auto block = std::size_t(blockIdx.y) * gridDim.x + blockIdx.x;
+  const auto i = block * blockDim.x + threadIdx.x;
+  if (i < count) {
+    const auto d = i % dimension;
+    const auto head = i / dimension % heads;
+    const auto query = i / dimension / heads;
+    output[i] = input[(head * queries + query) * dimension + d];
   }
 }
 
@@ -822,7 +842,7 @@ struct Blas::Impl {
   std::map<std::tuple<bool, std::size_t, std::size_t, std::size_t, std::size_t,
                       std::size_t>,
            std::unique_ptr<Plan>>
-      attention_plans;
+      attention_plans, head_major_plans;
   // Vision batched products: (scores?, batch, queries, keys, dimension, and
   // the batch and row strides of A, B and D).
   std::map<std::tuple<bool, std::size_t, std::size_t, std::size_t, std::size_t,
@@ -843,6 +863,7 @@ struct Blas::Impl {
   ~Impl() {
     batched_plans.clear();
     attention_plans.clear();
+    head_major_plans.clear();
     plans.clear();
     if (handle)
       LogCleanupError(hipblasLtDestroy(handle));
@@ -973,6 +994,96 @@ struct Blas::Impl {
           "hipBLASLt has no unlimited-svg attention algorithm for this shape");
     plan->algorithm = result.algo;
     return *attention_plans.emplace(key, std::move(plan)).first->second;
+  }
+  // Multi-head prefill with the strided-batched calls of the pinned Torch
+  // eager attention (transformers 4.46.3 LlamaAttention; repeat_kv is a no-op
+  // when key heads equal query heads), batch = heads, column-major views:
+  //   QK: D = scores[h] (keys x queries, ld keys, batch stride queries*keys)
+  //       = op_T(A = key[h] (dim x keys, ld heads*dim, stride dim))
+  //         * B = query[h] (dim x queries, ld heads*dim, stride dim)
+  //   PV: D = output[h] (dim x queries, ld dim, stride queries*dim)
+  //       = A = value[h] (dim x keys, ld heads*dim, stride dim)
+  //         * B = probabilities[h] (keys x queries, ld keys, stride queries*keys)
+  // Measured on 2026-12-09 with HIPBLASLT_LOG_MASK=32: Torch issues exactly
+  // these two problems for this model's prefill.
+  Plan& ResolveHeadMajor(bool query_key, std::size_t queries, std::size_t keys,
+                         std::size_t heads, std::size_t dimension) {
+    const auto key = std::make_tuple(query_key, queries, keys, heads,
+                                     std::size_t{0}, dimension);
+    if (auto found = head_major_plans.find(key);
+        found != head_major_plans.end())
+      return *found->second;
+    auto plan = std::make_unique<Plan>();
+    LtCheck(hipblasLtMatmulDescCreate(&plan->operation, HIPBLAS_COMPUTE_32F,
+                                      HIP_R_32F),
+            "create unlimited-svg head-major attention descriptor");
+    const auto transpose_a = query_key ? HIPBLAS_OP_T : HIPBLAS_OP_N;
+    const auto ordinary = HIPBLAS_OP_N;
+    LtCheck(hipblasLtMatmulDescSetAttribute(plan->operation,
+                                            HIPBLASLT_MATMUL_DESC_TRANSA,
+                                            &transpose_a, sizeof(transpose_a)),
+            "set unlimited-svg head-major operationA");
+    LtCheck(hipblasLtMatmulDescSetAttribute(plan->operation,
+                                            HIPBLASLT_MATMUL_DESC_TRANSB,
+                                            &ordinary, sizeof(ordinary)),
+            "set unlimited-svg head-major operationB");
+    const auto token = static_cast<std::int64_t>(heads * dimension);
+    struct Shape {
+      std::uint64_t rows, columns;
+      std::int64_t ld, stride;
+    };
+    const Shape a{dimension, keys, token, static_cast<std::int64_t>(dimension)};
+    const Shape b =
+        query_key
+            ? Shape{dimension, queries, token,
+                    static_cast<std::int64_t>(dimension)}
+            : Shape{keys, queries, static_cast<std::int64_t>(keys),
+                    static_cast<std::int64_t>(queries * keys)};
+    const Shape d =
+        query_key ? Shape{keys, queries, static_cast<std::int64_t>(keys),
+                          static_cast<std::int64_t>(queries * keys)}
+                  : Shape{dimension, queries,
+                          static_cast<std::int64_t>(dimension),
+                          static_cast<std::int64_t>(queries * dimension)};
+    const int batch = Int(heads);
+    for (auto [layout, shape] : {std::pair{&plan->weight, a},
+                                 std::pair{&plan->input, b},
+                                 std::pair{&plan->output, d}}) {
+      LtCheck(hipblasLtMatrixLayoutCreate(layout, HIP_R_16BF, shape.rows,
+                                          shape.columns, shape.ld),
+              "create unlimited-svg head-major layout");
+      LtCheck(hipblasLtMatrixLayoutSetAttribute(
+                  *layout, HIPBLASLT_MATRIX_LAYOUT_BATCH_COUNT, &batch,
+                  sizeof(batch)),
+              "set unlimited-svg head-major batch count");
+      LtCheck(hipblasLtMatrixLayoutSetAttribute(
+                  *layout, HIPBLASLT_MATRIX_LAYOUT_STRIDED_BATCH_OFFSET,
+                  &shape.stride, sizeof(shape.stride)),
+              "set unlimited-svg head-major batch stride");
+    }
+    hipblasLtMatmulPreference_t preference = nullptr;
+    LtCheck(hipblasLtMatmulPreferenceCreate(&preference),
+            "create unlimited-svg head-major preference");
+    constexpr auto bytes = kWorkspaceBytes;
+    const auto status = hipblasLtMatmulPreferenceSetAttribute(
+        preference, HIPBLASLT_MATMUL_PREF_MAX_WORKSPACE_BYTES, &bytes,
+        sizeof(bytes));
+    if (status != HIPBLAS_STATUS_SUCCESS) {
+      LogCleanupError(hipblasLtMatmulPreferenceDestroy(preference));
+      LtCheck(status, "set unlimited-svg head-major workspace");
+    }
+    hipblasLtMatmulHeuristicResult_t result{};
+    int returned = 0;
+    const auto heuristic = hipblasLtMatmulAlgoGetHeuristic(
+        handle, plan->operation, plan->weight, plan->input, plan->output,
+        plan->output, preference, 1, &result, &returned);
+    LogCleanupError(hipblasLtMatmulPreferenceDestroy(preference));
+    LtCheck(heuristic, "select unlimited-svg head-major algorithm");
+    if (returned != 1 || result.state != HIPBLAS_STATUS_SUCCESS)
+      throw std::runtime_error(
+          "hipBLASLt has no unlimited-svg head-major algorithm for this shape");
+    plan->algorithm = result.algo;
+    return *head_major_plans.emplace(key, std::move(plan)).first->second;
   }
   // beta 0: output = input * weight^T. beta 1: output += input * weight^T,
   // with output read as C and written as D (same pointer, same layout), so a
@@ -1185,9 +1296,24 @@ void Blas::Attention(
   // workspace. No additional BLAS handle or hidden handle workspace is needed.
   constexpr float alpha = 1.F, beta = 0.F;
   const auto group_heads = heads / key_heads;
-  auto& qk =
-      impl_->ResolveAttention(true, queries, keys, heads, key_heads, dimension);
-  for (std::size_t kv_head = 0; kv_head < key_heads; ++kv_head) {
+  // Multi-head prefill: Torch's own strided-batched problems (ResolveHeadMajor);
+  // scores and the PV result are head-major. Grouped heads and one-query
+  // decode keep the per-head calls below.
+  const bool head_major = key_heads == heads && queries > 1;
+  if (head_major) {
+    auto& plan =
+        impl_->ResolveHeadMajor(true, queries, keys, heads, dimension);
+    LtCheck(hipblasLtMatmul(impl_->handle, plan.operation, &alpha, key,
+                            plan.weight, query, plan.input, &beta, scores,
+                            plan.output, scores, plan.output, &plan.algorithm,
+                            impl_->workspace.data(), impl_->workspace.size(),
+                            stream),
+            "unlimited-svg head-major QK bmm");
+  }
+  for (std::size_t kv_head = 0; !head_major && kv_head < key_heads;
+       ++kv_head) {
+    auto& qk = impl_->ResolveAttention(true, queries, keys, heads, key_heads,
+                                       dimension);
     const auto head = kv_head * group_heads;
     auto* destination = scores + head * keys;
     LtCheck(
@@ -1201,10 +1327,13 @@ void Blas::Attention(
   }
   const auto mask_grid = PointwiseLaunchGrid(queries * heads * keys, kThreads);
   EagerScaleMaskKernel<<<dim3(mask_grid.x, mask_grid.y), kThreads, 0, stream>>>(
-      scores, queries * heads * keys, keys, heads, scale, causal, start);
+      scores, queries * heads * keys, keys, heads, scale, causal, start,
+      head_major ? queries : 0);
   Check(hipGetLastError(), "launch unlimited-svg attention scale/mask");
+  // Head-major prefill observes [head][query][key] as heads * queries rows.
   if (observer)
-    observer("attention.scores", scores, queries, heads * keys);
+    observer("attention.scores", scores, head_major ? heads * queries : queries,
+             head_major ? keys : heads * keys);
   if (keys <= 2048) {
     const auto logarithm = std::bit_width(keys - 1);
     const auto warp = std::min<std::size_t>(std::size_t{1} << logarithm, kWave);
@@ -1238,7 +1367,32 @@ void Blas::Attention(
   }
   Check(hipGetLastError(), "launch unlimited-svg attention softmax");
   if (observer)
-    observer("attention.probabilities", scores, queries, heads * keys);
+    observer("attention.probabilities", scores,
+             head_major ? heads * queries : queries,
+             head_major ? keys : heads * keys);
+  if (head_major) {
+    // repeated_values (claimed as keys * heads * dimension, keys >= queries)
+    // holds the head-major PV result before the token-major copy.
+    impl_->repeated_values.Resize(reserve_keys * heads * dimension *
+                                  sizeof(Bf16));
+    auto& plan =
+        impl_->ResolveHeadMajor(false, queries, keys, heads, dimension);
+    auto* heads_output = static_cast<Bf16*>(impl_->repeated_values.data());
+    LtCheck(hipblasLtMatmul(impl_->handle, plan.operation, &alpha, value,
+                            plan.weight, scores, plan.input, &beta,
+                            heads_output, plan.output, heads_output,
+                            plan.output, &plan.algorithm,
+                            impl_->workspace.data(), impl_->workspace.size(),
+                            stream),
+            "unlimited-svg head-major PV bmm");
+    const auto count = queries * heads * dimension;
+    const auto grid = PointwiseLaunchGrid(count, kThreads);
+    HeadsToTokensKernel<<<dim3(grid.x, grid.y), kThreads, 0, stream>>>(
+        heads_output, static_cast<Bf16*>(output), count, queries, heads,
+        dimension);
+    Check(hipGetLastError(), "launch unlimited-svg head-major output copy");
+    return;
+  }
   auto& pv = impl_->ResolveAttention(false, queries, keys, heads, key_heads,
                                      dimension);
   if (queries == 1) {
