@@ -1208,9 +1208,9 @@ void ToyDecoderF32() {
               detail::DecoderScratchBytes(c, capacity, capacity),
           "fp32 ScratchBytesForRows formula");
   decoder.Reserve(capacity, capacity);
-  Require(decoder.ScratchBytes() <=
-              decoder.ScratchBytesForRows(capacity, capacity),
-          "fp32 Reserve exceeds ScratchBytesForRows");
+  Require(
+      decoder.ScratchBytes() <= decoder.ScratchBytesForRows(capacity, capacity),
+      "fp32 Reserve exceeds ScratchBytesForRows");
 
   struct Kv {
     std::vector<DeviceBuffer> keys, values;
@@ -1234,14 +1234,14 @@ void ToyDecoderF32() {
     std::size_t position = 0;
     while (position < tokens.size()) {
       const auto rows = position ? std::size_t{1} : first_rows;
-      const std::vector<std::uint32_t> chunk(
-          tokens.begin() + position, tokens.begin() + position + rows);
+      const std::vector<std::uint32_t> chunk(tokens.begin() + position,
+                                             tokens.begin() + position + rows);
       const auto chunk_gpu = Upload(chunk);
       auto* embedded = decoder.Embed(
           static_cast<const std::uint32_t*>(chunk_gpu.data()), rows, nullptr);
       Stages stages;
-      const auto output = decoder.Forward(embedded, rows, position, view,
-                                          false, nullptr, {}, Recorder(stages));
+      const auto output = decoder.Forward(embedded, rows, position, view, false,
+                                          nullptr, {}, Recorder(stages));
       Synchronize("fp32 forward");
       for (const auto* name : {"input_embeds", "layer.0.out", "layer.1.out",
                                "final_norm", "logits"})
@@ -1283,9 +1283,9 @@ void ToyDecoderF32() {
     Require(a[tokens.size() * width] == -77.F,
             "fp32 KV: a row past the tokens was written");
   }
-  Require(decoder.ScratchBytes() <=
-              decoder.ScratchBytesForRows(capacity, capacity),
-          "fp32 scratch in use exceeds ScratchBytesForRows");
+  Require(
+      decoder.ScratchBytes() <= decoder.ScratchBytesForRows(capacity, capacity),
+      "fp32 scratch in use exceeds ScratchBytesForRows");
   std::cout << "toy decoder fp32: FP32 stages and KV, cached decode equals "
                "the whole prefill within FP32 order, scratch within the "
                "claim\n";

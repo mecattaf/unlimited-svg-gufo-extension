@@ -863,10 +863,9 @@ struct Blas::Impl {
     std::int64_t stride_a, stride_b, stride_d;
     int batch;
   };
-  using F32Key =
-      std::tuple<bool, int, std::size_t, std::size_t, std::size_t, std::size_t,
-                 std::size_t, std::size_t, std::int64_t, std::int64_t,
-                 std::int64_t, int>;
+  using F32Key = std::tuple<bool, int, std::size_t, std::size_t, std::size_t,
+                            std::size_t, std::size_t, std::size_t, std::int64_t,
+                            std::int64_t, std::int64_t, int>;
   static F32Key KeyOf(const F32Problem& p) {
     return {p.transpose_a, int(p.inputs), p.m,        p.n,
             p.k,           p.lda,         p.ldb,      p.ldd,
@@ -986,10 +985,9 @@ struct Blas::Impl {
     const int batch = Int(repeated_pv ? heads : heads / key_heads);
     for (const auto [layout, stride] :
          {std::pair{plan->weight,
-                    strided_pv ? static_cast<std::int64_t>(dimension)
-                    : repeated_pv
-                        ? static_cast<std::int64_t>(keys * dimension)
-                        : std::int64_t{0}},
+                    strided_pv    ? static_cast<std::int64_t>(dimension)
+                    : repeated_pv ? static_cast<std::int64_t>(keys * dimension)
+                                  : std::int64_t{0}},
           std::pair{plan->input, static_cast<std::int64_t>(inner)},
           std::pair{plan->output, static_cast<std::int64_t>(out_width)}}) {
       LtCheck(hipblasLtMatrixLayoutSetAttribute(
@@ -1343,15 +1341,13 @@ std::size_t Blas::ScratchBytesForF32(std::size_t max_rows,
                                      std::size_t max_output,
                                      std::size_t max_score_elements) {
   const auto stacked = std::min(max_rows, kStackedRows);
-  return CheckedSum(
-      {CheckedProduct({3, max_rows, max_input, sizeof(Bf16)}),
-       CheckedProduct({3, stacked, max_output, sizeof(float)}),
-       CheckedProduct({max_score_elements, sizeof(float)})});
+  return CheckedSum({CheckedProduct({3, max_rows, max_input, sizeof(Bf16)}),
+                     CheckedProduct({3, stacked, max_output, sizeof(float)}),
+                     CheckedProduct({max_score_elements, sizeof(float)})});
 }
 void Blas::ReserveF32(std::size_t max_rows, std::size_t max_input,
                       std::size_t max_output, std::size_t max_score_elements) {
-  (void)ScratchBytesForF32(max_rows, max_input, max_output,
-                           max_score_elements);
+  (void)ScratchBytesForF32(max_rows, max_input, max_output, max_score_elements);
   const auto stacked = std::min(max_rows, kStackedRows);
   Impl::Grow(impl_->split_input,
              CheckedProduct({3, max_rows, max_input, sizeof(Bf16)}));
@@ -1377,16 +1373,17 @@ void Blas::LinearF32(const float* input, const void* weight, float* output,
   auto* parts = static_cast<Bf16*>(impl.split_input.data());
   detail::SplitF32(input, parts, count, stream);
   if (rows <= kStackedRows) {
-    Impl::Grow(impl.split_output, CheckedProduct({3, rows, out, sizeof(float)}));
+    Impl::Grow(impl.split_output,
+               CheckedProduct({3, rows, out, sizeof(float)}));
     auto* partials = static_cast<float*>(impl.split_output.data());
-    auto& plan = impl.ResolveF32({true, HIP_R_16BF, out, 3 * rows, in, in, in,
-                                  out, 0, 0, 0, 1});
+    auto& plan = impl.ResolveF32(
+        {true, HIP_R_16BF, out, 3 * rows, in, in, in, out, 0, 0, 0, 1});
     impl.RunF32(plan, weight, parts, 0.F, partials, stream);
     detail::SumSplitF32(partials, output, rows * out, stream);
     return;
   }
-  auto& plan =
-      impl.ResolveF32({true, HIP_R_16BF, out, rows, in, in, in, out, 0, 0, 0, 1});
+  auto& plan = impl.ResolveF32(
+      {true, HIP_R_16BF, out, rows, in, in, in, out, 0, 0, 0, 1});
   impl.RunF32(plan, weight, parts + 2 * count, 0.F, output, stream);
   impl.RunF32(plan, weight, parts + count, 1.F, output, stream);
   impl.RunF32(plan, weight, parts, 1.F, output, stream);
@@ -1394,14 +1391,16 @@ void Blas::LinearF32(const float* input, const void* weight, float* output,
 void Blas::AttentionF32(const float* query, const float* key,
                         const float* value, float* output, std::size_t queries,
                         std::size_t keys, std::size_t heads,
-                        std::size_t dimension, float divisor,
-                        std::size_t start, hipStream_t stream) {
+                        std::size_t dimension, float divisor, std::size_t start,
+                        hipStream_t stream) {
   if (!queries || !keys || !heads || !dimension || start > keys ||
       queries > keys - start)
-    throw std::invalid_argument("invalid unlimited-svg FP32 attention geometry");
+    throw std::invalid_argument(
+        "invalid unlimited-svg FP32 attention geometry");
   auto& impl = *impl_;
   const auto score_elements = CheckedProduct({heads, queries, keys});
-  Impl::Grow(impl.float_scores, CheckedProduct({score_elements, sizeof(float)}));
+  Impl::Grow(impl.float_scores,
+             CheckedProduct({score_elements, sizeof(float)}));
   auto* scores = static_cast<float*>(impl.float_scores.data());
   if (queries == 1 && dimension == 128) {
     // Plan 10 N5 step 3: one-query split-K attention over the start + 1
@@ -1627,12 +1626,12 @@ void Blas::Attention(
     // layout change only; PV reads the strided cache in place.
     auto& pv = impl_->ResolveAttention(false, queries, keys, heads, key_heads,
                                        dimension, true);
-    LtCheck(hipblasLtMatmul(impl_->handle, pv.operation, &alpha, value,
-                            pv.weight, scores, pv.input, &beta, output,
-                            pv.output, output, pv.output, &pv.algorithm,
-                            impl_->workspace.data(), impl_->workspace.size(),
-                            stream),
-            "unlimited-svg one-query PV bmm on the strided cache");
+    LtCheck(
+        hipblasLtMatmul(impl_->handle, pv.operation, &alpha, value, pv.weight,
+                        scores, pv.input, &beta, output, pv.output, output,
+                        pv.output, &pv.algorithm, impl_->workspace.data(),
+                        impl_->workspace.size(), stream),
+        "unlimited-svg one-query PV bmm on the strided cache");
     return;
   }
   auto& pv = impl_->ResolveAttention(false, queries, keys, heads, key_heads,

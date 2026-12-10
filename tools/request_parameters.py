@@ -7,8 +7,10 @@ Usage (compute host, as a GPU step; starts and stops its own servers):
 
 Starts `GUFO serve llm ... --trace DIR/trace.jsonl --svg-loop-guard on`, reads /props, and sends
 requests with the sample diagram, each varying sampling fields: max_tokens 600 for the accepted
-ones (the greedy reply ends at 469 tokens; 48 tokens of SVG header proved too few to show a change),
-48 for the ones Gufo refuses.
+ones (the greedy reply ends at 481 tokens in fp32 and 469 in bf16; 48 tokens of SVG header proved
+too few to show a change), 48 for the ones Gufo refuses. The provider's default temperature is 0.5
+(0.2.0), so every case meant to be greedy sends temperature 0, and the `defaults` cases send no
+temperature (one with a seed) to show what a plain request gets.
 Gufo's generation trace records the sampling each request actually ran with, so for each request
 the report holds the HTTP status, the error if any, the content's SHA-256 and the traced sampling.
 One request without max_tokens runs to the end and, with --expect-diagram, is compared with the
@@ -93,23 +95,25 @@ def stop(child, log):
 # name -> (extra request fields, max_tokens or None for the server's default)
 LONG = 600
 CASES = [
-    ("greedy", {}, LONG),
+    ("greedy", {"temperature": 0}, LONG),
+    ("defaults", {}, LONG),
+    ("defaults_seeded", {"seed": 11}, LONG),
     ("temperature_only", {"temperature": 0.5, "seed": 11}, LONG),
     ("temperature_explicit_defaults", {"temperature": 0.5, "seed": 11, "top_k": 0, "top_p": 1.0, "min_p": 0.0}, LONG),
     ("temperature_other_seed", {"temperature": 0.5, "seed": 12}, LONG),
     ("temperature_top_k_top_p_min_p", {"temperature": 0.5, "seed": 11, "top_k": 5, "top_p": 0.9, "min_p": 0.1}, LONG),
-    ("repeat_penalty", {"repeat_penalty": 1.3}, LONG),
-    ("repetition_penalty_vllm", {"repetition_penalty": 1.3}, LONG),
-    ("frequency_presence_penalty", {"frequency_penalty": 0.5, "presence_penalty": 0.5}, LONG),
-    ("vllm_only_fields", {"no_repeat_ngram_size": 20, "min_tokens": 10, "length_penalty": 1.0, "best_of": 1,
+    ("repeat_penalty", {"temperature": 0, "repeat_penalty": 1.3}, LONG),
+    ("repetition_penalty_vllm", {"temperature": 0, "repetition_penalty": 1.3}, LONG),
+    ("frequency_presence_penalty", {"temperature": 0, "frequency_penalty": 0.5, "presence_penalty": 0.5}, LONG),
+    ("vllm_only_fields", {"temperature": 0, "no_repeat_ngram_size": 20, "min_tokens": 10, "length_penalty": 1.0, "best_of": 1,
                           "use_beam_search": False, "stop_token_ids": [5], "skip_special_tokens": True,
                           "include_stop_str_in_output": False, "top_a": 0.0}, LONG),
-    ("max_completion_tokens", {"max_completion_tokens": 16}, None),
+    ("max_completion_tokens", {"temperature": 0, "max_completion_tokens": 16}, None),
     ("n_2", {"n": 2}, 48),
     ("mirostat_2", {"mirostat": 2}, 48),
     ("temperature_2_5", {"temperature": 2.5}, 48),
     ("logit_bias", {"logit_bias": {"5": 1.0}}, 48),
-    ("no_max_tokens", {}, None),
+    ("no_max_tokens", {"temperature": 0}, None),
 ]
 
 

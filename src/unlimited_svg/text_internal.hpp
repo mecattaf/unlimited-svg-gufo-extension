@@ -343,12 +343,11 @@ inline std::size_t DecoderScratchBytes(const DecoderConfig& c,
     throw std::invalid_argument(
         "unlimited-svg: decoder scratch needs 0 < rows <= keys");
   if (c.precision == Precision::kFp32)
-    return CheckedAdd(
-        CheckedAdd(ScratchSizesForRows(max_rows, c).Total(),
-                   CheckedMul(c.vocabulary, 4)),
-        native::Blas::ScratchBytesForF32(max_rows, WidestInput(c),
-                                         WidestOutput(c),
-                                         ScoreElements(c, max_rows, max_keys)));
+    return CheckedAdd(CheckedAdd(ScratchSizesForRows(max_rows, c).Total(),
+                                 CheckedMul(c.vocabulary, 4)),
+                      native::Blas::ScratchBytesForF32(
+                          max_rows, WidestInput(c), WidestOutput(c),
+                          ScoreElements(c, max_rows, max_keys)));
   auto bytes = ScratchSizesForRows(max_rows, c).Total();
   bytes = CheckedAdd(bytes, CheckedMul(CheckedMul(max_rows, c.vocabulary), 2));
   bytes = CheckedAdd(bytes, CheckedMul(c.vocabulary, 4));

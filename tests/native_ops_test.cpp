@@ -1,6 +1,5 @@
 // Adapted from mecattaf/hy-memory-gufo-extension by its author; MIT in this
 // repository.
-#include "unlimited_svg/float_ops.hpp"
 #include "unlimited_svg/native_ops.hpp"
 
 #include <hip/hip_runtime.h>
@@ -19,6 +18,7 @@
 #include <utility>
 #include <vector>
 
+#include "unlimited_svg/float_ops.hpp"
 #include "unlimited_svg/rope_table.hpp"
 
 namespace {
@@ -366,8 +366,8 @@ void LinearF32() {
   struct Case {
     std::size_t rows, offset;
   };
-  for (const auto [rows, offset] : {Case{1, 0}, Case{1, 1}, Case{5, 0},
-                                    Case{5, 1}, Case{37, 0}}) {
+  for (const auto [rows, offset] :
+       {Case{1, 0}, Case{1, 1}, Case{5, 0}, Case{5, 1}, Case{37, 0}}) {
     const std::size_t in = 96, out = 40;
     const auto input = FullMantissaValues(rows * in, 7U + rows);
     std::vector<float> padded(offset, 0.F);
@@ -375,10 +375,9 @@ void LinearF32() {
     const auto device_padded = Upload(padded);
     const auto* device_x =
         static_cast<const float*>(device_padded.data()) + offset;
-    Require(offset ||
-                unlimited_svg::native::detail::GemvF32Fits(device_x, nullptr,
-                                                           rows, in) ==
-                    (rows <= unlimited_svg::native::detail::kGemvRows),
+    Require(offset || unlimited_svg::native::detail::GemvF32Fits(
+                          device_x, nullptr, rows, in) ==
+                          (rows <= unlimited_svg::native::detail::kGemvRows),
             "LinearF32 test: unexpected GEMV eligibility");
     // Identity weight [in][in]: the output is the FP32 input. Not bit for
     // bit: hipBLASLt's BF16-in, FP32-out product on gfx1151 moves some exact
@@ -414,8 +413,8 @@ void LinearF32() {
     Require(largest_third > std::ldexp(1.0, -20),
             "LinearF32 identity inputs do not exercise the third term");
     std::cout << "LinearF32 identity, " << rows << " rows, offset " << offset
-              << ": " << exact_copies
-              << " of " << copied.size() << " bit for bit, all within 2^-22\n";
+              << ": " << exact_copies << " of " << copied.size()
+              << " bit for bit, all within 2^-22\n";
     // General bf16 weights.
     const auto raw = FullMantissaValues(out * in, 99U + rows);
     std::vector<Bf16> weight(raw.size());
@@ -498,8 +497,8 @@ void AttentionF32() {
         for (std::size_t d = 0; d < dimension; ++d) {
           double expected = 0, magnitude = 0;
           for (std::size_t k = 0; k < visible; ++k) {
-            const double term =
-                weights[k] / sum * double(value[(k * heads + h) * dimension + d]);
+            const double term = weights[k] / sum *
+                                double(value[(k * heads + h) * dimension + d]);
             expected += term;
             magnitude += std::fabs(term);
           }

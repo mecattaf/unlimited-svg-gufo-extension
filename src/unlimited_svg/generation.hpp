@@ -16,15 +16,20 @@
 
 namespace unlimited_svg {
 
-// The temperature of a request that sends none. 0 is greedy decoding, the
-// model card's run. One constant, set at integration from the N6 measurement;
-// top_k 0, top_p 1 and min_p 0 stay with any value.
-inline constexpr float kDefaultTemperature = 0.0F;
+// The temperature of a request that sends none: 0.5, the makers' demo
+// setting. Set at integration from plan 10 N6's measurement on the showcase
+// (fp32, greedy against temperature 0.5 with three seeds): the four long inputs
+// finished with a valid SVG in 12 of 12 sampled runs against 2 of 4 greedy,
+// and the short-eight mean rose by 0.28 +- 0.30 dB (docs/QUALITY.md section 3).
+// A request that sends temperature 0 gets greedy decoding, the model card's
+// run. top_k 0, top_p 1 and min_p 0 stay with any value.
+inline constexpr float kDefaultTemperature = 0.5F;
 
-// Whether the loop guard runs when --svg-loop-guard is not given. One
-// constant, set at integration: on only if the guard fires on no retained
-// output that finished by itself (plan 10 N6, section 5).
-inline constexpr bool kLoopGuardDefault = false;
+// Whether the loop guard runs when --svg-loop-guard is not given. On: plan 10
+// N6 allows it only if the guard fires on no retained output that finished by
+// itself, and at integration it fired on none (237 outputs that ended with EOS,
+// 36 of them sampled, both precisions; docs/artifacts/loop-guard-replay.json).
+inline constexpr bool kLoopGuardDefault = true;
 
 // Limn's parameters: the last `window` generated tokens repeat with a period
 // of at most `max_period` tokens, checked whenever the generated count is a

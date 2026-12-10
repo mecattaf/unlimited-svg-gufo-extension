@@ -107,9 +107,9 @@ __global__ void PackedSwiGluF32Kernel(const float* packed, float* output,
   }
 }
 
-__global__ void RopeF32Kernel(float* query, float* key,
-                              std::size_t query_heads, std::size_t key_heads,
-                              std::size_t dimension, std::size_t start,
+__global__ void RopeF32Kernel(float* query, float* key, std::size_t query_heads,
+                              std::size_t key_heads, std::size_t dimension,
+                              std::size_t start,
                               const float* inverse_frequencies) {
   const std::size_t row = blockIdx.x;
   const std::size_t head = blockIdx.y;
@@ -121,9 +121,10 @@ __global__ void RopeF32Kernel(float* query, float* key,
   const float angle = float(start + row) * inverse_frequencies[i];
   const float cosine = cosf(angle);
   const float sine = sinf(angle);
-  float* values = head < query_heads
-                      ? query + (row * query_heads + head) * dimension
-                      : key + (row * key_heads + head - query_heads) * dimension;
+  float* values =
+      head < query_heads
+          ? query + (row * query_heads + head) * dimension
+          : key + (row * key_heads + head - query_heads) * dimension;
   const float x = values[i];
   const float y = values[i + dimension / 2];
   const float x_cos = x * cosine, minus_y_sin = -y * sine;
@@ -194,9 +195,8 @@ unsigned GridRows(std::size_t rows) {
 }
 }  // namespace
 
-void EmbeddingF32(const void* table, const std::uint32_t* tokens,
-                  float* output, std::size_t rows, std::size_t width,
-                  hipStream_t stream) {
+void EmbeddingF32(const void* table, const std::uint32_t* tokens, float* output,
+                  std::size_t rows, std::size_t width, hipStream_t stream) {
   if (!rows || !width)
     return;
   EmbeddingF32Kernel<<<GridRows(rows), kThreads, 0, stream>>>(
@@ -220,7 +220,7 @@ void AddF32(const float* left, const float* right, float* output,
     return;
   const auto grid = PointwiseLaunchGrid(count, kThreads);
   AddF32Kernel<<<dim3(grid.x, grid.y), kThreads, 0, stream>>>(left, right,
-                                                               output, count);
+                                                              output, count);
   Check(hipGetLastError(), "launch unlimited-svg FP32 addition");
 }
 
@@ -246,8 +246,7 @@ void RopeF32(float* query, float* key, std::size_t rows,
     return;
   RopeF32Kernel<<<dim3(GridRows(rows), GridRows(query_heads + key_heads)),
                   kThreads, 0, stream>>>(query, key, query_heads, key_heads,
-                                         dimension, start,
-                                         inverse_frequencies);
+                                         dimension, start, inverse_frequencies);
   Check(hipGetLastError(), "launch unlimited-svg FP32 rotary embedding");
 }
 
@@ -299,7 +298,8 @@ __global__ __launch_bounds__(kThreads) void GemvF32Kernel(
                         __uint_as_float(packed.w & 0xffff0000U)};
     for (unsigned r = 0; r < Rows; ++r) {
       const auto* x = reinterpret_cast<const float4*>(
-          input + static_cast<std::size_t>(r) * in) + 2 * v;
+                          input + static_cast<std::size_t>(r) * in) +
+                      2 * v;
       const float4 a = x[0], b = x[1];
       float t = sum[r];
       t = fmaf(a.x, w[0], t);
@@ -346,7 +346,8 @@ __global__ __launch_bounds__(kThreads) void DecodeAttentionF32Kernel(
   float m = -INFINITY, l = 0.F;
   float4 acc = make_float4(0.F, 0.F, 0.F, 0.F);
   for (unsigned k = first + wave; k < last; k += kDecodeWaves) {
-    const std::size_t at = k * token + static_cast<std::size_t>(head) * kDecodeDim;
+    const std::size_t at =
+        k * token + static_cast<std::size_t>(head) * kDecodeDim;
     const float4 kv = reinterpret_cast<const float4*>(key + at)[lane];
     float dot = q.x * kv.x;
     dot = fmaf(q.y, kv.y, dot);
@@ -392,8 +393,8 @@ __global__ __launch_bounds__(kThreads) void DecodeAttentionF32Kernel(
         total / sum;
     return;
   }
-  auto* slot =
-      partial + (static_cast<std::size_t>(head) * splits + split) * (kDecodeDim + 2);
+  auto* slot = partial + (static_cast<std::size_t>(head) * splits + split) *
+                             (kDecodeDim + 2);
   slot[threadIdx.x] = total;
   if (threadIdx.x == 0) {
     slot[kDecodeDim] = maximum;
@@ -438,13 +439,13 @@ void GemvF32(const float* input, const void* weight, float* output,
       out > std::numeric_limits<unsigned>::max() - kThreads)
     throw std::invalid_argument("unlimited-svg: FP32 GEMV geometry");
   const unsigned columns_per_block = kThreads / kWave;
-  const auto blocks = static_cast<unsigned>((out + columns_per_block - 1) /
-                                            columns_per_block);
+  const auto blocks =
+      static_cast<unsigned>((out + columns_per_block - 1) / columns_per_block);
   const auto* w = static_cast<const Bf16*>(weight);
   const auto o = static_cast<unsigned>(out), i = static_cast<unsigned>(in);
   switch (rows) {
-#define UNLIMITED_SVG_GEMV_CASE(R)                                          \
-  case R:                                                                   \
+#define UNLIMITED_SVG_GEMV_CASE(R)                                             \
+  case R:                                                                      \
     GemvF32Kernel<R><<<blocks, kThreads, 0, stream>>>(input, w, output, o, i); \
     break
     UNLIMITED_SVG_GEMV_CASE(1);
@@ -476,10 +477,12 @@ void DecodeAttentionF32(const float* query, const float* key,
                         hipStream_t stream) {
   if (!keys || !heads || dimension != kDecodeDim ||
       keys > std::numeric_limits<unsigned>::max() / 2 || heads > 65535)
-    throw std::invalid_argument("unlimited-svg: FP32 decode attention geometry");
+    throw std::invalid_argument(
+        "unlimited-svg: FP32 decode attention geometry");
   const auto splits = DecodeSplits(keys);
   if (splits > 1 && !partial)
-    throw std::invalid_argument("unlimited-svg: FP32 decode attention partials");
+    throw std::invalid_argument(
+        "unlimited-svg: FP32 decode attention partials");
   const auto span = static_cast<unsigned>((keys + splits - 1) / splits);
   DecodeAttentionF32Kernel<<<dim3(static_cast<unsigned>(splits),
                                   static_cast<unsigned>(heads)),

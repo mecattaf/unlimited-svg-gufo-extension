@@ -243,9 +243,8 @@ __global__ void WeightedSumKernel(const Value* values,
 
 template<typename Logit>
 void LaunchRouter(const Logit* input, std::uint32_t* experts, float* weights,
-                  std::size_t rows, std::size_t expert_count,
-                  std::size_t top_k, RouterSumOrder order,
-                  hipStream_t stream) {
+                  std::size_t rows, std::size_t expert_count, std::size_t top_k,
+                  RouterSumOrder order, hipStream_t stream) {
   if (!expert_count || expert_count > kMaxRouterExperts || !top_k ||
       top_k > expert_count || top_k > kMaxExpertsPerToken)
     throw std::invalid_argument(
@@ -463,9 +462,9 @@ struct TextDecoder::Impl {
   void GrowEmbedded(std::size_t rows) {
     if (rows <= embedded_rows)
       return;
-    const auto bytes = detail::CheckedMul(
-        detail::CheckedMul(rows, config.hidden),
-        ActivationBytes(config.precision));
+    const auto bytes =
+        detail::CheckedMul(detail::CheckedMul(rows, config.hidden),
+                           ActivationBytes(config.precision));
     native::Check(hipDeviceSynchronize(),
                   "unlimited-svg: wait before growing the embedding buffer");
     embedded_rows = 0;  // a failed Resize leaves the buffer empty
@@ -709,10 +708,9 @@ struct TextDecoder::Impl {
               float* output, std::size_t rows, std::size_t width,
               hipStream_t stream) {
     auto& s = scratch;
-    blas.LinearF32(input, gate_up, F(s.gate_up), rows, 2 * width,
-                   config.hidden, stream);
-    native::PackedSwiGluF32(F(s.gate_up), F(s.activation), rows, width,
-                            stream);
+    blas.LinearF32(input, gate_up, F(s.gate_up), rows, 2 * width, config.hidden,
+                   stream);
+    native::PackedSwiGluF32(F(s.gate_up), F(s.activation), rows, width, stream);
     blas.LinearF32(F(s.activation), down, output, rows, config.hidden, width,
                    stream);
   }
@@ -815,9 +813,8 @@ struct TextDecoder::Impl {
       }
       positions = device_routing + routes;
     }
-    detail::WeightedSumF32(sorted_output, positions, route_weights,
-                           F(s.branch), rows, top_k, c.hidden, kExpertSumOrder,
-                           stream);
+    detail::WeightedSumF32(sorted_output, positions, route_weights, F(s.branch),
+                           rows, top_k, c.hidden, kExpertSumOrder, stream);
     native::AddF32(F(s.branch), F(s.shared), F(s.branch), rows * c.hidden,
                    stream);
   }
@@ -863,8 +860,8 @@ struct TextDecoder::Impl {
                          attention_width, start, stream);
       blas.AttentionF32(F(s.query), static_cast<const float*>(kv.key),
                         static_cast<const float*>(kv.value), F(s.attention),
-                        rows, start + rows, c.heads, c.head_dim, divisor,
-                        start, stream);
+                        rows, start + rows, c.heads, c.head_dim, divisor, start,
+                        stream);
       blas.LinearF32(F(s.attention), w.output.data(), F(s.branch), rows,
                      c.hidden, attention_width, stream);
       if (observer)

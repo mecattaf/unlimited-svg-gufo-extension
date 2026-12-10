@@ -49,14 +49,14 @@
       "type": "string",
       "commands": ["serve"],
       "providers": ["unlimited-svg"],
-      "help": "Arithmetic of the activations: fp32 (default) computes them in FP32 from the BF16 weights, which draws best; bf16 reproduces the model card's BF16 PyTorch run bit for bit"
+      "help": "Arithmetic of the activations: fp32 (default) computes them in FP32 from the BF16 weights, which draws best; bf16 is the model card's BF16 arithmetic, as in 0.1.0"
     },
     {
       "name": "--svg-loop-guard",
       "type": "string",
       "commands": ["serve"],
       "providers": ["unlimited-svg"],
-      "help": "on or off: end a generation whose last 256 tokens repeat with a period of at most 8 tokens (checked every 16 tokens). It only stops; the reply then ends like any other, with finish_reason stop"
+      "help": "on (default) or off: end a generation whose last 256 tokens repeat with a period of at most 8 tokens (checked every 16 tokens). It only stops; the reply then ends like any other, with finish_reason stop"
     }
   ],
   "targets": {

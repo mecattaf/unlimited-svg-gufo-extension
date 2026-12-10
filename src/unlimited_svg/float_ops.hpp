@@ -16,9 +16,8 @@
 namespace unlimited_svg::native {
 
 // output[r] = float(table[tokens[r]]), `width` values per row (bf16 table).
-void EmbeddingF32(const void* table, const std::uint32_t* tokens,
-                  float* output, std::size_t rows, std::size_t width,
-                  hipStream_t stream);
+void EmbeddingF32(const void* table, const std::uint32_t* tokens, float* output,
+                  std::size_t rows, std::size_t width, hipStream_t stream);
 // DeepseekV2RMSNorm in FP32: weight * (x * rsqrt(mean(x^2) + epsilon)), the
 // bf16 weight widened.
 void RmsNormF32(const float* input, const void* weight, float* output,
