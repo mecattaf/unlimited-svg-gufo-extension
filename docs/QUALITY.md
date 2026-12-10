@@ -24,6 +24,19 @@ A request without a temperature now samples at 0.5, which finished all four
 long inputs with three seeds where greedy finished two, and the loop guard is
 on by default (section 3).
 
+This is not a match for the makers' showcase. The SVGs the makers published
+still score above every run measured here on average: 20.40 dB against the
+input on the short eight, 2.55 dB above `fp32` greedy (17.85) and above each
+sampled seed (18.02 to 18.28); 20.90 dB on the ten inputs valid in every
+column, against 18.39 dB for `fp32` (section 1).
+
+The release commit was installed from its URL and offline, built, and its
+CPU tests run, without GPU access; the GPU results above come from two
+builds of the same module sources, and no generation ran from the release
+commit itself. Loading can hang on a cold page cache under heavy IO (a
+known limit, fix planned for 0.2.1). Both are in
+[section 6](#6-the-release-commit-known-limits-and-what-was-not-verified).
+
 ## 1. The showcase rubric
 
 The rubric is the makers' showcase: twelve inputs from their public case
@@ -64,11 +77,22 @@ end with the end-of-sequence token and parse. SSIM is in
 | scenes-b889a604 | hard | 17.72 | 17.00 / 18.54 (9883) | 17.57 / 19.04 (9040) | 17.83 / 19.35 (10761) | 17.71 / 19.56 (10118) | no SVG: ends, but invalid XML (8290) |
 | nature-1056d11e | hard | 17.16 | no SVG (30000) | no SVG (20000, the cap of that run) | no SVG (30000) | no SVG (30000) | no SVG (30000) |
 
-| Mean | Inputs | PyTorch BF16 | PyTorch FP32 | 0.1.0 | `bf16` | `fp32` |
-| --- | --- | --- | --- | --- | --- | --- |
-| short eight | 8 | 16.04 / 16.04 | 17.85 / 18.01 | 16.42 / 16.35 | 16.50 / 16.50 | **17.85 / 18.01** |
-| the 11 with a valid SVG in the PyTorch and 0.1.0 columns | 11 | 16.89 / 17.21 | 18.30 / 18.81 | 17.28 / 17.60 | 17.38 / 17.69 | (10 valid) |
-| the 10 with a valid SVG in every column | 10 | 16.88 / 17.08 | 18.37 / 18.79 | 17.23 / 17.43 | 17.35 / 17.51 | 18.39 / 18.76 |
+| Mean | Inputs | Published | PyTorch BF16 | PyTorch FP32 | 0.1.0 | `bf16` | `fp32` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| short eight | 8 | 20.40 | 16.04 / 16.04 | 17.85 / 18.01 | 16.42 / 16.35 | 16.50 / 16.50 | **17.85 / 18.01** |
+| the 11 with a valid SVG in the PyTorch and 0.1.0 columns | 11 | 20.61 | 16.89 / 17.21 | 18.30 / 18.81 | 17.28 / 17.60 | 17.38 / 17.69 | (10 valid) |
+| the 10 with a valid SVG in every column | 10 | 20.90 | 16.88 / 17.08 | 18.37 / 18.79 | 17.23 / 17.43 | 17.35 / 17.51 | 18.39 / 18.76 |
+
+The published SVGs score above every run on all three means: on the short
+eight by 2.55 dB over `fp32` and PyTorch FP32 and by 4.36 dB over the card's
+BF16 run. Per input, greedy `fp32` scores above the published drawing on two
+of the short eight (`cad-9814b04d` 16.73 against 16.64, `architecture-6e8bdc68`
+20.25 against 19.86) and below it on the other six and on both valid long
+inputs. The sampled runs of section 3 do not close the gap either (18.02 to
+18.28 dB on the short eight). The published column is the makers' SVG
+scored against the input (`published_vs_input` in
+[rubric.json](artifacts/rubric.json)); the means are over the same inputs as
+the other columns.
 
 Noise. Runs that are equally valid renderings of one BF16 arithmetic differ
 per input by an RMS of 1.59 dB against the input and 1.69 dB against
@@ -400,6 +424,75 @@ Every later GPU step read the file once first (`cat > /dev/null`), and every
 load after that finished. Copying through a host staging buffer would take
 the file mapping out of the DMA; that is not done in 0.2.0. The runs are in
 [gates-0.2.0.json](artifacts/gates-0.2.0.json) (`t12`, `anomalies`).
+
+## 6. The release commit, known limits and what was not verified
+
+**Same module as build 2.** The GPU for this work was closed on the user's
+order at 2026-12-10 03:43Z, before the release commit existed. Everything
+in sections 1 to 5 that needs the GPU ran on builds 1 and 2. Every file that
+enters the module or the manifest is the same in the release commit as in
+build 2's commit `6915a44`: `git diff 6915a44 v0.2.0 -- src extension.json
+extension.cmake models.lock.json LICENSE THIRD_PARTY_NOTICES.md third_party`
+is empty, and so is the diff of `tests` and `tools`. The commits after
+`6915a44` change `README.md` and files under `docs/` only. Build 2's own
+differences from build 1 are listed in section 5.
+
+**Installed, built and unit-tested without the GPU**
+([install-verification-0.2.0.json](artifacts/install-verification-0.2.0.json)): the
+commit recorded there was installed with
+`gufo extension install https://github.com/mecattaf/unlimited-svg-gufo-extension@<commit>`
+into an empty store and listed by `gufo diagnose`; installed again from a
+fresh clone with the network switched off (`unshare -rn`); and from that
+clone the 13 targets were built in a Gufo 0.41.0 source tree and
+`ctest -L unlimited_svg -L cpu` was run. Every step ran under a runtime
+wrapper that gave it no access to the GPU's device nodes. A file cannot name
+the commit that contains it, so the file records the commit before the
+release commit (which adds only that file); the same steps on the release
+commit itself are recorded in the release notes.
+
+**Not run on the release commit:** any GPU step. No generation, no
+`ctest -L gpu`, and no serving smoke test (0.1.0's T13 served the installed
+module and compared its reply with the qualification run's) ran from the
+release commit or from its installed module. The evidence for those is
+build 2's (`ctest -L gpu` 4 of 4, the bit-identity runs, the default server
+launch and its 20 checks, the request parameters, the live loop guard) and
+build 1's (everything else), from the same module sources.
+`gufo model install` and `gufo model verify` were not rerun for 0.2.0:
+the model pin and `models.lock.json` are unchanged since 0.1.0, whose
+release verified them, and the five model files used here were checked
+against [model-sha256.txt](artifacts/model-sha256.txt) before the runs.
+
+**Known limit: a load can hang.** Symptom: the process starts, prints
+nothing more, and one thread spins at 100 % CPU while the GPU stays idle; it
+never finishes loading (section 5 has the stack). Condition, as observed: the
+weights file on an NFS mount, most of it not in the page cache (1.3 of
+6.2 GB resident), and another workload holding the host's IO pressure at 25
+to 50 %; seen twice in a row on one input, never with the file read first.
+Workaround: read the weights file once just before the load (for example
+`cat <model directory>/model-*.safetensors > /dev/null`); every one of the
+loads after that finished. The loader is unchanged since 0.1.0. The likely
+fix, copying each weight through a host staging buffer so that the DMA never
+reads the file mapping, is planned for 0.2.1; it is not in 0.2.0 because a
+loader change could not be tested on the GPU once it was closed, and an
+untested loader must not ship.
+
+**Not verified for 0.2.0, in order of weight:**
+
+1. A generation from the release commit (the smoke run of 0.1.0's T13),
+   for the reason above.
+2. T12's missing repeats: the second and third runs of
+   `calligraphy-b2036e4c` in `fp32` (both hung in loading) and in `bf16`
+   (not run, GPU closed). Those two cells are single runs.
+3. T5, the reference's self-check, was not rerun (the BF16 reference is
+   unchanged; the FP32 reference is new and was captured once,
+   [reference-fp32.json](artifacts/reference-fp32.json)).
+4. T9 in its probe form was not rerun; gates R and P through the server
+   (original files and prepared PNGs, both modes) replace it.
+5. PyTorch BF16's speed and the 0.1.0 columns of T12 are 0.1.0's
+   measurements, not rerun. Several of this release's timing runs ran while
+   another user's jobs loaded the machine (section 5).
+6. Gufo's Nix pinning form was not tried with this extension.
+7. Any GPU other than gfx1151, any Gufo other than 0.41.0.
 
 ## 0.1.0 measurements (the `bf16` path)
 

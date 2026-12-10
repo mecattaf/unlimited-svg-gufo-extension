@@ -29,14 +29,14 @@ another account is not a fallback.
 3. **Commit and push `main`.** Install by Git URL at that exact commit with
    `gufo extension install <repository>@<commit>`, offline, in fresh
    directories, and run the smoke request; record
-   `docs/artifacts/install-verification.json` (commit tested, module SHA-256,
-   Gufo version, date). That adds a commit, so repeat the install on the final
+   `docs/artifacts/install-verification-<version>.json` (commit tested, module
+   SHA-256, Gufo version, date; 0.1.0's is `install-verification.json`). That adds a commit, so repeat the install on the final
    commit and record the result in the release notes rather than in the tree.
    Compute the tree digest from a clean clone with the registry's
    `tools/registry.py digest`.
-4. **Tag and release.** `git tag -a v0.1.0 -m "unlimited_svg 0.1.0"`,
-   `git push origin v0.1.0`,
-   `gh release create v0.1.0 --title "unlimited_svg 0.1.0" --notes-file <notes>`.
+4. **Tag and release.** `git tag -a vX.Y.Z -m "unlimited_svg X.Y.Z"`,
+   `git push origin vX.Y.Z`,
+   `gh release create vX.Y.Z --title "unlimited_svg X.Y.Z" --notes-file <notes>`.
    The notes say what it is, the tested Gufo, the model revision, the parity
    summary with the hard numbers, speed, limits, and the install command with
    the full commit hash. Verify the tag and release author.

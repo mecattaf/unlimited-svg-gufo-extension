@@ -10,23 +10,44 @@ model's SVG text back.
 > **Status.** Version 0.2.0, validated on 2026-12-10 against the upstream
 > PyTorch model on the same machine: Linux x86-64, gfx1151 (Strix Halo),
 > Gufo 0.41.0 (`06aea4c`, extension API 0.3.76). No other GPU, operating
-> system or Gufo release was tested ([docs/QUALITY.md](docs/QUALITY.md)).
+> system or Gufo release was tested. The GPU measurements ran on two builds
+> of the same module sources as the release; the release commit itself was
+> installed, built and unit-tested on the CPU, but no generation was run
+> from it ([docs/QUALITY.md](docs/QUALITY.md#6-the-release-commit-known-limits-and-what-was-not-verified)).
 
-**New in 0.2.0: better drawings by default.** The extension now computes the
-model in FP32 activations over the original BF16 weights
-(`--svg-precision fp32`, the default), which is PyTorch's `model.float()`. On
-the makers' own showcase this draws better than the BF16 arithmetic of the
-model card (+1.8 dB PSNR against the input on eight inputs), and greedy, the
-served outputs are token for token those of PyTorch in FP32 on all eight.
-`--svg-precision bf16` is the card's BF16 arithmetic; with `"temperature": 0`
-it gives 0.1.0's output byte for byte.
+**What changed in 0.2.0 for you**
 
-A request that sends no `temperature` now samples at 0.5, the makers' demo
-setting: on the showcase's four long inputs (photos and dense images) that
-finished every drawing with each of three seeds, where greedy decoding
-finished two of four, at no cost on the eight short ones. Send
-`"temperature": 0` for the card's greedy run. A loop guard, now on by
-default, stops a generation stuck in a tight repeat.
+- **Better drawings by default.** The extension now computes the model in
+  FP32 activations over the original BF16 weights (`--svg-precision fp32`,
+  the default), which is PyTorch's `model.float()`. On the makers' own
+  showcase this draws better than the BF16 arithmetic of the model card:
+  +1.81 ± 0.58 dB PSNR against the input on the eight short inputs, and
+  1.43 dB above 0.1.0. Greedy, the served outputs are token for token those
+  of PyTorch in FP32 on all eight. The makers' published SVGs still score
+  higher: 20.40 dB against the input on the same eight, against 17.85 dB for
+  `fp32` (Results).
+- **The model card's arithmetic** is `--svg-precision bf16` with
+  `"temperature": 0` in the request: that gives 0.1.0's output byte for byte.
+  It reaches the first token faster (2.0 s against 3.9 s).
+- **Photos finish.** A request that sends no `temperature` now samples at
+  0.5, the makers' demo setting. On the showcase's four long inputs (photos
+  and dense images) that finished every drawing with each of three seeds,
+  where greedy decoding finished two of four, at no measurable cost on the
+  eight short ones. For a photo, keep the default, send a `seed` to make a
+  reply repeatable, and if one comes back unfinished, send it again with
+  another seed. Send `"temperature": 0` for the card's greedy run.
+- **A loop guard**, on by default, stops a generation stuck in a tight
+  repeat instead of letting it run to `max_tokens`.
+- **Faster decoding** in both modes (133.8 tok/s against 0.1.0's 103.0 on
+  the first CAD input in `fp32`); the first token takes longer in `fp32`.
+- **Images.** JPEG stays on Gufo's decoder: on the three showcase JPEGs
+  that gave a valid SVG both ways, sending the Pillow-decoded PNG instead
+  changed the mean score by -0.00 ± 0.02 dB. A WebP with an alpha channel
+  or an EXIF orientation is refused with a clear error instead of being
+  drawn wrongly.
+- **Known limit:** loading can hang when the weights file is not in the page
+  cache and the disk is under heavy IO from other work; read the weights file
+  once before starting the server (Limits). A fix is planned for 0.2.1.
 
 ## Results
 
@@ -44,6 +65,16 @@ files ([docs/QUALITY.md](docs/QUALITY.md#1-the-showcase-rubric)).
 | PyTorch, FP32 (`model.float()`) | 17.85 | 18.01 | 8/8 |
 | PyTorch, BF16 as the model card runs it | 16.04 | 16.04 | 8/8 |
 | the makers' published SVGs, against the input | 20.40 | | |
+
+This does not match the makers' showcase. Their published SVGs score above
+every run here on average: 20.40 dB against the input on these eight
+(2.55 dB above `fp32`), and 20.90 dB on the ten inputs where every run
+above ended with a valid SVG, against 18.39 dB for `fp32`. Per input, greedy
+`fp32` scores above the published drawing on two of the eight short inputs
+(`cad-9814b04d`, `architecture-6e8bdc68`) and below it on the other six.
+Sampling at 0.5, the eight average 18.02 to 18.28 dB with each of three
+seeds, still below 20.40
+([docs/QUALITY.md](docs/QUALITY.md#1-the-showcase-rubric)).
 
 Speed on the same machine, from the image file to the end of the SVG
 (`unlimited_svg_runner_probe`, the server's code path without HTTP; decode
@@ -84,7 +115,7 @@ Gufo also documents
 that form was not tried with this extension.
 
 The module builds in seconds on the machine above; the build needs no
-network ([install-verification.json](docs/artifacts/install-verification.json)).
+network ([install-verification-0.2.0.json](docs/artifacts/install-verification-0.2.0.json)).
 
 ### Build requirements
 
@@ -132,7 +163,13 @@ base64 -w0 drawing.png | jq -Rs '. as $png | {
   was trained. An already padded 2048x2048 PNG passes through unchanged.
   A WebP that has an alpha channel or an EXIF orientation is refused with an
   error that says so (Gufo's WebP decoder would drop the alpha and ignore the
-  orientation); send such an image as PNG.
+  orientation); send such an image as PNG. A JPEG is decoded by Gufo's
+  decoder, whose pixels differ from Pillow's by up to 4 levels. On a long
+  photo that changes the drawing (as any small change does over thousands
+  of tokens) but not its score on average: on the three showcase JPEGs that
+  gave a valid SVG both ways, the Pillow-decoded PNG minus the JPEG is
+  -0.00 ± 0.02 dB against the input and +0.08 ± 0.12 dB against the
+  published SVG ([docs/QUALITY.md](docs/QUALITY.md#4-jpeg-inputs)).
 - **Send `max_tokens`.** Without it Gufo generates until the end-of-sequence
   token or the context (32768) is full. The model card uses 30000.
 - **Temperature 0.5 by default**, the setting of the makers' demo, with
@@ -236,13 +273,20 @@ the image, runs the vision tower once per image, and runs the decoder.
   returns is not closed, and a slow drift (a zigzag path whose coordinates
   keep changing) is not a repeat to it. Sampling, the default, or another
   seed is the makers' remedy.
-- Loading copies each weight to the GPU with a synchronous `hipMemcpy`
-  straight from the model file's memory mapping. During qualification, with
-  the weights on an NFS mount and another job evicting them from the page
-  cache, two loads in a row never finished: the copy's DMA never signalled
-  completion (stack in [docs/QUALITY.md](docs/QUALITY.md#5-tests-serving-and-speed-of-020)).
-  Reading the file once just before loading avoided it every time after.
-  0.1.0 loads the same way.
+- **Known limit: loading can hang.** Loading copies each weight to the GPU
+  with a synchronous `hipMemcpy` straight from the model file's memory
+  mapping. During qualification, with the weights on an NFS mount, most of
+  the file evicted from the page cache (1.3 of 6.2 GB resident) and another
+  job holding the host's IO pressure at 25 to 50 %, two loads in a row never
+  finished: the process printed nothing after start, one thread spun at
+  100 % CPU with the GPU idle, and the copy's DMA never signalled completion
+  (stack in [docs/QUALITY.md](docs/QUALITY.md#5-tests-serving-and-speed-of-020)).
+  Workaround: read the weights file once just before starting the server,
+  for example `cat <model directory>/model-*.safetensors > /dev/null`;
+  every load after that finished. 0.1.0 loads the same way. A fix (upload
+  through a host staging buffer, so the DMA never reads the file mapping)
+  is planned for 0.2.1; it is not in 0.2.0 because it could not be tested
+  on the GPU before this release.
 - Linux and gfx1151 only; no other GPU, no NPU, no quantized weights.
 - WebP with an alpha channel or an EXIF orientation other than 1 is refused
   (Gufo's decoder drops WebP alpha and ignores its orientation), as is a
