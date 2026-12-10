@@ -4,15 +4,17 @@
   serving_check.py --gufo-bin GUFO --extensions-dir DIR --model MODEL --out DIR
                    [--port 18741] [--context 8192] [--sessions 2] [--fixtures DIR]
                    [--only CHECK,...] [--extra-image FILE --expect-text FILE]
-                   [--svg-canvas MODE] [--expect-canvas FILE] [--expect-raw FILE]
+                   [--svg-canvas MODE] [--svg-precision MODE] [--svg-loop-guard MODE]
+                   [--expect-canvas FILE] [--expect-raw FILE]
   serving_check.py --gufo-bin GUFO --extensions-dir DIR --model MODEL --out DIR
-                   --svg-canvas MODE --expect-start-failure TEXT
+                   [--svg-canvas|--svg-precision|--svg-loop-guard MODE] --expect-start-failure TEXT
   serving_check.py --base-url http://127.0.0.1:PORT --out DIR [...]
 
 Standard library only; it connects only to 127.0.0.1 and never to port 8731.
 Without --base-url it refuses a port that is in use, starts
 `GUFO serve llm --model MODEL --served-model-name NAME --host 127.0.0.1 --port P
---sessions S --context C [--svg-canvas MODE]` itself as a child (an argument list, with
+--sessions S --context C [--svg-canvas MODE] [--svg-precision MODE] [--svg-loop-guard MODE]`
+itself as a child (an argument list, with
 GUFO_EXTENSIONS_DIR set in the child's environment and its output in
 OUT/server.log), waits up to 300 s for /ready, runs the checks and terminates
 that child, and only that child. Run it inside runtime-test.
@@ -568,6 +570,8 @@ def main() -> int:
     parser.add_argument("--expect-text", type=Path)
     parser.add_argument("--context-image", type=Path, help="image for context_limit (default: the diagram)")
     parser.add_argument("--svg-canvas", help="pass --svg-canvas MODE to the server")
+    parser.add_argument("--svg-precision", help="pass --svg-precision MODE to the server")
+    parser.add_argument("--svg-loop-guard", help="pass --svg-loop-guard MODE to the server")
     parser.add_argument("--expect-canvas", type=Path, help="expected content of basic (canvas check)")
     parser.add_argument("--expect-raw", type=Path, help="the probe's raw text for the diagram (canvas_cut)")
     parser.add_argument("--expect-start-failure", metavar="TEXT",
@@ -585,8 +589,9 @@ def main() -> int:
         if url.scheme != "http" or url.hostname != "127.0.0.1" or url.port is None or url.path not in ("", "/"):
             refuse("--base-url must be http://127.0.0.1:PORT")
         port = url.port
-        if args.svg_canvas or args.expect_start_failure:
-            refuse("--svg-canvas and --expect-start-failure apply to a server this script starts")
+        if args.svg_canvas or args.svg_precision or args.svg_loop_guard or args.expect_start_failure:
+            refuse("--svg-canvas, --svg-precision, --svg-loop-guard and --expect-start-failure apply to a "
+                   "server this script starts")
     else:
         missing = [flag for flag, value in (("--gufo-bin", args.gufo_bin), ("--extensions-dir", args.extensions_dir),
                                              ("--model", args.model)) if not value]
@@ -604,6 +609,7 @@ def main() -> int:
     report = {"schema": "unlimited-svg.serving-check.v1", "started": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
               "launched": not args.base_url, "port": port, "served_model_name": args.served_name,
               "context": args.context, "sessions": args.sessions, "svg_canvas": args.svg_canvas,
+              "svg_precision": args.svg_precision, "svg_loop_guard": args.svg_loop_guard,
               "selected": selected, "checks": []}
     if not args.base_url:
         report["gufo_bin"] = str(args.gufo_bin)
@@ -627,8 +633,10 @@ def main() -> int:
             command = [str(args.gufo_bin), "serve", "llm", "--model", str(args.model),
                        "--served-model-name", args.served_name, "--host", "127.0.0.1", "--port", str(port),
                        "--sessions", str(args.sessions), "--context", str(args.context)]
-            if args.svg_canvas is not None:
-                command += ["--svg-canvas", args.svg_canvas]
+            for flag, value in (("--svg-canvas", args.svg_canvas), ("--svg-precision", args.svg_precision),
+                                ("--svg-loop-guard", args.svg_loop_guard)):
+                if value is not None:
+                    command += [flag, value]
             report["command"] = command
             environment = dict(os.environ, GUFO_EXTENSIONS_DIR=str(args.extensions_dir.resolve()))
             log = open(args.out / "server.log", "wb")
@@ -637,7 +645,10 @@ def main() -> int:
             report["server_pid"] = child.pid
             started = time.monotonic()
             if args.expect_start_failure:
-                passed = run.record("start_failure", f"server with --svg-canvas {args.svg_canvas}",
+                options = " ".join(f"{flag} {value}" for flag, value in (
+                    ("--svg-canvas", args.svg_canvas), ("--svg-precision", args.svg_precision),
+                    ("--svg-loop-guard", args.svg_loop_guard)) if value is not None)
+                passed = run.record("start_failure", f"server with {options}",
                                     lambda entry: expect_start_failure(args, child, client, started, entry))
                 return_now = True
             else:

@@ -79,14 +79,17 @@ ancestors() {
 }
 
 # Foreign GPU work: argv[0] is ctest or *_probe, or a reference script or
-# run_all.sh appears in the command line. Lines naming gpu_step.sh are other
-# steps waiting on the lock or this step's launchers, not GPU work.
+# run_all.sh appears in the command line. Lines naming gpu_step.sh, or
+# xc_gstep.sh (scout C's copy of this script, which yields to every waiting
+# gpu_step.sh), are other steps waiting on the lock or this step's launchers,
+# not GPU work. Counting a waiting xc_gstep.sh line (it names xc_ref_run.py)
+# as GPU work deadlocked both scripts on 2026-12-09.
 foreign() {
   own=$(ancestors | tr '\n' ' ')
   pgrep -af '^([^ ]*/)?(ctest|[^ /]*_probe)( |$)|(ref_run|reference_run)\.py( |$)|run_all\.sh( |$)' 2>/dev/null |
     while IFS=' ' read -r pid rest; do
       case " $own " in *" $pid "*) continue ;; esac
-      case "$rest" in *gpu_step.sh*) continue ;; esac
+      case "$rest" in *gpu_step.sh* | *xc_gstep.sh*) continue ;; esac
       echo "$pid $rest"
     done
 }

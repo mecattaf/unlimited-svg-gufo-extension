@@ -92,7 +92,7 @@ const void* ComponentData(const Slot& slot, std::size_t index) {
 SessionLayout::SessionLayout(DecoderConfig config, std::size_t max_context)
     : text(std::move(config)),
       context(max_context),
-      logits_offset(text.hidden * sizeof(std::uint16_t)),
+      logits_offset(text.hidden * ActivationBytes(text.precision)),
       frontier_bytes(logits_offset + text.vocabulary * sizeof(float)) {
   if (!context || !text.layers || !text.heads || !text.head_dim ||
       !text.hidden || !text.vocabulary || context > SIZE_MAX - 8)

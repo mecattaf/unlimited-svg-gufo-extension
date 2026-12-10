@@ -499,6 +499,170 @@ void CheckPureHelpers() {
         "ResizeBicubicPil keeps a uniform image");
 }
 
+// A RIFF WEBP file of the given chunks, each padded to an even length.
+std::vector<std::uint8_t> Riff(
+    std::initializer_list<
+        std::pair<std::string_view, std::vector<std::uint8_t>>>
+        chunks) {
+  std::vector<std::uint8_t> body{'W', 'E', 'B', 'P'};
+  const auto le32 = [](std::vector<std::uint8_t>& out, std::uint32_t value) {
+    for (int i = 0; i < 4; ++i)
+      out.push_back(static_cast<std::uint8_t>(value >> (8 * i)));
+  };
+  for (const auto& [type, payload] : chunks) {
+    body.insert(body.end(), type.begin(), type.end());
+    le32(body, static_cast<std::uint32_t>(payload.size()));
+    body.insert(body.end(), payload.begin(), payload.end());
+    if (payload.size() & 1)
+      body.push_back(0);
+  }
+  std::vector<std::uint8_t> out{'R', 'I', 'F', 'F'};
+  le32(out, static_cast<std::uint32_t>(body.size()));
+  out.insert(out.end(), body.begin(), body.end());
+  return out;
+}
+
+// A TIFF block with one IFD entry (tag, type, count 1, value).
+std::vector<std::uint8_t> Tiff(bool little, std::uint16_t type,
+                               std::uint32_t value, std::uint16_t tag = 0x112) {
+  std::vector<std::uint8_t> out;
+  const auto put = [&](std::uint32_t number, int size) {
+    for (int i = 0; i < size; ++i)
+      out.push_back(static_cast<std::uint8_t>(
+          number >> (8 * (little ? i : size - 1 - i))));
+  };
+  out.push_back(little ? 'I' : 'M');
+  out.push_back(little ? 'I' : 'M');
+  put(42, 2);
+  put(8, 4);
+  put(1, 2);
+  put(tag, 2);
+  put(type, 2);
+  put(1, 4);
+  if (type == 3) {
+    put(value, 2);
+    put(0, 2);
+  } else {
+    put(value, 4);
+  }
+  put(0, 4);
+  return out;
+}
+
+void CheckWebpInspection() {
+  using unlimited_svg::ExifOrientation;
+  using unlimited_svg::InspectWebp;
+  const std::vector<std::uint8_t> vp8(10, 0);
+  const auto vp8l = [](bool alpha) {
+    return std::vector<std::uint8_t>{
+        0x2f, 0, 0, 0, static_cast<std::uint8_t>(alpha ? 0x10 : 0)};
+  };
+  const auto vp8x = [](std::uint8_t flags) {
+    return std::vector<std::uint8_t>{flags, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+  };
+  const auto check = [](const std::vector<std::uint8_t>& bytes, bool alpha,
+                        bool exif, unsigned orientation,
+                        const std::string& name) {
+    const auto features = InspectWebp(bytes);
+    Check(features && features->alpha == alpha && features->exif == exif &&
+              features->orientation == orientation,
+          "InspectWebp: " + name);
+  };
+  Check(!InspectWebp({}), "InspectWebp: empty is not WebP");
+  auto not_webp = Riff({{"VP8 ", vp8}});
+  not_webp[11] = 'X';
+  Check(!InspectWebp(not_webp), "InspectWebp: RIFF without WEBP");
+  check(Riff({{"VP8 ", vp8}}), false, false, 1, "lossy, simple");
+  check(Riff({{"VP8L", vp8l(false)}}), false, false, 1, "lossless, opaque");
+  check(Riff({{"VP8L", vp8l(true)}}), true, false, 1, "lossless, alpha bit");
+  auto unsigned_vp8l = vp8l(true);
+  unsigned_vp8l[0] = 0x2e;
+  check(Riff({{"VP8L", unsigned_vp8l}}), false, false, 1,
+        "lossless without its signature byte");
+  check(Riff({{"VP8X", vp8x(0x10)}, {"VP8 ", vp8}}), true, false, 1,
+        "VP8X alpha flag");
+  check(Riff({{"VP8X", vp8x(0)}, {"ALPH", {1, 2, 3}}, {"VP8 ", vp8}}), true,
+        false, 1, "ALPH chunk before the image");
+  check(Riff({{"VP8X", vp8x(0)}, {"VP8 ", vp8}, {"ALPH", {1, 2, 3}}}), false,
+        false, 1, "ALPH chunk after the image does not count");
+  check(Riff({{"VP8X", vp8x(0x10)}, {"VP8L", vp8l(false)}}), false, false, 1,
+        "VP8L alpha bit decides over the VP8X flag (libwebp)");
+  check(Riff({{"VP8X", vp8x(0x08)}, {"VP8 ", vp8}, {"EXIF", Tiff(true, 3, 6)}}),
+        false, true, 6, "EXIF orientation 6, little-endian SHORT");
+  check(
+      Riff({{"VP8X", vp8x(0x08)}, {"VP8 ", vp8}, {"EXIF", Tiff(false, 3, 3)}}),
+      false, true, 3, "EXIF orientation 3, big-endian SHORT");
+  check(Riff({{"VP8X", vp8x(0x08)}, {"VP8 ", vp8}, {"EXIF", Tiff(true, 4, 8)}}),
+        false, true, 8, "EXIF orientation 8, LONG");
+  check(Riff({{"VP8X", vp8x(0x08)}, {"VP8 ", vp8}, {"EXIF", Tiff(true, 3, 1)}}),
+        false, true, 1, "EXIF orientation 1");
+  auto prefixed = Tiff(true, 3, 5);
+  prefixed.insert(prefixed.begin(), {'E', 'x', 'i', 'f', 0, 0});
+  check(Riff({{"VP8X", vp8x(0x08)}, {"VP8 ", vp8}, {"EXIF", prefixed}}), false,
+        true, 5, "EXIF with the Exif\\0\\0 prefix");
+  check(Riff({{"VP8 ", std::vector<std::uint8_t>(11, 0)},
+              {"EXIF", Tiff(true, 3, 6)}}),
+        false, true, 6, "odd-sized chunk is padded");
+  // A chunk that overruns the data ends the walk before the EXIF chunk.
+  auto overrun = Riff({{"VP8 ", vp8}, {"EXIF", Tiff(true, 3, 6)}});
+  overrun[16] = 0xff;
+  check(overrun, false, false, 1, "overrunning chunk ends the walk");
+  Check(ExifOrientation({}) == 1, "ExifOrientation: empty");
+  Check(ExifOrientation(Tiff(true, 3, 9)) == 1,
+        "ExifOrientation: 9 is out of range");
+  Check(ExifOrientation(Tiff(true, 3, 0)) == 1, "ExifOrientation: 0");
+  Check(ExifOrientation(Tiff(true, 3, 6, 0x110)) == 1,
+        "ExifOrientation: another tag");
+  Check(ExifOrientation(Tiff(true, 7, 6)) == 1,
+        "ExifOrientation: type UNDEFINED");
+  auto bad_magic = Tiff(true, 3, 6);
+  bad_magic[2] = 43;
+  Check(ExifOrientation(bad_magic) == 1, "ExifOrientation: bad magic");
+  auto many = Tiff(true, 3, 6);
+  many[8] = 200;  // entry count past the end
+  Check(ExifOrientation(many) == 1, "ExifOrientation: count past the end");
+}
+
+// The WebP files of tests/fixtures (tools/reference/make_webp_fixtures.py):
+// opaque ones are prepared, those declaring alpha or an orientation refused.
+void CheckWebpFiles(const std::filesystem::path& directory) {
+  using unlimited_svg::InspectWebp;
+  using unlimited_svg::PrepareImage;
+  for (const auto* name :
+       {"webp-opaque-lossless.webp", "webp-opaque-lossy.webp",
+        "webp-exif-orientation-1.webp"}) {
+    try {
+      const auto bytes = ReadBytes(directory / name);
+      const auto prepared = PrepareImage(bytes);
+      Check(prepared.source_width == 6 && prepared.source_height == 4,
+            std::string(name) + ": source 6x4");
+    } catch (const std::exception& error) {
+      Check(false, std::string(name) + ": " + error.what());
+    }
+  }
+  const auto alpha = ReadBytes(directory / "webp-alpha-lossless.webp");
+  Check(InspectWebp(alpha) && InspectWebp(alpha)->alpha,
+        "webp-alpha-lossless.webp declares alpha");
+  CheckThrowsInvalid([&] { (void)PrepareImage(alpha); },
+                     "PrepareImage(webp-alpha-lossless.webp)",
+                     "unlimited-svg: a WebP image with an alpha channel is "
+                     "not supported");
+  const auto lossy = ReadBytes(directory / "webp-alpha-lossy.webp");
+  Check(InspectWebp(lossy) && InspectWebp(lossy)->alpha,
+        "webp-alpha-lossy.webp declares alpha");
+  CheckThrowsInvalid([&] { (void)PrepareImage(lossy); },
+                     "PrepareImage(webp-alpha-lossy.webp)",
+                     "unlimited-svg: a WebP image with an alpha channel is "
+                     "not supported");
+  const auto turned = ReadBytes(directory / "webp-exif-orientation-6.webp");
+  Check(InspectWebp(turned) && InspectWebp(turned)->orientation == 6,
+        "webp-exif-orientation-6.webp has orientation 6");
+  CheckThrowsInvalid([&] { (void)PrepareImage(turned); },
+                     "PrepareImage(webp-exif-orientation-6.webp)",
+                     "unlimited-svg: a WebP image with an EXIF orientation is "
+                     "not supported");
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -520,6 +684,8 @@ int main(int argc, char** argv) {
     CheckCases(fixture);
     CheckSamples(fixture, argv[2]);
     CheckPrepareImageErrors(argv[2]);
+    CheckWebpInspection();
+    CheckWebpFiles(argv[2]);
   } catch (const std::exception& error) {
     std::cerr << "FAIL " << error.what() << "\n";
     return 1;

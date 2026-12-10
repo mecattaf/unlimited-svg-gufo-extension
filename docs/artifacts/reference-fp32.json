@@ -1,0 +1,162 @@
+{
+ "schema": "unlimited_svg.reference-fp32.v1",
+ "generated": "2026-12-09",
+ "what": "PyTorch references of cad-9814b04d for --svg-precision fp32 (plan 10, N2; gates D and V) and its decoder-only variant d32 (N3)",
+ "runner": "tools/reference/reference_run.py at commit 9015fd5 (the reference interpreter: torch 2.13.0+rocm10.1.0, transformers 4.46.3)",
+ "paths": "relative to the qualification scratch directory on the compute host",
+ "bf16_reference": "runs/ref-ext/cad-9814b04d (T5, --capture-extended) and bench/reference/cad-9814b04d",
+ "checks_log": "logs/rub-check-ref2-2.log",
+ "fp32": {
+  "dir": "ref2/cad-9814b04d-fp32",
+  "step_label": "rub-ref2-fp32",
+  "log": "logs/rub-ref2-fp32-1.log",
+  "command": "tools/dev/gpu_step.sh rub-ref2-fp32 -- refpy.py tools/reference/reference_run.py --snapshot MODEL --image bench/reference/cad-9814b04d/prepared.png --out ref2/cad-9814b04d-fp32 --capture-extended --vision fp32 --decoder fp32 --record-steps",
+  "precision": {
+   "vision": "fp32",
+   "decoder": "fp32",
+   "param_dtypes": {
+    "sam_model": "torch.float32",
+    "vision_model": "torch.float32",
+    "projector": "torch.float32",
+    "layers": "torch.float32",
+    "embed_tokens": "torch.float32",
+    "lm_head": "torch.float32"
+   },
+   "autocast_in_generate": false,
+   "allow_tf32": [
+    false,
+    false
+   ]
+  },
+  "tokens": 770,
+  "ends_with_eos": true,
+  "xml_valid": true,
+  "ids_identical_to_scout_c_run": true,
+  "scout_c_run": "x1/c/runs/f32-eff/cad-9814b04d",
+  "steps_recorded": 770,
+  "steps_argmax_equals_ids": true,
+  "min_top1_top2_margin": 0.0048675537109375,
+  "min_margin_step": 353,
+  "steps_with_margin_below_1e-3": 0,
+  "tensor_files": 99,
+  "same_tensor_set_as_bf16_extended_capture": true,
+  "stages_vs_bf16_extended_capture": {
+   "pixel_values_global": {
+    "identical": true,
+    "relative_l2": 0.0
+   },
+   "sam_out": {
+    "identical": false,
+    "relative_l2": 0.006738
+   },
+   "clip_out": {
+    "identical": false,
+    "relative_l2": 0.060015
+   },
+   "projected": {
+    "identical": false,
+    "relative_l2": 0.05245
+   },
+   "input_embeds": {
+    "identical": false,
+    "relative_l2": 0.052408
+   },
+   "layer_00_out": {
+    "identical": false,
+    "relative_l2": 0.049801
+   },
+   "logits_step0": {
+    "identical": false,
+    "relative_l2": 0.023668
+   }
+  },
+  "router_idx_layers_identical_to_bf16": "0/11",
+  "generate_seconds": 23.217,
+  "ttft_seconds": 8.093,
+  "decode_tokens_per_second_after_first": 50.845
+ },
+ "d32": {
+  "dir": "ref2/cad-9814b04d-d32",
+  "step_label": "rub-ref2-d32",
+  "log": "logs/rub-ref2-d32-1.log",
+  "command": "tools/dev/gpu_step.sh rub-ref2-d32 -- refpy.py tools/reference/reference_run.py --snapshot MODEL --image bench/reference/cad-9814b04d/prepared.png --out ref2/cad-9814b04d-d32 --capture-extended --vision bf16 --decoder fp32 --record-steps",
+  "precision": {
+   "vision": "bf16",
+   "decoder": "fp32",
+   "param_dtypes": {
+    "sam_model": "torch.bfloat16",
+    "vision_model": "torch.bfloat16",
+    "projector": "torch.bfloat16",
+    "layers": "torch.float32",
+    "embed_tokens": "torch.float32",
+    "lm_head": "torch.float32"
+   },
+   "autocast_in_generate": false,
+   "allow_tf32": [
+    false,
+    false
+   ]
+  },
+  "tokens": 758,
+  "ends_with_eos": true,
+  "xml_valid": true,
+  "ids_identical_to_scout_c_run": true,
+  "scout_c_run": "x1/c/runs/d32/cad-9814b04d",
+  "steps_recorded": 758,
+  "steps_argmax_equals_ids": true,
+  "min_top1_top2_margin": 0.0107574462890625,
+  "min_margin_step": 347,
+  "steps_with_margin_below_1e-3": 0,
+  "tensor_files": 99,
+  "same_tensor_set_as_bf16_extended_capture": true,
+  "stages_vs_bf16_extended_capture": {
+   "pixel_values_global": {
+    "identical": true,
+    "relative_l2": 0.0
+   },
+   "sam_out": {
+    "identical": true,
+    "relative_l2": 0.0
+   },
+   "clip_out": {
+    "identical": true,
+    "relative_l2": 0.0
+   },
+   "projected": {
+    "identical": true,
+    "relative_l2": 0.0
+   },
+   "input_embeds": {
+    "identical": true,
+    "relative_l2": 0.0
+   },
+   "layer_00_out": {
+    "identical": false,
+    "relative_l2": 0.003019
+   },
+   "logits_step0": {
+    "identical": false,
+    "relative_l2": 0.014764
+   }
+  },
+  "router_idx_layers_identical_to_bf16": "0/11",
+  "generate_seconds": 20.531,
+  "ttft_seconds": 5.646,
+  "decode_tokens_per_second_after_first": 50.858
+ },
+ "bf16_default_unchanged": {
+  "what": "the same runner at 9015fd5 with no precision switch (and --record-steps), --capture-extended, against the bench capture with tools/compare_stages.py --mode self",
+  "run": "wt2/rub.run/bf16-self",
+  "step_log": "logs/rub-bf16-self-1.log",
+  "compare_log": "logs/rub-bf16-self-compare-1.log",
+  "compare_status": "pass",
+  "ids_identical_to_bench": true,
+  "steps_argmax_equals_ids": true,
+  "min_top1_top2_margin": 0.0,
+  "note": "BF16 logits have exact top-1/top-2 ties (margin 0) on some steps"
+ },
+ "not_checked": [
+  "the v32 combination (--vision fp32 --decoder bf16) of the runner was not run; scout C ran the same arithmetic with x1/c/xc_ref_run.py",
+  "reference_teacher_forced.py passes the switches through to reference_run.py but replaces its logits processors, so --record-steps has no effect under it; not run with the switches"
+ ]
+}

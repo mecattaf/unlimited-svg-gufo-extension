@@ -77,6 +77,19 @@ void WeightedSum(const void* values, const std::uint32_t* positions,
                  std::size_t top_k, std::size_t width, ExpertSumOrder order,
                  hipStream_t stream);
 
+// --svg-precision fp32: the same two kernels on FP32 activations. The router
+// reads FP32 logits (the FP32 model's F.linear output); the weighted sum
+// reads FP32 expert outputs and writes the FP32 sum unrounded (moe_infer's
+// .type(f32).mul_(w).sum(dim=1) with nothing to cast back).
+void RouteSoftmaxTopKF32(const float* logits, std::uint32_t* experts,
+                         float* weights, std::size_t rows,
+                         std::size_t expert_count, std::size_t top_k,
+                         RouterSumOrder order, hipStream_t stream);
+void WeightedSumF32(const float* values, const std::uint32_t* positions,
+                    const float* weights, float* output, std::size_t rows,
+                    std::size_t top_k, std::size_t width, ExpertSumOrder order,
+                    hipStream_t stream);
+
 inline std::size_t CheckedAdd(std::size_t a, std::size_t b) {
   if (a > std::numeric_limits<std::size_t>::max() - b)
     throw std::overflow_error("unlimited-svg: decoder byte count overflows");
@@ -244,15 +257,16 @@ inline LayerWeights LoadLayer(const TensorLookup& tensors,
 // Byte sizes of the decoder-owned scratch for `rows` token rows. One
 // function feeds both Scratch::Reserve and the resource claim, so the two
 // cannot drift apart.
+// Activation buffers hold bf16 values, or FP32 values in fp32 precision.
 struct ScratchSizes {
   std::size_t hidden = 0;         // state, norm, branch, shared: [rows][hidden]
   std::size_t attention = 0;      // query, key, value, attention output
   std::size_t gate_up = 0;        // [rows][2 * widest MLP]
   std::size_t activation = 0;     // [rows][widest MLP]
-  std::size_t router_logits = 0;  // bf16 [rows][experts]
+  std::size_t router_logits = 0;  // activation [rows][experts]
   std::size_t routes = 0;         // uint32 or FP32 [rows][top_k]
   std::size_t routing = 0;        // uint32 [2][rows * top_k]
-  std::size_t sorted = 0;         // bf16 [rows * top_k][hidden]
+  std::size_t sorted = 0;         // activation [rows * top_k][hidden]
   std::size_t Total() const {
     // state, normalized, norm, branch, shared and the embedding output.
     auto total = CheckedMul(hidden, 6);
@@ -277,15 +291,16 @@ inline ScratchSizes ScratchSizesForRows(std::size_t rows,
                                         const DecoderConfig& c) {
   ScratchSizes s;
   const auto routes = CheckedMul(rows, c.experts_per_token);
-  s.hidden = CheckedMul(CheckedMul(rows, c.hidden), 2);
+  const auto element = ActivationBytes(c.precision);
+  s.hidden = CheckedMul(CheckedMul(rows, c.hidden), element);
   s.attention =
-      CheckedMul(CheckedMul(rows, CheckedMul(c.heads, c.head_dim)), 2);
-  s.activation = CheckedMul(CheckedMul(rows, WidestMlp(c)), 2);
+      CheckedMul(CheckedMul(rows, CheckedMul(c.heads, c.head_dim)), element);
+  s.activation = CheckedMul(CheckedMul(rows, WidestMlp(c)), element);
   s.gate_up = CheckedMul(s.activation, 2);
-  s.router_logits = CheckedMul(CheckedMul(rows, c.experts), 2);
+  s.router_logits = CheckedMul(CheckedMul(rows, c.experts), element);
   s.routes = CheckedMul(routes, 4);
   s.routing = CheckedMul(s.routes, 2);
-  s.sorted = CheckedMul(CheckedMul(routes, c.hidden), 2);
+  s.sorted = CheckedMul(CheckedMul(routes, c.hidden), element);
   return s;
 }
 
@@ -300,12 +315,39 @@ inline ScratchSizes ScratchSizesForRows(std::size_t rows,
 //    copy of max_keys * heads * head_dim bf16 values.
 // Excludes Blas::kWorkspaceBytes: the Blas owns that workspace and the runner
 // claims it once for the vision tower and the decoder together.
+// The widest GEMM input of the decoder (LinearF32's split rows).
+inline std::size_t WidestInput(const DecoderConfig& c) {
+  return std::max({c.hidden, CheckedMul(c.heads, c.head_dim), WidestMlp(c)});
+}
+// The widest output of any FP32 affine: the head, the packed gate|up of the
+// widest MLP, q/k/v, o and the router.
+inline std::size_t WidestOutput(const DecoderConfig& c) {
+  return std::max({c.vocabulary, CheckedMul(WidestMlp(c), 2), c.hidden,
+                   CheckedMul(c.heads, c.head_dim), c.experts});
+}
+// FP32 attention scores [heads][queries][keys] for prefill of max_rows rows
+// and decode against max_keys keys.
+inline std::size_t ScoreElements(const DecoderConfig& c, std::size_t max_rows,
+                                 std::size_t max_keys) {
+  return CheckedMul(c.heads,
+                    std::max(CheckedMul(max_rows, max_rows), max_keys));
+}
+// In fp32 precision: its own scratch for max_rows rows, the FP32 logits of
+// one row, and the Blas FP32 scratch (Blas::ScratchBytesForF32: the bf16
+// split of the widest input, the stacked partials of the widest output, the
+// FP32 attention scores). No bf16 logits, bf16 scores or value copy.
 inline std::size_t DecoderScratchBytes(const DecoderConfig& c,
                                        std::size_t max_rows,
                                        std::size_t max_keys) {
   if (!max_rows || max_keys < max_rows)
     throw std::invalid_argument(
         "unlimited-svg: decoder scratch needs 0 < rows <= keys");
+  if (c.precision == Precision::kFp32)
+    return CheckedAdd(CheckedAdd(ScratchSizesForRows(max_rows, c).Total(),
+                                 CheckedMul(c.vocabulary, 4)),
+                      native::Blas::ScratchBytesForF32(
+                          max_rows, WidestInput(c), WidestOutput(c),
+                          ScoreElements(c, max_rows, max_keys)));
   auto bytes = ScratchSizesForRows(max_rows, c).Total();
   bytes = CheckedAdd(bytes, CheckedMul(CheckedMul(max_rows, c.vocabulary), 2));
   bytes = CheckedAdd(bytes, CheckedMul(c.vocabulary, 4));
@@ -316,6 +358,63 @@ inline std::size_t DecoderScratchBytes(const DecoderConfig& c,
       CheckedMul(CheckedMul(CheckedMul(max_keys, c.heads), c.head_dim), 2));
 }
 
+// Page-locked routed expert ids (plan 10 N5 step 2): a device-to-host copy
+// into page-locked memory is asynchronous, so the host waits on an event
+// recorded after the copy while the stream runs the shared experts.
+class PinnedIds {
+public:
+  PinnedIds() = default;
+  ~PinnedIds() { Release(); }
+  PinnedIds(const PinnedIds&) = delete;
+  PinnedIds& operator=(const PinnedIds&) = delete;
+  // Grows only; callers wait for the device first (Scratch::Reserve runs
+  // after GrowRows' hipDeviceSynchronize).
+  void resize(std::size_t count) {
+    if (count <= count_)
+      return;
+    Release();
+    void* memory = nullptr;
+    native::Check(hipHostMalloc(&memory, count * sizeof(std::uint32_t),
+                                hipHostMallocDefault),
+                  "unlimited-svg: allocate page-locked routed ids");
+    data_ = static_cast<std::uint32_t*>(memory);
+    count_ = count;
+  }
+  std::uint32_t* data() noexcept { return data_; }
+  std::uint32_t& operator[](std::size_t i) noexcept { return data_[i]; }
+
+private:
+  void Release() noexcept {
+    if (data_)
+      (void)hipHostFree(data_);
+    data_ = nullptr;
+    count_ = 0;
+  }
+  std::uint32_t* data_ = nullptr;
+  std::size_t count_ = 0;
+};
+
+// The event the host waits on for the routed ids (timing disabled).
+class RoutedEvent {
+public:
+  RoutedEvent() = default;
+  ~RoutedEvent() {
+    if (event_)
+      (void)hipEventDestroy(event_);
+  }
+  RoutedEvent(const RoutedEvent&) = delete;
+  RoutedEvent& operator=(const RoutedEvent&) = delete;
+  hipEvent_t get() {
+    if (!event_)
+      native::Check(hipEventCreateWithFlags(&event_, hipEventDisableTiming),
+                    "unlimited-svg: create the routed-ids event");
+    return event_;
+  }
+
+private:
+  hipEvent_t event_ = nullptr;
+};
+
 // Decoder-owned scratch except the embedding output and the logits, which
 // TextDecoder keeps beside it. Reserve grows only (DeviceBuffer::Resize).
 struct Scratch {
@@ -324,7 +423,9 @@ struct Scratch {
   native::DeviceBuffer gate_up, activation;
   native::DeviceBuffer router_logits, selected, route_weights, routing;
   native::DeviceBuffer sorted_input, sorted_output;
-  std::vector<std::uint32_t> host_selected, host_routing;
+  PinnedIds host_selected;
+  RoutedEvent routed;
+  std::vector<std::uint32_t> host_routing;
   std::vector<std::size_t> counts, offsets, next;
   std::size_t rows = 0;
 

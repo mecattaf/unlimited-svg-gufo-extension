@@ -26,14 +26,19 @@ struct KvView {
   std::size_t capacity = 0;
 };
 
+// Hidden rows are bf16, or FP32 when config().precision is kFp32.
 struct TextOutput {
-  const void* unnormalized_hidden = nullptr;  // device bf16 [rows][hidden]
-  const void* normalized_hidden = nullptr;    // device bf16 [rows][hidden]
+  const void* unnormalized_hidden = nullptr;  // device [rows][hidden]
+  const void* normalized_hidden = nullptr;    // device [rows][hidden]
   const float* logits = nullptr;  // device FP32 [logit_rows][vocabulary]
   std::size_t rows = 0, logit_rows = 0;
 };
 
-// The DeepSeek-V2 MoE decoder of section 3.6.
+// The DeepSeek-V2 MoE decoder of section 3.6. config.precision selects the
+// arithmetic (model_config.hpp): bf16 is 0.1.0's PyTorch-BF16-exact path;
+// fp32 keeps every activation, the KV rows (LayerKv buffers of FP32 rows)
+// and the logits in FP32. Embeddings, inputs and hidden outputs are bf16 or
+// FP32 rows accordingly.
 class TextDecoder {
 public:
   // Uploads every decoder tensor (dtype, shape and byte size checked). `blas`

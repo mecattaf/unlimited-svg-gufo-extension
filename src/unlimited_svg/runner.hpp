@@ -7,9 +7,9 @@
 #include <string>
 
 namespace unlimited_svg {
-// {greedy, greedy, greedy}: temperature 0, top_k 0, top_p 1, min_p 0, repeat
-// penalty 1. (TextSamplingDefaults lives in namespace gufo::sampling at Gufo
-// v0.41.0.)
+// The same values for every thinking mode: temperature kDefaultTemperature
+// (generation.hpp; 0.5), top_k 0, top_p 1, min_p 0, repeat penalty 1.
+// (TextSamplingDefaults lives in namespace gufo::sampling at Gufo v0.41.0.)
 gufo::sampling::TextSamplingDefaults SamplingDefaults();
 // Never throws: on failure returns nullptr with *error set (when error is not
 // null).

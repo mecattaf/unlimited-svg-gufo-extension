@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -22,10 +23,12 @@ struct PreparedImage {
 };
 
 // Section 3.1, steps 1 to 6: decode (EXIF orientation applied by Gufo's
-// decoder), flatten PNG alpha on white, contain-resize to kImageSide on the
-// long side with Pillow's bicubic, pad with kPadGray. Throws
-// std::invalid_argument (message starting "unlimited-svg: ") for undecodable
-// or unsupported input.
+// decoder for PNG and JPEG), flatten PNG alpha on white, contain-resize to
+// kImageSide on the long side with Pillow's bicubic, pad with kPadGray.
+// Throws std::invalid_argument (message starting "unlimited-svg: ") for
+// undecodable or unsupported input, which includes a transparent PNG with
+// eXIf and a WebP that declares alpha or an EXIF orientation other than 1
+// (Gufo's WebP decode applies neither; plan 10 N7).
 PreparedImage PrepareImage(std::span<const std::uint8_t> encoded);
 
 // Pure steps, unit-tested without files.
@@ -45,6 +48,23 @@ PreparedImage PadToSquare(const RgbImage& image);  // contain, resize, gray pad
 // eXIf chunk is found on the way. False without the PNG signature, at IDAT,
 // at the end of the data, or at a malformed chunk length.
 bool PngHasExifChunk(std::span<const std::uint8_t> encoded) noexcept;
+// What a WebP file declares, read from its RIFF chunks without decoding.
+struct WebpFeatures {
+  // An alpha channel as libwebp's WebPGetFeatures reports it: the VP8L
+  // header's alpha bit for lossless, else the VP8X alpha flag; an ALPH chunk
+  // before the image also counts. Declared, not measured: it may be opaque.
+  bool alpha{false};
+  bool exif{false};         // an EXIF chunk was found
+  unsigned orientation{1};  // that chunk's orientation, 1 to 8; 1 without
+};
+// nullopt unless the bytes start RIFF....WEBP. The chunk walk is
+// bounds-checked and ends at the first chunk that overruns the data.
+std::optional<WebpFeatures> InspectWebp(
+    std::span<const std::uint8_t> encoded) noexcept;
+// The orientation tag (0x0112, SHORT or LONG, count 1) of a TIFF-structured
+// EXIF block, optionally prefixed "Exif\0\0"; 1 when absent, out of range
+// or malformed.
+unsigned ExifOrientation(std::span<const std::uint8_t> exif) noexcept;
 std::int64_t RoundHalfEven(double value) noexcept;
 // SHA-256 over kPreprocessingVersion + "\n2048x2048\n" + pixels.
 std::array<std::uint8_t, 32> PixelDigest(const PreparedImage& image);

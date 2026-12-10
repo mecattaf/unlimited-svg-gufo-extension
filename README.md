@@ -7,33 +7,65 @@ decoder), on the GPU of AMD Strix Halo. It serves the original BF16 weights
 through Gufo's OpenAI-compatible chat endpoint: send one image, get the
 model's SVG text back.
 
-> **Status.** Version 0.1.0, validated on 2026-12-09 against the upstream
+> **Status.** Version 0.2.0, validated on 2026-12-10 against the upstream
 > PyTorch model on the same machine: Linux x86-64, gfx1151 (Strix Halo),
-> Gufo 0.41.0 (`06aea4c`, extension API 0.3.76). The decoder is
-> bit-identical to the reference when given the reference's image
-> embeddings. The vision tower is tolerance-checked, not bit-identical, so
-> end-to-end drawings differ from PyTorch's on some inputs; the mean raster
-> scores are level. No other GPU, operating system or Gufo release was tested
-> ([docs/QUALITY.md](docs/QUALITY.md)).
+> Gufo 0.41.0 (`06aea4c`, extension API 0.3.76). No other GPU, operating
+> system or Gufo release was tested ([docs/QUALITY.md](docs/QUALITY.md)).
+
+**New in 0.2.0: better drawings by default.** The extension now computes the
+model in FP32 activations over the original BF16 weights
+(`--svg-precision fp32`, the default), which is PyTorch's `model.float()`. On
+the makers' own showcase this draws better than the BF16 arithmetic of the
+model card (+1.8 dB PSNR against the input on eight inputs), and greedy, the
+served outputs are token for token those of PyTorch in FP32 on all eight.
+`--svg-precision bf16` is the card's BF16 arithmetic; with `"temperature": 0`
+it gives 0.1.0's output byte for byte.
+
+A request that sends no `temperature` now samples at 0.5, the makers' demo
+setting: on the showcase's four long inputs (photos and dense images) that
+finished every drawing with each of three seeds, where greedy decoding
+finished two of four, at no cost on the eight short ones. Send
+`"temperature": 0` for the card's greedy run. A loop guard, now on by
+default, stops a generation stuck in a tight repeat.
 
 ## Results
 
-| Measure | This extension | PyTorch reference, same machine |
-| --- | --- | --- |
-| Decode rate, `cad-9814b04d` (802 / 775 tokens) | 102.95 tok/s | 77.78 tok/s |
-| Decode rate, `cad-212c653c` (3246 / 3091 tokens) | 93.57 tok/s | 74.70 tok/s |
-| Decode rate, `calligraphy-b2036e4c` (8348 / 8484 tokens) | 76.91 tok/s | 61.30 tok/s |
-| Time to first token, `cad-9814b04d` (image decode, preprocessing, vision, prefill) | 2.04 s | 2.85 s |
-| Decoder alone, reference embeddings injected | all stages bit-identical; 775 of 775 tokens and EOS | |
-| Teacher-forced agreement with the reference's ids, mean of 8 inputs | 95.68 % | 96.10 % with its attention on PyTorch's MATH backend |
-| Raster PSNR / SSIM against the input, mean of 11 inputs | 15.96 dB / 0.801 | 15.57 dB / 0.793 |
-| Peak device memory, one session, 31,708 tokens at context 32768 | 11.64 GB | |
+The makers' showcase: twelve images from their public gallery and the SVGs
+they published for them. Each output is rendered and scored against the input
+image and against the published SVG (mean PSNR, dB); "valid" means it ends by
+itself and parses as XML. Greedy, through the HTTP server, from the original
+files ([docs/QUALITY.md](docs/QUALITY.md#1-the-showcase-rubric)).
 
-Decode rates are tokens per second after the first, ours the median of three
-runs back to back with one reference run. The 12th input repeats until the
-30,000-token limit in both runtimes and has no score.
+| Eight short inputs | PSNR vs input | PSNR vs published | Valid |
+| --- | --- | --- | --- |
+| **0.2.0, `fp32` (default)** | **17.85** | **18.01** | 8/8 |
+| 0.2.0, `bf16` | 16.50 | 16.50 | 8/8 |
+| 0.1.0 | 16.42 | 16.35 | 8/8 |
+| PyTorch, FP32 (`model.float()`) | 17.85 | 18.01 | 8/8 |
+| PyTorch, BF16 as the model card runs it | 16.04 | 16.04 | 8/8 |
+| the makers' published SVGs, against the input | 20.40 | | |
 
-Method, per-stage parity and every raw number: [docs/QUALITY.md](docs/QUALITY.md)
+Speed on the same machine, from the image file to the end of the SVG
+(`unlimited_svg_runner_probe`, the server's code path without HTTP; decode
+rate is tokens per second after the first, median of three runs where three
+ran):
+
+| Measure | 0.2.0 `fp32` | 0.2.0 `bf16` | 0.1.0 | PyTorch FP32 | PyTorch BF16 |
+| --- | --- | --- | --- | --- | --- |
+| Decode rate, `cad-9814b04d` | 133.8 tok/s (770 tokens) | 115.7 (802) | 103.0 (802) | 51.4 (770) | 77.8 (775) |
+| Decode rate, `cad-212c653c` | 113.4 (3152) | 109.6 (3246) | 93.6 (3246) | 34.3 (3152) | 74.7 (3091) |
+| Decode rate, `calligraphy-b2036e4c` | 99.4 (7537, one run) | 88.7 (8348, one run) | 76.9 (8348) | 29.8 (8077) | 61.3 (8484) |
+| Time to first token, `cad-9814b04d` | 3.88 s | 2.04 s | 2.04 s | 9.30 s | 2.85 s |
+| Decode rate at 2k / 8k / 16k / 31.5k tokens | 99.3 / 80.5 / 52.4 / 32.5 | 103.9 / 85.6 / 65.0 / 39.8 | 93.3 / 61.3 / 41.5 / 25.6 | | |
+| Peak device memory, 31,708 tokens at context 32768 | 13.62 GB | 11.64 GB | 11.64 GB | | |
+
+Another user's jobs shared the machine during some of these runs (most of
+all the two longer PyTorch FP32 runs, under a load average of up to 46), so
+treat single numbers as rough; the 0.1.0 and PyTorch BF16 columns are 0.1.0's
+measurements on a quiet machine
+([docs/QUALITY.md](docs/QUALITY.md#5-tests-serving-and-speed-of-020)).
+
+Method, every gate and every raw number: [docs/QUALITY.md](docs/QUALITY.md)
 and [docs/artifacts/](docs/artifacts/).
 
 ## Install
@@ -41,7 +73,7 @@ and [docs/artifacts/](docs/artifacts/).
 With Gufo 0.41.0, the release it was tested on:
 
 ```sh
-gufo extension install https://github.com/mecattaf/unlimited-svg-gufo-extension@v0.1.0
+gufo extension install https://github.com/mecattaf/unlimited-svg-gufo-extension@v0.2.0
 ```
 
 To build it into Gufo instead, follow Gufo's
@@ -98,10 +130,40 @@ base64 -w0 drawing.png | jq -Rs '. as $png | {
   flattens PNG transparency on white, resizes the long side to 2048 with
   Pillow's bicubic and pads to 2048x2048 with gray 127, exactly as the model
   was trained. An already padded 2048x2048 PNG passes through unchanged.
+  A WebP that has an alpha channel or an EXIF orientation is refused with an
+  error that says so (Gufo's WebP decoder would drop the alpha and ignore the
+  orientation); send such an image as PNG.
 - **Send `max_tokens`.** Without it Gufo generates until the end-of-sequence
   token or the context (32768) is full. The model card uses 30000.
-- **Greedy by default** (temperature 0). A request's `temperature`, `top_p`
-  and `seed` are honoured.
+- **Temperature 0.5 by default**, the setting of the makers' demo, with
+  top_k 0, top_p 1 and min_p 0. Send `"temperature": 0` for greedy decoding,
+  the model card's run (every table in Results is greedy). Without a `seed`,
+  each request draws its own, so the same image can come back as a different
+  drawing; with a `seed` the reply repeats. The model card advises 0.5 to 0.8
+  for photos and 0 to 0.3 for CAD drawings and diagrams; the makers' demo
+  uses 0.5 with an optional seed. If a photo comes back unfinished, send it
+  again with another seed. Measured in `fp32` on the showcase, temperature
+  0.5 finished the four long inputs in 12 of 12 runs (three seeds), greedy in
+  2 of 4, and scored +0.28 ± 0.30 dB against greedy on the short eight
+  ([docs/QUALITY.md](docs/QUALITY.md#3-long-inputs-and-generation-settings)).
+- **Request fields.** A request may set `temperature`, `top_p`, `top_k`,
+  `min_p`, `seed`, and penalties under Gufo's names (`repeat_penalty`,
+  `repeat_last_n`, `frequency_penalty`, `presence_penalty`); a request that
+  sets only `temperature` keeps top_k 0, top_p 1 and min_p 0. Gufo's server
+  ignores fields it does not know before the extension sees the request, so
+  vLLM's `repetition_penalty` (and `no_repeat_ngram_size`, `min_tokens`, ...)
+  has no effect: use `repeat_penalty`. `n` other than 1, `logit_bias` and
+  llama.cpp samplers such as `mirostat` are refused with HTTP 400. Checked
+  through the server:
+  [docs/artifacts/request-parameters.json](docs/artifacts/request-parameters.json).
+- **A loop guard, on by default**, ends a generation whose last 256 tokens
+  repeat with a period of at most 8 tokens (Limn's detector, checked every 16
+  tokens), instead of letting it run to `max_tokens`. It only stops: no token
+  is changed, and the reply ends with `finish_reason` `stop` like any other,
+  so a client cannot tell it from the end-of-sequence token except by the
+  unclosed SVG; the server log says `[unlimited-svg] loop guard: ...`. It
+  fired on none of the 237 retained outputs that ended by themselves, greedy
+  and sampled. `--svg-loop-guard off` turns it off.
 - **Output is in the input image's own size.** The model always draws on a
   1024x1024 canvas, the padded 2048 square at half scale. By default the
   extension rewrites only the root `<svg>` tag: `viewBox` becomes the image's
@@ -117,13 +179,21 @@ base64 -w0 drawing.png | jq -Rs '. as $png | {
   `gufo serve --port 8080 llm --model unlimited-svg --svg-canvas model` returns
   `<svg ... viewBox="0 0 1024 1024">...</svg>`, drawn over the whole padded
   square.
+- **FP32 by default.** `--svg-precision fp32` (the default) computes every
+  activation in FP32 over the BF16 weights, the vision tower, the decoder and
+  its key/value cache included: the reference model widened to FP32
+  (`model.float()`). The weights stay BF16 in memory. `--svg-precision bf16`
+  is the model card's BF16 arithmetic and, greedy, 0.1.0's output byte for
+  byte. FP32 draws better (Results), doubles the key/value cache (122,880
+  bytes per token instead of 61,440) and takes longer to the first token
+  (Limits).
 
 `--context N` accepts 1061 to 32768; `--sessions N` gives each session its own
 KV state, and execution is serialized.
 
 [docs/example/sample-diagram.svg](docs/example/sample-diagram.svg) is the
-reply, byte for byte, for the synthetic
-[tests/fixtures/sample-diagram.png](tests/fixtures/sample-diagram.png).
+greedy reply (`"temperature": 0`, default options), byte for byte, for the
+synthetic [tests/fixtures/sample-diagram.png](tests/fixtures/sample-diagram.png).
 
 ## How it works
 
@@ -134,10 +204,16 @@ the image, runs the vision tower once per image, and runs the decoder.
 - **Preprocessing** on the host, byte-identical to Pillow for PNG input.
 - **Vision**: SAM ViT-B at 2048x2048 and CLIP-L on SAM features, as hipBLASLt
   GEMMs and small elementwise kernels; the 16,384-token global attention is
-  computed in row chunks with an additive relative-position bias.
+  computed in row chunks with an additive relative-position bias. In `fp32`
+  each weight is widened exactly to FP32 just before its GEMM.
 - **Decoder**: the DeepSeek-V2 MoE (12 layers, 64 routed and 2 shared
-  experts, 6 per token) with kernels that reproduce PyTorch-ROCm arithmetic,
-  adapted from [hy-memory-gufo-extension](https://github.com/mecattaf/hy-memory-gufo-extension).
+  experts, 6 per token). In `bf16`, kernels that reproduce PyTorch-ROCm's BF16
+  arithmetic, adapted from
+  [hy-memory-gufo-extension](https://github.com/mecattaf/hy-memory-gufo-extension).
+  In `fp32`, FP32 activations throughout: wide GEMMs split each FP32 input
+  exactly into three BF16 parts for hipBLASLt, decode steps use a one-row FP32
+  kernel that reads the BF16 weights once, and decode attention is a split-K
+  FP32 kernel over the FP32 key/value cache.
 - **Text** is decoded from token ids with the ByteLevel table of
   `tokenizer.json`; no tokenizer runs on user text.
 - The rounding points of every stage are listed in
@@ -153,22 +229,50 @@ the image, runs the vision tower once per image, and runs the decoder.
   image box are clipped by the new viewport, not removed. A root `viewBox`
   scales uniformly, so a non-square box can be off by up to half a source
   pixel.
-- No SVG validation or repair, and no loop detection: dense images can repeat
-  until the token limit, as in every runtime of this model.
+- No SVG validation or repair: dense images and photos can still run to the
+  token limit or end with an SVG that does not parse, as in every runtime of
+  this model, greedy most of all (greedy `fp32` finished two of the four long
+  showcase inputs). The loop guard stops tight repeats early, but the SVG it
+  returns is not closed, and a slow drift (a zigzag path whose coordinates
+  keep changing) is not a repeat to it. Sampling, the default, or another
+  seed is the makers' remedy.
+- Loading copies each weight to the GPU with a synchronous `hipMemcpy`
+  straight from the model file's memory mapping. During qualification, with
+  the weights on an NFS mount and another job evicting them from the page
+  cache, two loads in a row never finished: the copy's DMA never signalled
+  completion (stack in [docs/QUALITY.md](docs/QUALITY.md#5-tests-serving-and-speed-of-020)).
+  Reading the file once just before loading avoided it every time after.
+  0.1.0 loads the same way.
 - Linux and gfx1151 only; no other GPU, no NPU, no quantized weights.
-- Transparent WebP is not supported (Gufo's decoder drops WebP alpha), and a
-  transparent PNG that also carries an `eXIf` chunk is rejected.
+- WebP with an alpha channel or an EXIF orientation other than 1 is refused
+  (Gufo's decoder drops WebP alpha and ignores its orientation), as is a
+  transparent PNG that also carries an `eXIf` chunk. The alpha test reads what
+  the file declares, so a WebP with an all-opaque alpha channel is refused too.
 - JPEG decoding is not bit-identical to Pillow's.
-- The vision tower is not bit-identical to PyTorch on ROCm. Free running, the
-  drawing differs from PyTorch's on some inputs, sometimes for the worse and
-  sometimes for the better, about as much as PyTorch's own drawing changes
-  when only its attention backend changes; the mean raster scores are level
-  (PSNR 15.96 against 15.57 dB, SSIM 0.801 against 0.793 over 11 inputs).
-- No fast decode kernels, HIP graph replay or batched decoding across sessions
-  yet. The decode rate falls with the context: 93.3 tok/s around 2k tokens,
-  41.5 at 16k, 25.6 at 31.5k.
-- One session generating 31,708 tokens at context 32768 peaked at 11.64 GB of
-  device memory, 1.055 times the resource claim the module reports at load.
+- `fp32` is not bit-identical to PyTorch's FP32 either: its sums run in
+  another order. Measured stage by stage (the vision tower from the image, the
+  decoder from PyTorch's embeddings), every stage is within 6.3e-5 of
+  PyTorch's (relative L2), and
+  on the eight short showcase inputs the output is PyTorch's token for token;
+  over thousands of tokens a near-tie eventually flips (on the three long
+  photos at tokens 1230 to 6900, where PyTorch's own top two logits were within
+  1.4e-4), and the drawing goes its own way from there.
+- In `bf16` the vision tower is not bit-identical to PyTorch's BF16 on ROCm
+  (0.1.0's limit, unchanged): the drawing differs from PyTorch's on some
+  inputs about as much as PyTorch's own changes when only its attention
+  backend changes; the mean raster scores are level.
+- The first token takes longer in `fp32`: 3.9 s from the image file for
+  `cad-9814b04d` on a quiet machine, against 2.0 s in 0.1.0. The FP32 vision
+  tower takes 3.1 s of it (1.8 s in `bf16`) and the FP32 prefill of the
+  1060-token prompt 0.6 s (0.08 s). In `bf16` the first token takes 2.0 s,
+  as in 0.1.0.
+- The decode rate falls with the context. Measured over one 31,708-token
+  generation: `fp32` 99.3 tok/s around 2k tokens, 80.5 at 8k, 52.4 at 16k and
+  32.5 at 31.5k; `bf16` 103.9, 85.6, 65.0 and 39.8 (0.1.0: 93.3, 61.3, 41.5,
+  25.6). No HIP graph replay or batched decoding across sessions yet.
+- One session generating 31,708 tokens at context 32768 peaked at 13.62 GB of
+  device memory in `fp32` and 11.64 GB in `bf16`, 1.046 and 1.055 times the
+  resource claim the module reports at load.
 
 ## Gufo compatibility
 
@@ -191,7 +295,7 @@ Known to build:
 
 | Gufo | Commit | API | Date |
 | --- | --- | --- | --- |
-| 0.41.0 | `06aea4c2a05a199eb053e10a14ec6ee4b858673f` | 0.3.76 | 2026-12-09: built, tested and served ([QUALITY.md](docs/QUALITY.md)) |
+| 0.41.0 | `06aea4c2a05a199eb053e10a14ec6ee4b858673f` | 0.3.76 | 2026-12-09 (0.1.0) and 2026-12-10 (0.2.0): built, tested and served ([QUALITY.md](docs/QUALITY.md)) |
 
 Check these headers when updating Gufo.
 
@@ -200,7 +304,7 @@ Check these headers when updating Gufo.
 The tests are declared in `extension.json` and build with a Gufo checkout
 (the extension SDK builds no tests).
 
-The tests for 0.1.0 were built in a Gufo source tree at the tested commit,
+The tests for 0.2.0 (as for 0.1.0) were built in a Gufo source tree at the tested commit,
 inside its `checked` development shell, and run like this:
 
 ```sh

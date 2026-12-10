@@ -15,11 +15,27 @@ Modes (plan 3.10, T5 and T6; gate G2 as restated by plan 12 A3):
            they do not change the verdict. (The original G2, relative L2
            <= 2e-2 per stage and hard at 5e-2, failed on clip_out, projected
            and image_rows; docs/QUALITY.md records it.)
+           With --gate v (plan 10 section 4, the fp32 vision mode against the
+           FP32 PyTorch tower): pixels exact; sam_out, clip_out, projected and
+           image_rows each with relative L2 <= 1e-3 and median per-row
+           relative error <= 1e-3 (target 1e-5, reported); the position
+           tables are reported (FP32 sums), not gated.
   decoder  gate G3 for a run with the reference embeddings injected:
            input_embeds exact, every layer.N.out relative L2 <= 1e-3, router
            ids identical in >= 99.9 % of entries, argmax of logits steps 0..7
            equal to the first reference ids, and teacher-forced agreement
            >= 99.0 % when the run wrote teacher_forced.json.
+  decoder-fp32
+           gate D of plan 10 for an --svg-precision fp32 run with the FP32
+           PyTorch reference's embeddings injected: input_embeds exact, every
+           decoder stage the run dumped (attention and MLP outputs, layer
+           outputs, final norm, logits) within 1e-4 relative L2, router ids
+           identical, argmax of logits steps 0..7 equal to the reference ids,
+           teacher-forced agreement >= 99.9 % (teacher_forced.json beside the
+           stages), and with --free RUN the free run's ids identical to the
+           reference or first differing where our two logits are within 1e-4
+           (the margin is read from teacher_forced.json at that step, whose
+           context is the same; reported).
   all      every stage reported, vision gates only (decoder stages of an image
            run follow our own embeddings, so G3 does not apply to them).
   self     two reference-format run directories (token_ids.json and
@@ -58,10 +74,18 @@ G2_ROW_MEDIAN = 2e-2
 G2_L2 = 7e-2
 G2_SAM = "sam_out"
 G2_LATER = ("clip_out", "projected", "image_rows")
+# Gate V (plan 10 section 4): fp32 vision against the FP32 PyTorch tower.
+V_BOUND = 1e-3
+V_TARGET = 1e-5
 G3_LAYER = 1e-3
 G3_ROUTER = 0.999
 G3_STEPS = 8
 G3_TEACHER = 0.99
+# Gate D (plan 10 section 4): --svg-precision fp32 against the FP32 PyTorch run.
+D_STAGE = 1e-4
+D_TEACHER = 0.999
+D_MARGIN = 1e-4
+DECODER_STAGE = re.compile(r"(input_embeds|final_norm|logits(_step\d+)?|layer\.\d+\.(attn_out|mlp_out|out))")
 VISION_GATED = (G2_SAM,) + G2_LATER
 TOP_ROWS = 0.01  # share of rows whose part of the squared error is reported
 IMAGE_ROWS = (1, 1058)  # rows of input_embeds holding the image
@@ -425,6 +449,19 @@ def position_check(name: str, ours: Ours, references: References, base: str, tot
     try:
         base_bits, base_dtype = ours.load(base)
         total_bits, total_dtype = ours.load(total)
+        if base_dtype == total_dtype == "float32":
+            # fp32 mode: total == float32(base + table), no rounding to bf16.
+            record["rule"] = f"{total} == float32({base} + {table_name})"
+            width = total_bits.shape[1]
+            table = as_rows(references.load(table_name), width, table_name)[skip_rows:]
+            total_bits = total_bits[total_bits.shape[0] - table.shape[0]:] if skip_rows else total_bits
+            if base_bits.shape != table.shape or total_bits.shape != table.shape:
+                raise Failure(f"shapes {list(base_bits.shape)}, {list(total_bits.shape)}, "
+                              f"table {list(table.shape)}")
+            expected = (base_bits.astype(np.float32) + table.astype(np.float32)).astype(np.float32)
+            record.update(metrics(total_bits, expected))
+            record["status"] = "compared"
+            return record
         if base_dtype != "bf16" or total_dtype != "bf16":
             raise Failure("position checks need bf16 stages")
         width = total_bits.shape[1]
@@ -508,6 +545,38 @@ def vision_gates(stages: dict[str, dict[str, Any]], derived: list[dict[str, Any]
     return gates
 
 
+def vision_gates_v(stages: dict[str, dict[str, Any]],
+                   derived: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Gate V: the fp32 tower against the FP32 PyTorch tower."""
+    gates = [exact_gate(stages, "pixels")]
+    for name in VISION_GATED:
+        record = stages.get(name)
+        compared = bool(record) and record.get("status") == "compared"
+        relative = record.get("relative_l2") if compared else None
+        median = record.get("median_row_relative") if compared else None
+        good = (relative is not None and median is not None
+                and relative <= V_BOUND and median <= V_BOUND)
+        if compared:
+            value: Any = {"relative_l2": relative, "median_row_relative": median,
+                          "max_row_relative": record.get("max_row_relative"),
+                          "target_1e-5_met": bool(good and relative <= V_TARGET
+                                                  and median <= V_TARGET)}
+        else:
+            value = (record or {}).get("error", "missing")
+        gates.append(gate(f"V {name}", "pass" if good else "fail",
+                          f"relative L2 <= {V_BOUND} and median row relative error <= {V_BOUND}",
+                          value))
+    for record in derived:
+        if record["status"] != "compared":
+            gates.append(gate(record["name"], "reported", "FP32 sum, not gated",
+                              record.get("error") or ", ".join(record.get("missing", []))))
+            continue
+        gates.append(gate(record["name"], "reported", "FP32 sum, not gated",
+                          {"identical": record["exact_fraction"], "max_abs": record["max_abs"],
+                           "relative_l2": record["relative_l2"]}))
+    return gates
+
+
 def decoder_gates(stages: dict[str, dict[str, Any]], references: References,
                   ours_directory: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     gates = [exact_gate(stages, "input_embeds")]
@@ -559,6 +628,84 @@ def decoder_gates(stages: dict[str, dict[str, Any]], references: References,
     target = {"requirement": "layer outputs, final_norm and logits_step0 bit-identical",
               "met": not not_identical, "not_identical": not_identical}
     return gates, target
+
+
+def decoder_fp32_gates(stages: dict[str, dict[str, Any]], references: References,
+                       ours_directory: Path, free: Path | None) -> list[dict[str, Any]]:
+    gates = [exact_gate(stages, "input_embeds")]
+    for name, record in stages.items():
+        if name == "input_embeds" or not DECODER_STAGE.fullmatch(name):
+            continue
+        compared = record.get("status") == "compared"
+        if record.get("status") == "no_reference":
+            gates.append(gate(f"D {name} relative L2", "not_evaluated", f"<= {D_STAGE}",
+                              "the reference has no such tensor"))
+            continue
+        value = record.get("relative_l2") if compared else None
+        gates.append(gate(f"D {name} relative L2",
+                          "pass" if value is not None and value <= D_STAGE else "fail",
+                          f"<= {D_STAGE}",
+                          value if compared else record.get("error") or record.get("status")))
+    layers = references.names(REFERENCE_LAYER) or list(range(12))
+    absent = [f"layer.{layer}.out" for layer in layers if f"layer.{layer}.out" not in stages]
+    if absent:
+        gates.append(gate("D layer outputs present", "fail", "every reference layer", absent))
+    identical = rows = 0
+    missing = []
+    for layer in references.names(REFERENCE_ROUTER):
+        record = stages.get(f"layer.{layer}.router.experts")
+        if not record or record.get("status") != "compared":
+            missing.append(layer)
+            continue
+        identical += record["rows_identical"]
+        rows += record["shape"][0]
+    router_ok = not missing and rows > 0 and identical == rows
+    gates.append(gate("D router ids identical", "pass" if router_ok else "fail",
+                      "every row's top-k set", {"rows_identical": identical, "rows": rows,
+                                                "missing_layers": missing}))
+    ids = references.token_ids()
+    steps = min(G3_STEPS, len(ids)) if ids is not None else G3_STEPS
+    for step in range(steps):
+        name = "logits" if step == 0 else f"logits_step{step}"
+        record = stages.get(name)
+        expected = ids[step] if ids is not None else None
+        got = record.get("ours_argmax") if record else None
+        ok = got is not None and expected is not None and got == expected
+        gates.append(gate(f"D argmax step {step}", "pass" if ok else "fail", "reference id",
+                          {"ours": got, "expected": expected}))
+    forced_path = ours_directory.parent / "teacher_forced.json"
+    forced = json.loads(forced_path.read_text()) if forced_path.is_file() else None
+    if forced is not None:
+        agreement = forced.get("agreement")
+        ok = agreement is not None and agreement >= D_TEACHER
+        gates.append(gate("D teacher-forced agreement", "pass" if ok else "fail",
+                          f">= {D_TEACHER:.1%}", {"agreement": agreement,
+                                                  "first_disagreement": forced.get("first_disagreement")}))
+    else:
+        gates.append(gate("D teacher-forced agreement", "fail", f">= {D_TEACHER:.1%}",
+                          "no teacher_forced.json next to the stages"))
+    if free is None:
+        gates.append(gate("D free run", "not_evaluated", "identical or margin < 1e-4", "no --free"))
+        return gates
+    mine = json.loads((free / "token_ids.json").read_text())["ids"]
+    theirs = ids or []
+    first = next((i for i, (a, b) in enumerate(zip(mine, theirs)) if a != b),
+                 None if len(mine) == len(theirs) else min(len(mine), len(theirs)))
+    value: dict[str, Any] = {"ours": len(mine), "reference": len(theirs), "first_difference": first}
+    if first is None:
+        ok = True
+    else:
+        item = None
+        if forced is not None:
+            item = next((d for d in forced.get("disagreements", []) if d.get("step") == first), None)
+        margin = (abs(item["ours_logit"] - item["reference_logit"])
+                  if item and item.get("ours_logit") is not None else None)
+        value["margin"] = margin
+        value["at"] = item
+        ok = margin is not None and margin < D_MARGIN
+    gates.append(gate("D free run", "pass" if ok else "fail",
+                      f"identical, or first difference at a logit margin < {D_MARGIN}", value))
+    return gates
 
 
 def add_argmax(stages: dict[str, dict[str, Any]], ours: Ours, references: References) -> None:
@@ -663,11 +810,17 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--ours", required=True, type=Path)
     parser.add_argument("--reference", required=True, type=Path, action="append")
     parser.add_argument("--out", type=Path)
-    parser.add_argument("--mode", choices=("vision", "decoder", "all", "self"), default="all")
+    parser.add_argument("--mode", choices=("vision", "decoder", "decoder-fp32", "all", "self"),
+                        default="all")
+    parser.add_argument("--free", type=Path,
+                        help="decoder-fp32: our free run's directory (token_ids.json)")
     parser.add_argument("--floor", type=Path,
                         help="docs/artifacts/vision-floor.json: report the reference's MATH-attention "
                              "figures beside ours (vision and all modes; the verdict does not use them)")
     parser.add_argument("--report-only", action="store_true")
+    parser.add_argument("--gate", choices=("g2", "v"), default="g2",
+                        help="vision and all modes: g2 for the bf16 tower against the card's run "
+                             "(default), v for the fp32 tower against the FP32 PyTorch tower")
     args = parser.parse_args(argv)
     floor = json.loads(args.floor.read_text()) if args.floor else None
 
@@ -693,11 +846,16 @@ def main(argv: list[str]) -> int:
         report = {"mode": args.mode, "ours": str(args.ours),
                   "references": [str(path) for path in args.reference],
                   "stages": records, "derived": derived}
-        if args.mode == "decoder":
+        if args.mode == "decoder-fp32":
+            gates = decoder_fp32_gates(stages, references, args.ours, args.free)
+        elif args.mode == "decoder":
             gates, target = decoder_gates(stages, references, args.ours)
             report["target"] = target
             print(f"target bit-identical: {'met' if target['met'] else 'missed'}"
                   + ("" if target["met"] else f" ({', '.join(target['not_identical'])})"))
+        elif args.gate == "v":
+            gates = vision_gates_v(stages, derived)
+            report["gate_set"] = "V"
         else:
             gates = vision_gates(stages, derived, floor)
             if args.floor:
