@@ -42,23 +42,24 @@ end with the end-of-sequence token and parse. SSIM is in
 
 | Input | Tier | Published | PyTorch BF16 | PyTorch FP32 | 0.1.0 | `bf16` | `fp32` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| charts-19e595f4 | small | 22.02 | 18.75 / 19.00 (806) | 17.69 / 18.11 (758) | 15.55 / 15.58 (920) | | |
-| cad-9814b04d | small | 16.64 | 15.20 / 15.74 (775) | 16.73 / 17.57 (770) | 16.22 / 17.11 (802) | | |
-| architecture-6e8bdc68 | small | 19.86 | 16.17 / 15.73 (868) | 20.25 / 19.32 (870) | 15.56 / 14.87 (875) | | |
-| charts-19b91e6d | small | 28.17 | 19.52 / 19.28 (642) | 23.19 / 22.94 (652) | 18.78 / 18.55 (685) | | |
-| charts-010e8a68 | medium | 18.00 | 16.14 / 16.57 (1397) | 17.57 / 19.10 (1525) | 16.80 / 17.34 (1460) | | |
-| architecture-bc5b09f1 | medium | 17.56 | 11.82 / 11.30 (2486) | 14.41 / 13.71 (1961) | 15.13 / 14.01 (2187) | | |
-| science-364cf011 | medium | 18.52 | 13.86 / 13.44 (3088) | 14.67 / 14.36 (3215) | 15.98 / 15.59 (3243) | | |
-| cad-212c653c | medium | 22.41 | 16.83 / 17.22 (3091) | 18.27 / 18.97 (3152) | 17.33 / 17.78 (3246) | | |
-| calligraphy-b2036e4c | hard | 25.66 | 20.37 / 19.60 (8484) | 21.15 / 20.19 (8077) | 20.81 / 19.96 (8618) | | |
-| people-e9843df0 | hard | 20.20 | 20.15 / 22.88 (10969) | 19.78 / 23.64 (11048) | 20.12 / 23.49 (10521) | | |
-| scenes-b889a604 | hard | 17.72 | 17.00 / 18.54 (9883) | 17.57 / 19.04 (9040) | 17.83 / 19.35 (10761) | | |
-| nature-1056d11e | hard | 17.16 | no SVG (30000) | no SVG (20000, the cap of that run) | no SVG (30000) | | |
+| charts-19e595f4 | small | 22.02 | 18.75 / 19.00 (806) | 17.69 / 18.11 (758) | 15.55 / 15.58 (920) | 16.20 / 16.76 (803) | 17.69 / 18.11 (758) |
+| cad-9814b04d | small | 16.64 | 15.20 / 15.74 (775) | 16.73 / 17.57 (770) | 16.22 / 17.11 (802) | 16.22 / 17.11 (802) | 16.73 / 17.57 (770) |
+| architecture-6e8bdc68 | small | 19.86 | 16.17 / 15.73 (868) | 20.25 / 19.32 (870) | 15.56 / 14.87 (875) | 15.56 / 14.87 (875) | 20.25 / 19.32 (870) |
+| charts-19b91e6d | small | 28.17 | 19.52 / 19.28 (642) | 23.19 / 22.94 (652) | 18.78 / 18.55 (685) | 18.78 / 18.55 (685) | 23.19 / 22.94 (652) |
+| charts-010e8a68 | medium | 18.00 | 16.14 / 16.57 (1397) | 17.57 / 19.10 (1525) | 16.80 / 17.34 (1460) | 16.80 / 17.34 (1460) | 17.57 / 19.10 (1525) |
+| architecture-bc5b09f1 | medium | 17.56 | 11.82 / 11.30 (2486) | 14.41 / 13.71 (1961) | 15.13 / 14.01 (2187) | 15.13 / 14.01 (2187) | 14.41 / 13.71 (1961) |
+| science-364cf011 | medium | 18.52 | 13.86 / 13.44 (3088) | 14.67 / 14.36 (3215) | 15.98 / 15.59 (3243) | 15.98 / 15.59 (3243) | 14.67 / 14.36 (3215) |
+| cad-212c653c | medium | 22.41 | 16.83 / 17.22 (3091) | 18.27 / 18.97 (3152) | 17.33 / 17.78 (3246) | 17.33 / 17.78 (3246) | 18.27 / 18.97 (3152) |
+| calligraphy-b2036e4c | hard | 25.66 | 20.37 / 19.60 (8484) | 21.15 / 20.19 (8077) | 20.81 / 19.96 (8618) | 21.37 / 20.50 (8348) | 21.20 / 20.32 (7537) |
+| people-e9843df0 | hard | 20.20 | 20.15 / 22.88 (10969) | 19.78 / 23.64 (11048) | 20.12 / 23.49 (10521) | 20.13 / 22.56 (12341) | 19.90 / 23.22 (12375) |
+| scenes-b889a604 | hard | 17.72 | 17.00 / 18.54 (9883) | 17.57 / 19.04 (9040) | 17.83 / 19.35 (10761) | 17.71 / 19.56 (10118) | no SVG: ends, but invalid XML (8290) |
+| nature-1056d11e | hard | 17.16 | no SVG (30000) | no SVG (20000, the cap of that run) | no SVG (30000) | no SVG (30000) | no SVG (30000) |
 
 | Mean | Inputs | PyTorch BF16 | PyTorch FP32 | 0.1.0 | `bf16` | `fp32` |
 | --- | --- | --- | --- | --- | --- | --- |
-| short eight | 8 | 16.04 / 16.04 | 17.85 / 18.01 | 16.42 / 16.35 | | |
-| the 11 with a valid SVG in every filled column | 11 | 16.89 / 17.21 | 18.30 / 18.81 | 17.28 / 17.60 | | |
+| short eight | 8 | 16.04 / 16.04 | 17.85 / 18.01 | 16.42 / 16.35 | 16.50 / 16.50 | **17.85 / 18.01** |
+| the 11 with a valid SVG in the PyTorch and 0.1.0 columns | 11 | 16.89 / 17.21 | 18.30 / 18.81 | 17.28 / 17.60 | 17.38 / 17.69 | (10 valid) |
+| the 10 with a valid SVG in every column | 10 | 16.88 / 17.08 | 18.37 / 18.79 | 17.23 / 17.43 | 17.35 / 17.51 | 18.39 / 18.76 |
 
 Noise. Runs that are equally valid renderings of one BF16 arithmetic differ
 per input by an RMS of 1.59 dB against the input and 1.69 dB against
@@ -73,46 +74,80 @@ valid in both:
 | PyTorch FP32, the 11 inputs with a valid SVG | 11 | +1.41 ± 0.47 | +1.60 ± 0.42 |
 | 0.1.0, short eight | 8 | +0.38 ± 0.70 | +0.32 ± 0.69 |
 | 0.1.0, the 11 inputs with a valid SVG | 11 | +0.39 ± 0.50 | +0.39 ± 0.50 |
-| `bf16` | | | |
-| `fp32` | | | |
+| `bf16`, short eight | 8 | +0.46 ± 0.64 | +0.47 ± 0.59 |
+| `bf16`, the 11 inputs with a valid SVG | 11 | +0.49 ± 0.46 | +0.48 ± 0.43 |
+| `fp32`, short eight | 8 | +1.81 ± 0.58 | +1.98 ± 0.52 |
+| `fp32`, the 10 inputs with a valid SVG | 10 | +1.51 ± 0.51 | +1.69 ± 0.46 |
 
 ## 2. Gates for `fp32`
 
 | Gate | Requirement | Result |
 | --- | --- | --- |
-| D decoder, FP32 PyTorch embeddings injected (`cad-9814b04d`) | every stage within 1e-4 relative L2 of the FP32 PyTorch run; router ids identical; teacher-forced >= 99.9 %; free run identical or first differing at a logit margin below 1e-4 | |
-| V vision (`cad-9814b04d`) | `sam_out`, `clip_out`, `projected`, `image_rows` within 1e-3 relative L2 of the FP32 PyTorch tower (target 1e-5), median row error likewise | |
-| R rubric, short eight | 8/8 valid; mean PSNR against the input and against the published SVG each >= 1.0 dB above 0.1.0's and no more than 0.7 dB below PyTorch FP32's | |
-| P token parity | per input: identical to PyTorch FP32, or first divergence and its margin (any margin above 1e-3 is a bug) | |
-| S speed and memory | decode rate not below 0.1.0's at 2k and 8k tokens, >= 0.9 of it at 16k and 31.5k; first token and peak memory reported | |
-| G6 determinism | identical ids on two runs, both modes | |
+| D decoder, FP32 PyTorch embeddings injected (`cad-9814b04d`) | every stage within 1e-4 relative L2 of the FP32 PyTorch run; router ids identical; teacher-forced >= 99.9 %; free run identical or first differing at a logit margin below 1e-4 | **pass.** Every captured stage at most 1.88e-5 (layer outputs 6.8e-6 to 1.53e-5, final norm 1.47e-5, logits of steps 0 to 7 1.3e-6 to 1.45e-5); router top-6 sets identical in 11,660 of 11,660 rows; teacher-forced 770 of 770; free run 770 ids and the end-of-sequence token identical |
+| V vision (`cad-9814b04d`) | `sam_out`, `clip_out`, `projected`, `image_rows` within 1e-3 relative L2 of the FP32 PyTorch tower (target 1e-5), median row error likewise | **pass.** Pixels and both position tables bit-identical. `sam_out` 2.7e-6 (median row 2.3e-6), `clip_out` 6.3e-5 (3.7e-6), `projected` and `image_rows` 5.9e-5 (3.0e-6 and 2.9e-6). The 1e-5 target is met for `sam_out` and for every median row error, not for the relative L2 of the last three |
+| R rubric, short eight | 8/8 valid; mean PSNR against the input and against the published SVG each >= 1.0 dB above 0.1.0's and no more than 0.7 dB below PyTorch FP32's | **pass.** 8/8 valid; 17.85 / 18.01 dB, +1.43 ± 0.78 / +1.66 ± 0.73 dB above 0.1.0; equal to PyTorch FP32 (the same tokens on all eight) |
+| P token parity | per input: identical to PyTorch FP32, or first divergence and its margin (any margin above 1e-3 is a bug) | **no bug flag.** 8 of 8 short inputs identical; the three long photos, fed the reference's own pixels, first diverge at tokens 6900, 3312 and 1230 where the reference's margin is 6.9e-5, 1.4e-4 and 1.5e-5 |
+| S speed and memory | decode rate not below 0.1.0's at 2k and 8k tokens, >= 0.9 of it at 16k and 31.5k; first token and peak memory reported | **pass** in both modes; first token is slower in `fp32` (below) |
+| G6 determinism | identical ids on two runs, both modes | **pass.** `cad-9814b04d` from the image, twice per mode: `fp32` 770 ids identical (and equal to PyTorch FP32's), `bf16` 802 ids identical (and equal to 0.1.0's) |
 
-The FP32 PyTorch reference of D and V is one capture of `cad-9814b04d`
-([reference-fp32.json](artifacts/reference-fp32.json)).
+Sources: [gates-0.2.0.json](artifacts/gates-0.2.0.json) (each gate with its
+run and log), [reference-fp32.json](artifacts/reference-fp32.json) (the FP32
+PyTorch reference of D, V and P: one capture of `cad-9814b04d` with every
+stage, and greedy outputs for the eleven inputs that finish).
+
+Fed by this extension's own FP32 vision tower instead of the reference's
+embeddings, the decoder's router entries equal the reference's in all but 3
+of 69,960 (two in layer 4, one in layer 5), and the logits of steps 0 to 7 are
+within 6.1e-5 relative L2 (largest absolute difference 1.1e-3, against 2.8e-4
+with the reference's embeddings); from the image, teacher-forced agreement is
+770 of 770 and the free run is the reference's 770 ids.
 
 | Gate R | PSNR vs input | PSNR vs published | Valid |
 | --- | --- | --- | --- |
 | 0.1.0 (retained, scored by `tools/rubric.py`) | 16.42 | 16.35 | 8/8 |
 | PyTorch FP32 | 17.85 | 18.01 | 8/8 |
-| `fp32` through the server | | | |
+| `fp32` through the server | **17.85** | **18.01** | **8/8** |
 | requirement for `fp32` | >= 17.42 (0.1.0 + 1.0; PyTorch FP32 - 0.7 is 17.15) | >= 17.35 (0.1.0 + 1.0; PyTorch FP32 - 0.7 is 17.31) | 8/8 |
 
 Means over the short eight (`charts-19e595f4`, `cad-9814b04d`,
 `architecture-6e8bdc68`, `charts-19b91e6d`, `charts-010e8a68`,
 `architecture-bc5b09f1`, `science-364cf011`, `cad-212c653c`).
 
-| Gate P, input | Tokens `fp32` / PyTorch FP32 | Identical | First divergence | Margin there |
+Gate P compares the served text with the decoded ids of the PyTorch FP32 run
+(`nature-1056d11e` is left out: that run does not finish). The margin is the
+reference's top-1 minus top-2 logit at the first token where the texts part.
+
+| Gate P, input | Sent as | Tokens `fp32` / PyTorch FP32 | First divergence | Reference margin there |
 | --- | --- | --- | --- | --- |
-| _(one row per input where PyTorch FP32 finishes)_ | | | | |
+| the short eight | original file | the same on each (12,903 in all) | none: identical text | |
+| calligraphy-b2036e4c | `prepared.png` | 8828 / 8077 | token 6900 | 6.9e-5 |
+| people-e9843df0 | `prepared.png` | 11718 / 11048 | token 3312 | 1.4e-4 |
+| scenes-b889a604 | `prepared.png` | 8077 / 9040 | token 1230 | 1.5e-5 |
+
+The three long inputs are JPEG files. Sent as the original JPEG, Gufo's
+decoder gives slightly different pixels from Pillow's, and they part from the
+reference at tokens 131, 140 and 385 (reference margins 0.0044, 0.011 and
+0.015): a different input, not a parity measure. Sent as the PNG the reference
+itself was given, they first part at near-ties, all below 1e-3 and two below
+1e-4. FP32 sums in a different order from PyTorch's (the GEMMs, the split-K
+decode attention) move a logit by up to about 1e-3, so over thousands of
+tokens a near-tie eventually flips.
 
 | Gate S | 2k | 8k | 16k | 31.5k | First token | Peak memory |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0.1.0 | 93.3 tok/s | 61.3 tok/s | 41.5 tok/s | 25.6 tok/s | 2.04 s | 11.64 GB |
-| `bf16` | | | | | | |
-| `fp32` | | | | | | |
+| 0.1.0 | 93.3 tok/s | 61.3 tok/s | 41.5 tok/s | 25.6 tok/s | 2.05 s | 11.64 GB |
+| requirement for `fp32` | 93.3 | 61.3 | 37.4 | 23.0 | reported | reported |
+| `bf16` | 103.9 | 85.6 | 65.0 | 39.8 | 2.63 s | 11.64 GB |
+| `fp32` | 99.3 | 80.5 | 52.4 | 32.5 | 5.26 s | 13.62 GB |
 
-The 0.1.0 row is 0.1.0's `t11` and `t12` measurements
-([Speed and memory](#speed-and-memory)).
+`t11` in both modes: the sample diagram, context 32768, 31,708 tokens with the
+end-of-sequence token ignored; the rate at N tokens is 500 tokens over the
+time of the 500 before N. Peak memory is the process's own (amdgpu fdinfo, GTT
+plus VRAM): 1.046 times the resource claim printed at load in `fp32`
+(13.02 GB), 1.055 in `bf16` (11.03 GB). `fp32` holds FP32 keys and values,
+twice the bytes per cached token (122,880 against 61,440). The two runs started
+at a 1-minute load average of 13.1 (`fp32`) and 6.7 (`bf16`) from another
+user's jobs on the machine, so their first-token times are high; {{FIRST_TOKEN}}
 
 ## 3. Long inputs and generation settings
 
@@ -140,11 +175,89 @@ The five JPEG inputs sent as the original file and as the prepared PNG
 
 | Input | Original JPEG | Prepared PNG |
 | --- | --- | --- |
-| charts-19e595f4 | | |
-| calligraphy-b2036e4c | | |
-| nature-1056d11e | | |
-| people-e9843df0 | | |
-| scenes-b889a604 | | |
+| charts-19e595f4 | 17.69 / 18.11 (758) | 17.69 / 18.11 (758), the same text |
+| calligraphy-b2036e4c | 21.20 / 20.32 (7537) | 21.23 / 20.25 (8828) |
+| nature-1056d11e | no SVG (30000) | no SVG (30000) |
+| people-e9843df0 | 19.90 / 23.22 (12375) | 19.86 / 23.52 (11718) |
+| scenes-b889a604 | no SVG: ends, but invalid XML (8290) | 14.27 / 15.47 (8077) |
+
+`fp32` through the server, greedy, model canvas; the prepared PNG is the
+bench's `prepared.png`, which Pillow decoded from the same JPEG (the pixels
+the PyTorch runs saw). Gufo's JPEG decoder gives pixels up to 4 levels away
+from Pillow's (0.1.0's G1). On the small chart that changes nothing. On the
+three long photos it changes the drawing, as any near-tie does over thousands
+of tokens, but not its level: on the three inputs valid both ways the mean
+difference (PNG minus JPEG) is -0.00 ± 0.02 dB against the input and
++0.08 ± 0.12 dB against the published SVG. On `scenes-b889a604` the JPEG run
+wrote a malformed attribute (`<use href=" href="#foliage" ...>`, line 174) and
+does not parse; the PNG run parses but draws less well than PyTorch FP32 did
+from the same pixels (it diverged from that run at token 1230, a near-tie with
+a margin of 1.5e-5; gate P below). So JPEG decoding stays Gufo's, and
+libjpeg-turbo is not vendored (plan N7). Sources:
+[gates-0.2.0.json](artifacts/gates-0.2.0.json) (`n7_jpeg`),
+[rubric.json](artifacts/rubric.json).
+
+## 5. Tests, serving and speed of 0.2.0
+
+All of this ran on one build of the merged sources (`next/integrate` at
+`084a3da`; later commits change documents and artifacts only{{LATER_BUILD}}), on
+the machine of the 0.1.0 measurements below, through `tools/dev/gpu_step.sh`.
+Each result with its run and log is in
+[gates-0.2.0.json](artifacts/gates-0.2.0.json).
+
+**Build and unit tests.** The 13 targets built in a Gufo 0.41.0 source tree
+with no warnings in this extension's files. `ctest -L unlimited_svg -L cpu`:
+8 of 8 pass (the loop guard's `generation` test is new);
+`ctest -L unlimited_svg -L gpu`: 4 of 4 pass (`native_ops`, `session`,
+`vision_ops`, `text_ops`, now with the FP32 kernels and a toy FP32 decoder).
+`gufo extension install` of the tree, offline (`unshare -rn`), installed
+`unlimited_svg 0.2.0`, and `gufo diagnose` lists it.
+
+**`bf16` is still 0.1.0.** With `--svg-precision bf16`, from 0.1.0's own
+inputs:
+
+- vision stage dump of `cad-9814b04d`: all 115 files byte-identical to
+  0.1.0's;
+- decoder with the reference's embeddings injected: all 69 stage files
+  byte-identical to 0.1.0's; teacher-forced 775 of 775; the free run's ids and
+  text byte-identical to 0.1.0's and to the reference's;
+- end-to-end teacher forcing on the eight T8 inputs: the predicted ids are
+  identical to 0.1.0's on all eight, so gate G4 reads as in 0.1.0 (mean
+  95.68 %);
+- from the image, `cad-9814b04d` twice: identical, and equal to 0.1.0's
+  output byte for byte; through the server with `--svg-canvas model`, the text
+  equals 0.1.0's probe text.
+
+The decode speed work of 0.2.0 kept this bit identity at every step (the
+values are now read in place from the value cache, and the shared experts run
+while the host waits for the routed ids).
+
+**Serving over HTTP** (`tools/serving_check.py`, `tools/request_parameters.py`):
+
+- No option (so `fp32`), default canvas, context 8192, two sessions: 20 of 20
+  checks pass, as in 0.1.0, with the expected texts now the `fp32` probe's.
+  The bench input's served text equals the probe's `fp32` text mapped to the
+  source canvas.
+- `--svg-precision bf16 --svg-canvas model`: basic, streaming, seeded, canvas
+  and the bench input pass; the bench input's text equals 0.1.0's.
+- `--svg-precision fp32 --svg-canvas model`: basic, streaming, canvas and the
+  bench input pass; the text equals the probe's and PyTorch FP32's.
+- `--svg-loop-guard on`: basic, canvas and the bench input pass with the same
+  texts (the guard does not fire on them).
+- `--svg-precision nonsense` and `--svg-loop-guard nonsense`: the server stops
+  before it is ready, with `unlimited-svg: --svg-precision must be fp32 or
+  bf16` and `unlimited-svg: --svg-loop-guard must be on or off`.
+- `--context 2048`: a long input stops at the context with `finish_reason:
+  length` and the server stays ready.
+- Request parameters ([request-parameters.json](artifacts/request-parameters.json)),
+  15 cases on the `fp32` server: temperature with a seed, another seed,
+  top_k/top_p/min_p, `repeat_penalty` and frequency/presence penalties each
+  change the reply; vLLM's `repetition_penalty` and vLLM-only fields leave it
+  as greedy (Gufo drops them before the extension sees the request);
+  `max_completion_tokens` is honoured; `n` 2, `mirostat`, temperature 2.5 and
+  `logit_bias` get HTTP 400.
+
+{{SPEED}}
 
 ## 0.1.0 measurements (the `bf16` path)
 
