@@ -1,6 +1,6 @@
 {
  "schema": "unlimited_svg.rubric.v1",
- "generated": "2026-12-09",
+ "generated": "2026-12-09; 0.2.0 runs added 2026-12-10",
  "tool": "tools/rubric.py score, tools/rubric_table.py",
  "inputs": "bench/inputs (the twelve original gallery files, manifest.json, published/<id>.svg); not in this repository",
  "renderer": "resvg_py 0.5.0 with Arimo/Tinos/Cousine; SSIM numpy-uniform7 (skimage not installed); every SVG first-id-wins",
@@ -1138,6 +1138,1356 @@
      }
     }
    }
+  },
+  "ext-0.2.0-fp32": {
+   "dir": "wt2/integrate/runs/rubric/fp32: 0.2.0 build 1 through `gufo serve --svg-canvas model` (default fp32), original files, greedy, max_tokens 30000 (rubric.py send; h/chain-r.sh, h/serve-send.sh)",
+   "results": {
+    "charts-19e595f4": {
+     "tokens": 758,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "response.json",
+     "finish_reason": "stop",
+     "wall_seconds": 9.372,
+     "server_ttft_seconds": 3.8151,
+     "server_decode_tps": 136.4791,
+     "raster": {
+      "vs_input": {
+       "psnr_db": 17.689,
+       "ssim_gray": 0.89808,
+       "mse": 1106.963
+      },
+      "vs_published": {
+       "psnr_db": 18.109,
+       "ssim_gray": 0.93106,
+       "mse": 1005.016
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "cad-9814b04d": {
+     "tokens": 770,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "response.json",
+     "finish_reason": "stop",
+     "wall_seconds": 9.758,
+     "server_ttft_seconds": 3.9749,
+     "server_decode_tps": 133.1493,
+     "raster": {
+      "vs_input": {
+       "psnr_db": 16.735,
+       "ssim_gray": 0.89996,
+       "mse": 1379.067
+      },
+      "vs_published": {
+       "psnr_db": 17.569,
+       "ssim_gray": 0.94625,
+       "mse": 1138.075
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "architecture-6e8bdc68": {
+     "tokens": 870,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "response.json",
+     "finish_reason": "stop",
+     "wall_seconds": 10.407,
+     "server_ttft_seconds": 3.9658,
+     "server_decode_tps": 135.0486,
+     "raster": {
+      "vs_input": {
+       "psnr_db": 20.249,
+       "ssim_gray": 0.88326,
+       "mse": 613.981
+      },
+      "vs_published": {
+       "psnr_db": 19.323,
+       "ssim_gray": 0.91677,
+       "mse": 759.973
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "charts-19b91e6d": {
+     "tokens": 652,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "response.json",
+     "finish_reason": "stop",
+     "wall_seconds": 8.72,
+     "server_ttft_seconds": 3.755,
+     "server_decode_tps": 131.4197,
+     "raster": {
+      "vs_input": {
+       "psnr_db": 23.194,
+       "ssim_gray": 0.97977,
+       "mse": 311.628
+      },
+      "vs_published": {
+       "psnr_db": 22.943,
+       "ssim_gray": 0.98038,
+       "mse": 330.197
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "charts-010e8a68": {
+     "tokens": 1525,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "response.json",
+     "finish_reason": "stop",
+     "wall_seconds": 18.853,
+     "server_ttft_seconds": 5.7944,
+     "server_decode_tps": 116.8292,
+     "raster": {
+      "vs_input": {
+       "psnr_db": 17.569,
+       "ssim_gray": 0.88132,
+       "mse": 1138.162
+      },
+      "vs_published": {
+       "psnr_db": 19.102,
+       "ssim_gray": 0.93612,
+       "mse": 799.66
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "architecture-bc5b09f1": {
+     "tokens": 1961,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "response.json",
+     "finish_reason": "stop",
+     "wall_seconds": 20.301,
+     "server_ttft_seconds": 4.0265,
+     "server_decode_tps": 120.5169,
+     "raster": {
+      "vs_input": {
+       "psnr_db": 14.41,
+       "ssim_gray": 0.80616,
+       "mse": 2355.39
+      },
+      "vs_published": {
+       "psnr_db": 13.707,
+       "ssim_gray": 0.81993,
+       "mse": 2769.377
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "science-364cf011": {
+     "tokens": 3215,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "response.json",
+     "finish_reason": "stop",
+     "wall_seconds": 34.552,
+     "server_ttft_seconds": 3.8814,
+     "server_decode_tps": 104.8659,
+     "raster": {
+      "vs_input": {
+       "psnr_db": 14.667,
+       "ssim_gray": 0.80548,
+       "mse": 2220.227
+      },
+      "vs_published": {
+       "psnr_db": 14.358,
+       "ssim_gray": 0.83846,
+       "mse": 2383.837
+      },
+      "dup_ids_renamed": 1
+     }
+    },
+    "cad-212c653c": {
+     "tokens": 3152,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "response.json",
+     "finish_reason": "stop",
+     "wall_seconds": 31.62,
+     "server_ttft_seconds": 4.1546,
+     "server_decode_tps": 114.7802,
+     "raster": {
+      "vs_input": {
+       "psnr_db": 18.275,
+       "ssim_gray": 0.92001,
+       "mse": 967.274
+      },
+      "vs_published": {
+       "psnr_db": 18.973,
+       "ssim_gray": 0.93474,
+       "mse": 823.77
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "calligraphy-b2036e4c": {
+     "tokens": 7537,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "response.json",
+     "finish_reason": "stop",
+     "wall_seconds": 83.833,
+     "server_ttft_seconds": 4.2559,
+     "server_decode_tps": 94.73,
+     "raster": {
+      "vs_input": {
+       "psnr_db": 21.198,
+       "ssim_gray": 0.88615,
+       "mse": 493.437
+      },
+      "vs_published": {
+       "psnr_db": 20.324,
+       "ssim_gray": 0.89592,
+       "mse": 603.561
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "people-e9843df0": {
+     "tokens": 12375,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "response.json",
+     "finish_reason": "stop",
+     "wall_seconds": 149.142,
+     "server_ttft_seconds": 3.903,
+     "server_decode_tps": 85.2212,
+     "raster": {
+      "vs_input": {
+       "psnr_db": 19.9,
+       "ssim_gray": 0.76207,
+       "mse": 665.409
+      },
+      "vs_published": {
+       "psnr_db": 23.222,
+       "ssim_gray": 0.93502,
+       "mse": 309.641
+      },
+      "dup_ids_renamed": 5
+     }
+    },
+    "scenes-b889a604": {
+     "tokens": 8290,
+     "eos": true,
+     "xml_valid": false,
+     "completion_from": "response.json",
+     "finish_reason": "stop",
+     "wall_seconds": 97.336,
+     "server_ttft_seconds": 4.4584,
+     "server_decode_tps": 89.3269
+    },
+    "nature-1056d11e": {
+     "tokens": 30000,
+     "eos": false,
+     "xml_valid": false,
+     "completion_from": "response.json",
+     "finish_reason": "length",
+     "wall_seconds": 803.422,
+     "server_ttft_seconds": 6.3876,
+     "server_decode_tps": 37.6951
+    }
+   }
+  },
+  "ext-0.2.0-bf16": {
+   "dir": "wt2/integrate/runs/rubric/bf16: the same with --svg-precision bf16",
+   "results": {
+    "charts-19e595f4": {
+     "tokens": 803,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "response.json",
+     "finish_reason": "stop",
+     "wall_seconds": 11.561,
+     "server_ttft_seconds": 2.4823,
+     "server_decode_tps": 88.4555,
+     "raster": {
+      "vs_input": {
+       "psnr_db": 16.201,
+       "ssim_gray": 0.88064,
+       "mse": 1559.588
+      },
+      "vs_published": {
+       "psnr_db": 16.763,
+       "ssim_gray": 0.91361,
+       "mse": 1370.104
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "cad-9814b04d": {
+     "tokens": 802,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "response.json",
+     "finish_reason": "stop",
+     "wall_seconds": 12.382,
+     "server_ttft_seconds": 3.0699,
+     "server_decode_tps": 86.1434,
+     "raster": {
+      "vs_input": {
+       "psnr_db": 16.218,
+       "ssim_gray": 0.89292,
+       "mse": 1553.305
+      },
+      "vs_published": {
+       "psnr_db": 17.106,
+       "ssim_gray": 0.94621,
+       "mse": 1266.21
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "architecture-6e8bdc68": {
+     "tokens": 875,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "response.json",
+     "finish_reason": "stop",
+     "wall_seconds": 13.223,
+     "server_ttft_seconds": 3.0322,
+     "server_decode_tps": 85.8591,
+     "raster": {
+      "vs_input": {
+       "psnr_db": 15.556,
+       "ssim_gray": 0.78868,
+       "mse": 1809.0
+      },
+      "vs_published": {
+       "psnr_db": 14.867,
+       "ssim_gray": 0.82001,
+       "mse": 2120.253
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "charts-19b91e6d": {
+     "tokens": 685,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "response.json",
+     "finish_reason": "stop",
+     "wall_seconds": 10.873,
+     "server_ttft_seconds": 3.0256,
+     "server_decode_tps": 87.2855,
+     "raster": {
+      "vs_input": {
+       "psnr_db": 18.777,
+       "ssim_gray": 0.95747,
+       "mse": 861.705
+      },
+      "vs_published": {
+       "psnr_db": 18.548,
+       "ssim_gray": 0.95833,
+       "mse": 908.409
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "charts-010e8a68": {
+     "tokens": 1460,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "response.json",
+     "finish_reason": "stop",
+     "wall_seconds": 20.51,
+     "server_ttft_seconds": 3.0606,
+     "server_decode_tps": 83.6835,
+     "raster": {
+      "vs_input": {
+       "psnr_db": 16.801,
+       "ssim_gray": 0.86845,
+       "mse": 1358.237
+      },
+      "vs_published": {
+       "psnr_db": 17.341,
+       "ssim_gray": 0.90415,
+       "mse": 1199.569
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "architecture-bc5b09f1": {
+     "tokens": 2187,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "response.json",
+     "finish_reason": "stop",
+     "wall_seconds": 30.502,
+     "server_ttft_seconds": 2.9924,
+     "server_decode_tps": 79.5159,
+     "raster": {
+      "vs_input": {
+       "psnr_db": 15.129,
+       "ssim_gray": 0.82235,
+       "mse": 1996.14
+      },
+      "vs_published": {
+       "psnr_db": 14.014,
+       "ssim_gray": 0.82744,
+       "mse": 2580.399
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "science-364cf011": {
+     "tokens": 3243,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "response.json",
+     "finish_reason": "stop",
+     "wall_seconds": 39.489,
+     "server_ttft_seconds": 2.9766,
+     "server_decode_tps": 88.8442,
+     "raster": {
+      "vs_input": {
+       "psnr_db": 15.977,
+       "ssim_gray": 0.79415,
+       "mse": 1641.877
+      },
+      "vs_published": {
+       "psnr_db": 15.591,
+       "ssim_gray": 0.83266,
+       "mse": 1794.674
+      },
+      "dup_ids_renamed": 1
+     }
+    },
+    "cad-212c653c": {
+     "tokens": 3246,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "response.json",
+     "finish_reason": "stop",
+     "wall_seconds": 39.225,
+     "server_ttft_seconds": 3.0588,
+     "server_decode_tps": 89.8237,
+     "raster": {
+      "vs_input": {
+       "psnr_db": 17.327,
+       "ssim_gray": 0.90728,
+       "mse": 1203.24
+      },
+      "vs_published": {
+       "psnr_db": 17.782,
+       "ssim_gray": 0.9196,
+       "mse": 1083.531
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "calligraphy-b2036e4c": {
+     "tokens": 8348,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "response.json",
+     "finish_reason": "stop",
+     "wall_seconds": 100.317,
+     "server_ttft_seconds": 2.8728,
+     "server_decode_tps": 85.6932,
+     "raster": {
+      "vs_input": {
+       "psnr_db": 21.374,
+       "ssim_gray": 0.89153,
+       "mse": 473.839
+      },
+      "vs_published": {
+       "psnr_db": 20.495,
+       "ssim_gray": 0.90508,
+       "mse": 580.191
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "people-e9843df0": {
+     "tokens": 12341,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "response.json",
+     "finish_reason": "stop",
+     "wall_seconds": 158.626,
+     "server_ttft_seconds": 2.8184,
+     "server_decode_tps": 79.2306,
+     "raster": {
+      "vs_input": {
+       "psnr_db": 20.134,
+       "ssim_gray": 0.77317,
+       "mse": 630.487
+      },
+      "vs_published": {
+       "psnr_db": 22.557,
+       "ssim_gray": 0.7736,
+       "mse": 360.904
+      },
+      "dup_ids_renamed": 4
+     }
+    },
+    "scenes-b889a604": {
+     "tokens": 10118,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "response.json",
+     "finish_reason": "stop",
+     "wall_seconds": 126.731,
+     "server_ttft_seconds": 2.4702,
+     "server_decode_tps": 81.4527,
+     "raster": {
+      "vs_input": {
+       "psnr_db": 17.715,
+       "ssim_gray": 0.52442,
+       "mse": 1100.506
+      },
+      "vs_published": {
+       "psnr_db": 19.561,
+       "ssim_gray": 0.77404,
+       "mse": 719.498
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "nature-1056d11e": {
+     "tokens": 30000,
+     "eos": false,
+     "xml_valid": false,
+     "completion_from": "response.json",
+     "finish_reason": "length",
+     "wall_seconds": 479.704,
+     "server_ttft_seconds": 2.3746,
+     "server_decode_tps": 62.8618
+    }
+   }
+  },
+  "ext-0.2.0-fp32-prepared": {
+   "dir": "wt2/integrate/runs/rubric/fp32-prepared: fp32 server, the five JPEG inputs sent as the bench's prepared.png (Pillow's decode), plan 10 N7 (h/chain-n.sh n7)",
+   "results": {
+    "charts-19e595f4": {
+     "tokens": 758,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "response.json",
+     "finish_reason": "stop",
+     "wall_seconds": 12.977,
+     "server_ttft_seconds": 5.4243,
+     "server_decode_tps": 100.5406,
+     "raster": {
+      "vs_input": {
+       "psnr_db": 17.689,
+       "ssim_gray": 0.89808,
+       "mse": 1106.963
+      },
+      "vs_published": {
+       "psnr_db": 18.109,
+       "ssim_gray": 0.93106,
+       "mse": 1005.016
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "cad-9814b04d": {
+     "status": "missing"
+    },
+    "architecture-6e8bdc68": {
+     "status": "missing"
+    },
+    "charts-19b91e6d": {
+     "status": "missing"
+    },
+    "charts-010e8a68": {
+     "status": "missing"
+    },
+    "architecture-bc5b09f1": {
+     "status": "missing"
+    },
+    "science-364cf011": {
+     "status": "missing"
+    },
+    "cad-212c653c": {
+     "status": "missing"
+    },
+    "calligraphy-b2036e4c": {
+     "tokens": 8828,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "response.json",
+     "finish_reason": "stop",
+     "wall_seconds": 105.448,
+     "server_ttft_seconds": 4.9401,
+     "server_decode_tps": 87.8482,
+     "raster": {
+      "vs_input": {
+       "psnr_db": 21.228,
+       "ssim_gray": 0.88586,
+       "mse": 490.05
+      },
+      "vs_published": {
+       "psnr_db": 20.247,
+       "ssim_gray": 0.89351,
+       "mse": 614.285
+      },
+      "dup_ids_renamed": 7
+     }
+    },
+    "people-e9843df0": {
+     "tokens": 11718,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "response.json",
+     "finish_reason": "stop",
+     "wall_seconds": 132.77,
+     "server_ttft_seconds": 4.1438,
+     "server_decode_tps": 91.1129,
+     "raster": {
+      "vs_input": {
+       "psnr_db": 19.859,
+       "ssim_gray": 0.70379,
+       "mse": 671.686
+      },
+      "vs_published": {
+       "psnr_db": 23.524,
+       "ssim_gray": 0.89447,
+       "mse": 288.878
+      },
+      "dup_ids_renamed": 5
+     }
+    },
+    "scenes-b889a604": {
+     "tokens": 8077,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "response.json",
+     "finish_reason": "stop",
+     "wall_seconds": 84.046,
+     "server_ttft_seconds": 3.8171,
+     "server_decode_tps": 100.6922,
+     "raster": {
+      "vs_input": {
+       "psnr_db": 14.266,
+       "ssim_gray": 0.50794,
+       "mse": 2434.865
+      },
+      "vs_published": {
+       "psnr_db": 15.466,
+       "ssim_gray": 0.77123,
+       "mse": 1847.093
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "nature-1056d11e": {
+     "tokens": 30000,
+     "eos": false,
+     "xml_valid": false,
+     "completion_from": "response.json",
+     "finish_reason": "length",
+     "wall_seconds": 527.314,
+     "server_ttft_seconds": 4.5233,
+     "server_decode_tps": 57.3902
+    }
+   }
+  },
+  "ext-0.2.0-fp32-t05-s1": {
+   "dir": "wt2/integrate/runs/n6/fp32-t05-s1: fp32, temperature 0.5, seed 1, top_k 0 / top_p 1 / min_p 0 (Gufo's defaults), the production runner through runner_probe on the original file, max 30000 tokens (h/chain-n.sh n6)",
+   "results": {
+    "charts-19e595f4": {
+     "tokens": 763,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 16.889,
+       "ssim_gray": 0.89502,
+       "mse": 1330.875
+      },
+      "vs_published": {
+       "psnr_db": 17.261,
+       "ssim_gray": 0.92846,
+       "mse": 1221.837
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "cad-9814b04d": {
+     "tokens": 778,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 16.861,
+       "ssim_gray": 0.89789,
+       "mse": 1339.622
+      },
+      "vs_published": {
+       "psnr_db": 16.632,
+       "ssim_gray": 0.93437,
+       "mse": 1412.091
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "architecture-6e8bdc68": {
+     "tokens": 874,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 19.576,
+       "ssim_gray": 0.87631,
+       "mse": 716.895
+      },
+      "vs_published": {
+       "psnr_db": 18.474,
+       "ssim_gray": 0.90271,
+       "mse": 924.107
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "charts-19b91e6d": {
+     "tokens": 840,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 23.392,
+       "ssim_gray": 0.97987,
+       "mse": 297.786
+      },
+      "vs_published": {
+       "psnr_db": 22.843,
+       "ssim_gray": 0.97971,
+       "mse": 337.902
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "charts-010e8a68": {
+     "tokens": 1420,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 17.674,
+       "ssim_gray": 0.88461,
+       "mse": 1110.895
+      },
+      "vs_published": {
+       "psnr_db": 18.86,
+       "ssim_gray": 0.92699,
+       "mse": 845.37
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "architecture-bc5b09f1": {
+     "tokens": 2501,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 14.725,
+       "ssim_gray": 0.80812,
+       "mse": 2190.83
+      },
+      "vs_published": {
+       "psnr_db": 13.826,
+       "ssim_gray": 0.81887,
+       "mse": 2694.223
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "science-364cf011": {
+     "tokens": 3351,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 17.228,
+       "ssim_gray": 0.82338,
+       "mse": 1231.05
+      },
+      "vs_published": {
+       "psnr_db": 16.673,
+       "ssim_gray": 0.85144,
+       "mse": 1398.865
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "cad-212c653c": {
+     "tokens": 3262,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 18.288,
+       "ssim_gray": 0.92151,
+       "mse": 964.367
+      },
+      "vs_published": {
+       "psnr_db": 18.744,
+       "ssim_gray": 0.93001,
+       "mse": 868.355
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "calligraphy-b2036e4c": {
+     "tokens": 8284,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 20.922,
+       "ssim_gray": 0.88804,
+       "mse": 525.844
+      },
+      "vs_published": {
+       "psnr_db": 19.947,
+       "ssim_gray": 0.90068,
+       "mse": 658.21
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "people-e9843df0": {
+     "tokens": 11011,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 20.142,
+       "ssim_gray": 0.71699,
+       "mse": 629.378
+      },
+      "vs_published": {
+       "psnr_db": 22.867,
+       "ssim_gray": 0.75923,
+       "mse": 336.054
+      },
+      "dup_ids_renamed": 5
+     }
+    },
+    "scenes-b889a604": {
+     "tokens": 9382,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 17.71,
+       "ssim_gray": 0.52978,
+       "mse": 1101.86
+      },
+      "vs_published": {
+       "psnr_db": 19.363,
+       "ssim_gray": 0.7819,
+       "mse": 753.048
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "nature-1056d11e": {
+     "tokens": 11943,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 16.68,
+       "ssim_gray": 0.60953,
+       "mse": 1396.542
+      },
+      "vs_published": {
+       "psnr_db": 17.344,
+       "ssim_gray": 0.72494,
+       "mse": 1198.524
+      },
+      "dup_ids_renamed": 0
+     }
+    }
+   }
+  },
+  "ext-0.2.0-fp32-t05-s2": {
+   "dir": "wt2/integrate/runs/n6/fp32-t05-s2: fp32, temperature 0.5, seed 2, top_k 0 / top_p 1 / min_p 0 (Gufo's defaults), the production runner through runner_probe on the original file, max 30000 tokens (h/chain-n.sh n6)",
+   "results": {
+    "charts-19e595f4": {
+     "tokens": 875,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 17.682,
+       "ssim_gray": 0.89997,
+       "mse": 1108.909
+      },
+      "vs_published": {
+       "psnr_db": 18.264,
+       "ssim_gray": 0.9369,
+       "mse": 969.819
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "cad-9814b04d": {
+     "tokens": 761,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 16.675,
+       "ssim_gray": 0.89914,
+       "mse": 1398.11
+      },
+      "vs_published": {
+       "psnr_db": 17.486,
+       "ssim_gray": 0.94171,
+       "mse": 1160.062
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "architecture-6e8bdc68": {
+     "tokens": 874,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 20.303,
+       "ssim_gray": 0.88371,
+       "mse": 606.483
+      },
+      "vs_published": {
+       "psnr_db": 19.341,
+       "ssim_gray": 0.9126,
+       "mse": 756.778
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "charts-19b91e6d": {
+     "tokens": 816,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 22.504,
+       "ssim_gray": 0.97755,
+       "mse": 365.325
+      },
+      "vs_published": {
+       "psnr_db": 22.437,
+       "ssim_gray": 0.97897,
+       "mse": 371.042
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "charts-010e8a68": {
+     "tokens": 1362,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 18.173,
+       "ssim_gray": 0.8941,
+       "mse": 990.365
+      },
+      "vs_published": {
+       "psnr_db": 19.733,
+       "ssim_gray": 0.93662,
+       "mse": 691.462
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "architecture-bc5b09f1": {
+     "tokens": 2314,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 14.93,
+       "ssim_gray": 0.82449,
+       "mse": 2089.503
+      },
+      "vs_published": {
+       "psnr_db": 14.134,
+       "ssim_gray": 0.84288,
+       "mse": 2509.829
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "science-364cf011": {
+     "tokens": 2965,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 17.703,
+       "ssim_gray": 0.84212,
+       "mse": 1103.624
+      },
+      "vs_published": {
+       "psnr_db": 17.028,
+       "ssim_gray": 0.85675,
+       "mse": 1289.198
+      },
+      "dup_ids_renamed": 1
+     }
+    },
+    "cad-212c653c": {
+     "tokens": 3171,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 18.284,
+       "ssim_gray": 0.91968,
+       "mse": 965.374
+      },
+      "vs_published": {
+       "psnr_db": 18.763,
+       "ssim_gray": 0.92917,
+       "mse": 864.556
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "calligraphy-b2036e4c": {
+     "tokens": 6139,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 20.888,
+       "ssim_gray": 0.89324,
+       "mse": 529.958
+      },
+      "vs_published": {
+       "psnr_db": 20.146,
+       "ssim_gray": 0.90739,
+       "mse": 628.776
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "people-e9843df0": {
+     "tokens": 11925,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 20.017,
+       "ssim_gray": 0.77786,
+       "mse": 647.717
+      },
+      "vs_published": {
+       "psnr_db": 23.26,
+       "ssim_gray": 0.91896,
+       "mse": 306.924
+      },
+      "dup_ids_renamed": 3
+     }
+    },
+    "scenes-b889a604": {
+     "tokens": 10739,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 18.009,
+       "ssim_gray": 0.53586,
+       "mse": 1028.545
+      },
+      "vs_published": {
+       "psnr_db": 20.379,
+       "ssim_gray": 0.80108,
+       "mse": 595.884
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "nature-1056d11e": {
+     "tokens": 18071,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 16.574,
+       "ssim_gray": 0.60246,
+       "mse": 1431.075
+      },
+      "vs_published": {
+       "psnr_db": 17.693,
+       "ssim_gray": 0.73281,
+       "mse": 1106.181
+      },
+      "dup_ids_renamed": 1
+     }
+    }
+   }
+  },
+  "ext-0.2.0-fp32-t05-s3": {
+   "dir": "wt2/integrate/runs/n6/fp32-t05-s3: fp32, temperature 0.5, seed 3, top_k 0 / top_p 1 / min_p 0 (Gufo's defaults), the production runner through runner_probe on the original file, max 30000 tokens (h/chain-n.sh n6)",
+   "results": {
+    "charts-19e595f4": {
+     "tokens": 778,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 17.903,
+       "ssim_gray": 0.89664,
+       "mse": 1053.754
+      },
+      "vs_published": {
+       "psnr_db": 18.514,
+       "ssim_gray": 0.93221,
+       "mse": 915.56
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "cad-9814b04d": {
+     "tokens": 767,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 16.718,
+       "ssim_gray": 0.89857,
+       "mse": 1384.459
+      },
+      "vs_published": {
+       "psnr_db": 18.942,
+       "ssim_gray": 0.95555,
+       "mse": 829.543
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "architecture-6e8bdc68": {
+     "tokens": 872,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 20.592,
+       "ssim_gray": 0.88485,
+       "mse": 567.385
+      },
+      "vs_published": {
+       "psnr_db": 19.46,
+       "ssim_gray": 0.91615,
+       "mse": 736.266
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "charts-19b91e6d": {
+     "tokens": 664,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 22.697,
+       "ssim_gray": 0.97809,
+       "mse": 349.471
+      },
+      "vs_published": {
+       "psnr_db": 22.375,
+       "ssim_gray": 0.97816,
+       "mse": 376.338
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "charts-010e8a68": {
+     "tokens": 1520,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 17.439,
+       "ssim_gray": 0.88461,
+       "mse": 1172.586
+      },
+      "vs_published": {
+       "psnr_db": 17.992,
+       "ssim_gray": 0.91709,
+       "mse": 1032.498
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "architecture-bc5b09f1": {
+     "tokens": 2262,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 14.908,
+       "ssim_gray": 0.81537,
+       "mse": 2100.467
+      },
+      "vs_published": {
+       "psnr_db": 14.094,
+       "ssim_gray": 0.8276,
+       "mse": 2532.991
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "science-364cf011": {
+     "tokens": 3243,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 15.992,
+       "ssim_gray": 0.806,
+       "mse": 1636.191
+      },
+      "vs_published": {
+       "psnr_db": 15.584,
+       "ssim_gray": 0.82894,
+       "mse": 1797.581
+      },
+      "dup_ids_renamed": 1
+     }
+    },
+    "cad-212c653c": {
+     "tokens": 2928,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 17.874,
+       "ssim_gray": 0.91502,
+       "mse": 1060.859
+      },
+      "vs_published": {
+       "psnr_db": 18.34,
+       "ssim_gray": 0.92514,
+       "mse": 952.909
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "calligraphy-b2036e4c": {
+     "tokens": 6979,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 21.714,
+       "ssim_gray": 0.90841,
+       "mse": 438.191
+      },
+      "vs_published": {
+       "psnr_db": 20.667,
+       "ssim_gray": 0.91847,
+       "mse": 557.691
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "people-e9843df0": {
+     "tokens": 13138,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 19.379,
+       "ssim_gray": 0.72422,
+       "mse": 750.215
+      },
+      "vs_published": {
+       "psnr_db": 21.503,
+       "ssim_gray": 0.73545,
+       "mse": 460.01
+      },
+      "dup_ids_renamed": 2
+     }
+    },
+    "scenes-b889a604": {
+     "tokens": 10999,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 17.912,
+       "ssim_gray": 0.52006,
+       "mse": 1051.725
+      },
+      "vs_published": {
+       "psnr_db": 19.416,
+       "ssim_gray": 0.75878,
+       "mse": 743.783
+      },
+      "dup_ids_renamed": 0
+     }
+    },
+    "nature-1056d11e": {
+     "tokens": 15541,
+     "eos": true,
+     "xml_valid": true,
+     "completion_from": "token_ids.json",
+     "raster": {
+      "vs_input": {
+       "psnr_db": 15.993,
+       "ssim_gray": 0.59689,
+       "mse": 1636.11
+      },
+      "vs_published": {
+       "psnr_db": 16.99,
+       "ssim_gray": 0.73376,
+       "mse": 1300.535
+      },
+      "dup_ids_renamed": 2
+     }
+    }
+   }
   }
  },
  "valid11_summary": {
@@ -1310,6 +2660,197 @@
    "psnr_pub_at_least": 17.353,
    "valid": "8/8",
    "from": "max(0.1.0 + 1.0, PyTorch FP32 - 0.7) per metric"
+  }
+ },
+ "summary_0.2.0": {
+  "generated": "2026-12-10",
+  "scores": "wt2/integrate/runs/scores.json (h/score-all.sh); the same tool and renderer as above",
+  "labels": {
+   "ext-0.2.0-fp32": "fp32",
+   "ext-0.2.0-bf16": "bf16",
+   "ext-0.2.0-fp32-prepared": "fp32-prepared",
+   "ext-0.2.0-fp32-t05-s1": "fp32-t05-s1",
+   "ext-0.2.0-fp32-t05-s2": "fp32-t05-s2",
+   "ext-0.2.0-fp32-t05-s3": "fp32-t05-s3"
+  },
+  "short8_ids": [
+   "charts-19e595f4",
+   "cad-9814b04d",
+   "architecture-6e8bdc68",
+   "charts-19b91e6d",
+   "charts-010e8a68",
+   "architecture-bc5b09f1",
+   "science-364cf011",
+   "cad-212c653c"
+  ],
+  "short8_means_psnr_in_pub": {
+   "pytorch-bf16": [
+    16.038,
+    16.036
+   ],
+   "pytorch-fp32": [
+    17.848,
+    18.011
+   ],
+   "ext-0.1.0": [
+    16.416,
+    16.354
+   ],
+   "bf16": [
+    16.498,
+    16.502
+   ],
+   "fp32": [
+    17.848,
+    18.011
+   ]
+  },
+  "short8_valid": {
+   "pytorch-fp32": "8/8",
+   "ext-0.1.0": "8/8",
+   "bf16": "8/8",
+   "fp32": "8/8"
+  },
+  "short8_paired_vs_ext_0.1.0": {
+   "fp32": [
+    [
+     1.432,
+     0.776
+    ],
+    [
+     1.657,
+     0.731
+    ]
+   ],
+   "bf16": [
+    [
+     0.082,
+     0.082
+    ],
+    [
+     0.148,
+     0.148
+    ]
+   ]
+  },
+  "gate_r": {
+   "requirement": {
+    "valid": "8/8",
+    "psnr_in_at_least": 17.416,
+    "psnr_pub_at_least": 17.353,
+    "from": "max(0.1.0 + 1.0, PyTorch FP32 - 0.7) per metric (rubric.json short8_summary)"
+   },
+   "result": "pass"
+  },
+  "n6": {
+   "long4_completion_greedy": "2/4",
+   "long4_completion_sampled": "12/12",
+   "long4_completion_per_input": {
+    "calligraphy-b2036e4c": {
+     "greedy": true,
+     "fp32-t05-s1": true,
+     "fp32-t05-s2": true,
+     "fp32-t05-s3": true
+    },
+    "people-e9843df0": {
+     "greedy": true,
+     "fp32-t05-s1": true,
+     "fp32-t05-s2": true,
+     "fp32-t05-s3": true
+    },
+    "scenes-b889a604": {
+     "greedy": false,
+     "fp32-t05-s1": true,
+     "fp32-t05-s2": true,
+     "fp32-t05-s3": true
+    },
+    "nature-1056d11e": {
+     "greedy": false,
+     "fp32-t05-s1": true,
+     "fp32-t05-s2": true,
+     "fp32-t05-s3": true
+    }
+   },
+   "short8_valid_sampled": {
+    "fp32-t05-s1": "8/8",
+    "fp32-t05-s2": "8/8",
+    "fp32-t05-s3": "8/8"
+   },
+   "short8_means_psnr_in_pub": {
+    "fp32": [
+     17.848,
+     18.011
+    ],
+    "fp32-t05-s1": [
+     18.079,
+     17.914
+    ],
+    "fp32-t05-s2": [
+     18.282,
+     18.398
+    ],
+    "fp32-t05-s3": [
+     18.015,
+     18.163
+    ]
+   },
+   "short8_paired_vs_greedy": {
+    "fp32-t05-s1": [
+     [
+      0.231,
+      0.363
+     ],
+     [
+      -0.096,
+      0.372
+     ]
+    ],
+    "fp32-t05-s2": [
+     [
+      0.433,
+      0.397
+     ],
+     [
+      0.388,
+      0.349
+     ]
+    ],
+    "fp32-t05-s3": [
+     [
+      0.167,
+      0.206
+     ],
+     [
+      0.152,
+      0.313
+     ]
+    ]
+   },
+   "short8_mean_over_three_seeds_psnr_in_pub": [
+    18.125,
+    18.158
+   ],
+   "short8_mean_over_three_seeds_minus_greedy": [
+    0.277,
+    0.147
+   ]
+  },
+  "n7": {
+   "valid_in_both": [
+    "charts-19e595f4",
+    "calligraphy-b2036e4c",
+    "people-e9843df0"
+   ],
+   "paired_prepared_minus_original_psnr_in_pub": [
+    [
+     -0.004,
+     0.021
+    ],
+    [
+     0.075,
+     0.116
+    ]
+   ]
   }
  }
 }

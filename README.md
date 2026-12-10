@@ -45,7 +45,25 @@ files ([docs/QUALITY.md](docs/QUALITY.md#1-the-showcase-rubric)).
 | PyTorch, BF16 as the model card runs it | 16.04 | 16.04 | 8/8 |
 | the makers' published SVGs, against the input | 20.40 | | |
 
-{{T12_TABLE}}
+Speed on the same machine, from the image file to the end of the SVG
+(`unlimited_svg_runner_probe`, the server's code path without HTTP; decode
+rate is tokens per second after the first, median of three runs where three
+ran):
+
+| Measure | 0.2.0 `fp32` | 0.2.0 `bf16` | 0.1.0 | PyTorch FP32 | PyTorch BF16 |
+| --- | --- | --- | --- | --- | --- |
+| Decode rate, `cad-9814b04d` | 133.8 tok/s (770 tokens) | 115.7 (802) | 103.0 (802) | 51.4 (770) | 77.8 (775) |
+| Decode rate, `cad-212c653c` | 113.4 (3152) | 109.6 (3246) | 93.6 (3246) | 34.3 (3152) | 74.7 (3091) |
+| Decode rate, `calligraphy-b2036e4c` | 99.4 (7537, one run) | 88.7 (8348, one run) | 76.9 (8348) | 29.8 (8077) | 61.3 (8484) |
+| Time to first token, `cad-9814b04d` | 3.88 s | 2.04 s | 2.04 s | 9.30 s | 2.85 s |
+| Decode rate at 2k / 8k / 16k / 31.5k tokens | 99.3 / 80.5 / 52.4 / 32.5 | 103.9 / 85.6 / 65.0 / 39.8 | 93.3 / 61.3 / 41.5 / 25.6 | | |
+| Peak device memory, 31,708 tokens at context 32768 | 13.62 GB | 11.64 GB | 11.64 GB | | |
+
+Another user's jobs shared the machine during some of these runs (most of
+all the two longer PyTorch FP32 runs, under a load average of up to 46), so
+treat single numbers as rough; the 0.1.0 and PyTorch BF16 columns are 0.1.0's
+measurements on a quiet machine
+([docs/QUALITY.md](docs/QUALITY.md#5-tests-serving-and-speed-of-020)).
 
 Method, every gate and every raw number: [docs/QUALITY.md](docs/QUALITY.md)
 and [docs/artifacts/](docs/artifacts/).
@@ -218,6 +236,13 @@ the image, runs the vision tower once per image, and runs the decoder.
   returns is not closed, and a slow drift (a zigzag path whose coordinates
   keep changing) is not a repeat to it. Sampling, the default, or another
   seed is the makers' remedy.
+- Loading copies each weight to the GPU with a synchronous `hipMemcpy`
+  straight from the model file's memory mapping. During qualification, with
+  the weights on an NFS mount and another job evicting them from the page
+  cache, two loads in a row never finished: the copy's DMA never signalled
+  completion (stack in [docs/QUALITY.md](docs/QUALITY.md#5-tests-serving-and-speed-of-020)).
+  Reading the file once just before loading avoided it every time after.
+  0.1.0 loads the same way.
 - Linux and gfx1151 only; no other GPU, no NPU, no quantized weights.
 - WebP with an alpha channel or an EXIF orientation other than 1 is refused
   (Gufo's decoder drops WebP alpha and ignores its orientation), as is a
@@ -236,7 +261,11 @@ the image, runs the vision tower once per image, and runs the decoder.
   (0.1.0's limit, unchanged): the drawing differs from PyTorch's on some
   inputs about as much as PyTorch's own changes when only its attention
   backend changes; the mean raster scores are level.
-- {{FIRST_TOKEN_LIMIT}}
+- The first token takes longer in `fp32`: 3.9 s from the image file for
+  `cad-9814b04d` on a quiet machine, against 2.0 s in 0.1.0. The FP32 vision
+  tower takes 3.1 s of it (1.8 s in `bf16`) and the FP32 prefill of the
+  1060-token prompt 0.6 s (0.08 s). In `bf16` the first token takes 2.0 s,
+  as in 0.1.0.
 - The decode rate falls with the context. Measured over one 31,708-token
   generation: `fp32` 99.3 tok/s around 2k tokens, 80.5 at 8k, 52.4 at 16k and
   32.5 at 31.5k; `bf16` 103.9, 85.6, 65.0 and 39.8 (0.1.0: 93.3, 61.3, 41.5,
@@ -266,7 +295,7 @@ Known to build:
 
 | Gufo | Commit | API | Date |
 | --- | --- | --- | --- |
-| 0.41.0 | `06aea4c2a05a199eb053e10a14ec6ee4b858673f` | 0.3.76 | 2026-12-09: built, tested and served ([QUALITY.md](docs/QUALITY.md)) |
+| 0.41.0 | `06aea4c2a05a199eb053e10a14ec6ee4b858673f` | 0.3.76 | 2026-12-09 (0.1.0) and 2026-12-10 (0.2.0): built, tested and served ([QUALITY.md](docs/QUALITY.md)) |
 
 Check these headers when updating Gufo.
 
@@ -275,7 +304,7 @@ Check these headers when updating Gufo.
 The tests are declared in `extension.json` and build with a Gufo checkout
 (the extension SDK builds no tests).
 
-The tests for 0.1.0 were built in a Gufo source tree at the tested commit,
+The tests for 0.2.0 (as for 0.1.0) were built in a Gufo source tree at the tested commit,
 inside its `checked` development shell, and run like this:
 
 ```sh

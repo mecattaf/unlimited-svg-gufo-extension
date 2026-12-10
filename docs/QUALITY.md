@@ -13,7 +13,16 @@ vision tower within tolerance). Sections 1 to 4 below are 0.2.0's; the sections
 after [0.1.0 measurements](#010-measurements-the-bf16-path) are 0.1.0's and
 still describe the `bf16` path.
 
-In short: _(to be written by integration from the tables below)_
+In short: in `fp32`, the default, the extension's greedy outputs on the
+makers' showcase are PyTorch FP32's, token for token on the eight short
+inputs, and score 1.4 dB against the input and 1.7 dB against the published
+SVG above 0.1.0 on them (gate R); every decoder stage is within 1.9e-5 of
+PyTorch FP32 and every vision stage within 6.3e-5 (gates D and V). `bf16`,
+greedy, is 0.1.0 byte for byte. Decoding is faster than 0.1.0 at every context length
+in both modes (gate S); the first token takes about 1.8 s longer in `fp32`.
+A request without a temperature now samples at 0.5, which finished all four
+long inputs with three seeds where greedy finished two, and the loop guard is
+on by default (section 3).
 
 ## 1. The showcase rubric
 
@@ -147,7 +156,14 @@ plus VRAM): 1.046 times the resource claim printed at load in `fp32`
 (13.02 GB), 1.055 in `bf16` (11.03 GB). `fp32` holds FP32 keys and values,
 twice the bytes per cached token (122,880 against 61,440). The two runs started
 at a 1-minute load average of 13.1 (`fp32`) and 6.7 (`bf16`) from another
-user's jobs on the machine, so their first-token times are high; {{FIRST_TOKEN}}
+user's jobs on the machine, so their first-token times are high. On a
+quiet machine (T12, section 5) `fp32` takes 3.88 s from the image file to the
+first token of `cad-9814b04d` (median of three), against 2.04 s for 0.1.0.
+The FP32 vision tower alone takes 3.07 s of that (steady state, three timed
+repeats of the tower, load average 3.9; `bf16` 1.82 s) and the FP32 prefill
+of the 1060-token prompt 0.61 s (`bf16` 0.08 s). Plan 10's fallback N3, an
+FP32 decoder on the BF16 tower, was to apply if FP32 vision cost more than
+4 s; at 3.07 s the tower stays FP32.
 
 ## 3. Long inputs and generation settings
 
@@ -212,15 +228,18 @@ every retained `token_ids.json` of the bench, 0.1.0, the package branches,
 the scouts, the PyTorch FP32 runs and this release's runs, the 36 sampled ones
 included, plus the served outputs of section 1, which keep no ids, re-encoded
 with the model's `tokenizer.json` (the counts reproduce the served counts).
-237 of them end with the end-of-sequence token, the longest after 18,070
-tokens; the guard fires on none. It fires on 13 of the 36 that do not end:
+237 of them end with the end-of-sequence token (the longest is seed 2's
+`nature-1056d11e` above), and the guard fires on none. It fires on 13 of the 36 that do not end:
 the bench's and 0.1.0's `nature-1056d11e` (at tokens 21,472 and 28,016),
 every long-generation run that ignores the end-of-sequence token, a scout's
 `cad-212c653c` variant at 2,448, and greedy `fp32` on the prepared PNG of
 `nature-1056d11e` at 11,568. It does not fire on the greedy `nature-1056d11e`
 runs from the original JPEG in either mode, whose drifting zigzag is not a
 repeat to it. So the guard is on by default (`kLoopGuardDefault`);
-`--svg-loop-guard off` turns it off. {{GUARD_LIVE}} Source:
+`--svg-loop-guard off` turns it off. Live, with no option, the server
+stopped the prepared PNG of `nature-1056d11e` (greedy) at token 11,568 with
+`finish_reason: stop` and logged `[unlimited-svg] loop guard: generation
+ended after 11568 tokens; the last 256 repeat with a period of 4`. Source:
 [loop-guard-replay.json](artifacts/loop-guard-replay.json).
 
 ## 4. JPEG inputs
@@ -254,19 +273,32 @@ libjpeg-turbo is not vendored (plan N7). Sources:
 
 ## 5. Tests, serving and speed of 0.2.0
 
-All of this ran on one build of the merged sources (`next/integrate` at
-`084a3da`; later commits change documents and artifacts only{{LATER_BUILD}}), on
-the machine of the 0.1.0 measurements below, through `tools/dev/gpu_step.sh`.
-Each result with its run and log is in
+Two builds of the merged sources, on the machine of the 0.1.0 measurements
+below, every GPU step through `tools/dev/gpu_step.sh`. Build 1 (`next/integrate`
+at `084a3da`) ran everything in sections 1 to 4 and below. Build 2 (`6915a44`)
+sets the two defaults of section 3 and reformats seven C++/HIP files
+(whitespace, and one include moved), and ran again what those changes could
+touch: the build, `ctest`, the bit-identity runs, the default server launch,
+the request parameters and the live loop guard. Later commits change
+documents and artifacts only. Each result with its run and log is in
 [gates-0.2.0.json](artifacts/gates-0.2.0.json).
 
 **Build and unit tests.** The 13 targets built in a Gufo 0.41.0 source tree
-with no warnings in this extension's files. `ctest -L unlimited_svg -L cpu`:
-8 of 8 pass (the loop guard's `generation` test is new);
-`ctest -L unlimited_svg -L gpu`: 4 of 4 pass (`native_ops`, `session`,
-`vision_ops`, `text_ops`, now with the FP32 kernels and a toy FP32 decoder).
-`gufo extension install` of the tree, offline (`unshare -rn`), installed
-`unlimited_svg 0.2.0`, and `gufo diagnose` lists it.
+with no warnings in this extension's files, both builds. `ctest -L
+unlimited_svg -L cpu`: 8 of 8 pass (the loop guard's `generation` test is
+new); `ctest -L unlimited_svg -L gpu`: 4 of 4 pass (`native_ops`, `session`,
+`vision_ops`, `text_ops`, now with the FP32 kernels and a toy FP32 decoder),
+both builds. `gufo extension install` of the tree, offline (`unshare -rn`),
+installed `unlimited_svg 0.2.0`, and `gufo diagnose` lists it, both builds.
+Configure (T1) succeeds, and the four broken manifests of 0.1.0's negative
+controls still fail with the same messages. Preprocessing (G1): the seven PNG
+inputs give the reference's `prepared.png` byte for byte, the five JPEG inputs
+differ by at most 2 to 4 levels (Gufo's JPEG decoder, as in 0.1.0), and a
+`prepared.png` passes through unchanged. `clang-format` 21.1.8 `--dry-run
+--Werror` passes over `src`, `tests` and `tools` (build 2), and
+`tools/dev/check.sh lint` passes. The Gufo binary, SDK and the five model
+files' checksums are those of 0.1.0's
+[environment.json](artifacts/environment.json).
 
 **`bf16` is still 0.1.0.** With `--svg-precision bf16`, from 0.1.0's own
 inputs:
@@ -282,6 +314,10 @@ inputs:
 - from the image, `cad-9814b04d` twice: identical, and equal to 0.1.0's
   output byte for byte; through the server with `--svg-canvas model`, the text
   equals 0.1.0's probe text.
+- build 2, with the loop guard on by default: the decoder free run with the
+  reference's embeddings and the run from the image are still 0.1.0's byte for
+  byte, and the `fp32` run from the image is still build 1's (PyTorch FP32's
+  ids); the guard did not fire on them.
 
 The decode speed work of 0.2.0 kept this bit identity at every step (the
 values are now read in place from the value cache, and the shared experts run
@@ -289,10 +325,11 @@ while the host waits for the routed ids).
 
 **Serving over HTTP** (`tools/serving_check.py`, `tools/request_parameters.py`):
 
-- No option (so `fp32`), default canvas, context 8192, two sessions: 20 of 20
-  checks pass, as in 0.1.0, with the expected texts now the `fp32` probe's.
-  The bench input's served text equals the probe's `fp32` text mapped to the
-  source canvas.
+- No option, default canvas, context 8192, two sessions: 20 of 20 checks
+  pass on build 1 (`fp32`) and again on build 2 (`fp32`, loop guard on,
+  temperature 0.5 by default; the checks send temperature 0), as in 0.1.0,
+  with the expected texts now the `fp32` probe's. The bench input's served
+  text equals the probe's `fp32` text mapped to the source canvas.
 - `--svg-precision bf16 --svg-canvas model`: basic, streaming, seeded, canvas
   and the bench input pass; the bench input's text equals 0.1.0's.
 - `--svg-precision fp32 --svg-canvas model`: basic, streaming, canvas and the
@@ -305,14 +342,64 @@ while the host waits for the routed ids).
 - `--context 2048`: a long input stops at the context with `finish_reason:
   length` and the server stays ready.
 - Request parameters ([request-parameters.json](artifacts/request-parameters.json)),
-  15 cases on the `fp32` server: temperature with a seed, another seed,
-  top_k/top_p/min_p, `repeat_penalty` and frequency/presence penalties each
-  change the reply; vLLM's `repetition_penalty` and vLLM-only fields leave it
-  as greedy (Gufo drops them before the extension sees the request);
-  `max_completion_tokens` is honoured; `n` 2, `mirostat`, temperature 2.5 and
-  `logit_bias` get HTTP 400.
+  17 cases on the build 2 server: `/props` reports temperature 0.5, top_k 0,
+  top_p 1 and min_p 0 as the defaults; a request with no sampling field is
+  traced at temperature 0.5 with a random seed, and with `seed` 11 alone it
+  gives exactly the reply of temperature 0.5 with seed 11; temperature 0 is
+  greedy (481 tokens, the expected text); another seed, top_k/top_p/min_p,
+  `repeat_penalty` and frequency/presence penalties each change the reply;
+  vLLM's `repetition_penalty` and vLLM-only fields leave it as greedy (Gufo
+  drops them before the extension sees the request); `max_completion_tokens`
+  is honoured; `n` 2, `mirostat`, temperature 2.5 and `logit_bias` get HTTP
+  400.
 
-{{SPEED}}
+**Speed (T12).** For each of `cad-9814b04d`, `cad-212c653c` and
+`calligraphy-b2036e4c`, from the original file, with build 1:
+`unlimited_svg_runner_probe` (the server's runner without HTTP) in `fp32`,
+the PyTorch FP32 reference, the probe twice more, then the probe three times
+in `bf16`. Decode rate is tokens per second after the first; ours is the
+median of the runs listed.
+
+| Input | `fp32` | `bf16` | PyTorch FP32 | 0.1.0 | PyTorch BF16 (0.1.0's T12) |
+| --- | --- | --- | --- | --- | --- |
+| cad-9814b04d, decode | 133.8 tok/s (136.7, 132.2, 133.8; 770 tokens) | 115.7 (115.7, 115.8, 103.5; 802) | 51.4 (770) | 102.95 (802) | 77.78 (775) |
+| cad-9814b04d, first token | 3.88 s (3.84, 4.15, 3.88) | 2.04 s (2.05, 2.04, 2.03) | 9.30 s | 2.04 s | 2.85 s |
+| cad-212c653c, decode | 113.4 (95.4, 113.4, 121.7; 3152) | 109.6 (109.6, 106.4, 110.8; 3246) | 34.3 (3152) | 93.57 (3246) | 74.70 (3091) |
+| cad-212c653c, first token | 4.03 s | 2.21 s | 10.11 s | 2.06 s | 2.81 s |
+| calligraphy-b2036e4c, decode | 99.4 (one run; 7537) | 88.7 (one run; 8348) | 29.8 (8077) | 76.91 (8348) | 61.30 (8484) |
+| calligraphy-b2036e4c, first token | 4.13 s | 2.69 s | 9.63 s | 2.05 s | 2.78 s |
+
+The machine was not quiet throughout: the 1-minute load average was 1.5 to
+5.4 before most runs, but another user's jobs raised it to 30 to 46 during
+the first `fp32` run of `cad-212c653c` (95.4 tok/s) and during the PyTorch
+FP32 runs of `cad-212c653c` and `calligraphy-b2036e4c`, whose rates are
+therefore low. First-token time is from the request to the first token
+(image decode, preprocessing, vision, prefill); loading the model took 4.0 to
+6.1 s more. Through the HTTP server (build 2, no options; load average 10.4):
+the sample diagram's 1060 prompt tokens took 3.90 s to the first token, then
+481 tokens at 133.4 tok/s; with the prompt cached, 133.6 tok/s (0.1.0: 2.07 s
+and 104.8 tok/s).
+
+Not run: the second and third `fp32` and `bf16` runs of
+`calligraphy-b2036e4c`. The two `fp32` ones never finished loading (below);
+the `bf16` ones were not run because the GPU was closed for this work on the
+user's order at 03:43Z.
+
+**A load that never finished.** Two loads in a row (the second and third
+`fp32` runs of `calligraphy-b2036e4c`, build 1) never got past loading the
+weights: the probe printed nothing, its main thread spun at 100 % CPU for 5
+to 16 minutes, the GPU was idle and 7.6 to 8.1 GB of GTT were resident. Its
+stack (elfutils `eu-stack`) was a synchronous `hipMemcpy` of a decoder weight
+(`CopyInto` in `src/unlimited_svg/text_internal.hpp`, from `LoadLayer`, from
+`CreateRunner`) waiting in `DmaBlitManager::hsaCopyStagedOrPinned` for a DMA
+completion signal that never came. The weights file is on an NFS mount, and
+another user's jobs kept the host's IO pressure at 25 to 50 % and had evicted
+most of the file from the page cache (1.3 of 6.2 GB resident). No kernel
+message. The copy reads straight from the file's memory mapping, as in 0.1.0.
+Every later GPU step read the file once first (`cat > /dev/null`), and every
+load after that finished. Copying through a host staging buffer would take
+the file mapping out of the DMA; that is not done in 0.2.0. The runs are in
+[gates-0.2.0.json](artifacts/gates-0.2.0.json) (`t12`, `anomalies`).
 
 ## 0.1.0 measurements (the `bf16` path)
 

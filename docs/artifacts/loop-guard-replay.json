@@ -1,28 +1,30 @@
 {
  "schema": "unlimited-svg.loop-guard-replay.v1",
- "generated": "2026-12-09T19:35:18+0100",
+ "generated": "2026-12-10T03:45:19Z",
  "detector": {
   "source": "Limn_Image_to_SVG 766159b LoopGuard / stuck_in_loop",
   "window": 256,
   "max_period": 8,
   "every": 16
  },
- "command": "unlimited_svg_generation_test --replay $(find runs bench x1 -name token_ids.json | sort), cwd /var/tmp/gufo-unlimited-svg on strix-coordinator",
+ "command": "unlimited_svg_generation_test --replay $(find runs bench x1 ref2 wt2 -name token_ids.json | sort), cwd /var/tmp/gufo-unlimited-svg on the compute host, the 0.2.0 integration build",
  "semantics": "the runner consults the guard before each selection with the tokens generated so far; an output of n tokens plus EOS is checked at every count 1..n; fires_at is the generated count at which generation would end (null: never)",
  "roots_named_by_plan": [
-  "runs/t9",
-  "bench/reference",
-  "x1/c/runs"
+  "runs/t9/",
+  "bench/reference/",
+  "x1/c/runs/",
+  "ref2/outputs-fp32",
+  "wt2/integrate/runs/n6/"
  ],
  "summary": {
-  "files": 156,
-  "files_under_named_roots": 119,
-  "finished_by_eos": 143,
-  "finished_by_eos_under_named_roots": 114,
+  "files": 273,
+  "finished_by_eos": 237,
   "fires_on_finished": 0,
-  "longest_finished_tokens": 12605,
-  "unfinished": 13,
-  "fires_on_unfinished": 4
+  "finished_sampled_temperature_0.5": 36,
+  "fires_on_finished_sampled": 0,
+  "longest_finished_tokens": 18070,
+  "unfinished": 36,
+  "fires_on_unfinished": 13
  },
  "notes": {
   "runs/t11/token_ids.json": "0.1.0 T11 decode-rate run with --ignore-eos on the sample diagram (31,708 tokens): not an output that ended by itself; the runner does not run the guard when stop_at_eos is off",
@@ -30,7 +32,10 @@
   "x1/c/runs/v32-math/cad-212c653c/token_ids.json": "PyTorch FP32-vision (MATH attention) variant that loops to the 30,000 cap: the guard ends it at 2,448",
   "8-token runs": "stage-capture runs of 0.1.0 (t6-*, moecap-ref) generate 4 or 8 tokens by design",
   "not covered": "scout C sampling runs on the photos had not been written when this replay ran; rerun the command on them",
-  "x1/c/runs/nat-d32/nature-1056d11e/token_ids.json": "PyTorch FP32-decoder nature run cut at its 20,000-token cap (finished 18:5x UTC, replayed afterwards): the guard does not fire"
+  "x1/c/runs/nat-d32/nature-1056d11e/token_ids.json": "PyTorch FP32-decoder nature run cut at its 20,000-token cap (finished 18:5x UTC, replayed afterwards): the guard does not fire",
+  "t11 runs": "every T11 decode-rate run ignores EOS (31,708 tokens): not an output that ended by itself; the runner does not run the guard when stop_at_eos is off",
+  "served nature-1056d11e": "fp32 and bf16 from the original JPEG run to 30,000 tokens without a period <= 8 (fp32 is a zigzag path with drifting coordinates): the guard does not fire; fp32 from the prepared PNG loops with period 4 and the guard ends it at 11,568",
+  "re-encoded rows": "the rows include the re-encoded served outputs (wt2/integrate/runs/replay/reenc/*/token_ids.json), so the summary counts them once among the files; served_outputs repeats them with their sources"
  },
  "cycles_decoded": {
   "bench/reference/nature-1056d11e": " 611 1 611 1 ...",
@@ -144,6 +149,118 @@
   {
    "file": "bench/reference/science-364cf011/token_ids.json",
    "tokens": 3087,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "ref2/cad-9814b04d-d32/token_ids.json",
+   "tokens": 757,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "ref2/cad-9814b04d-fp32/token_ids.json",
+   "tokens": 769,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "ref2/outputs-fp32/architecture-6e8bdc68/token_ids.json",
+   "tokens": 869,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "ref2/outputs-fp32/architecture-bc5b09f1/token_ids.json",
+   "tokens": 1960,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "ref2/outputs-fp32/cad-212c653c/token_ids.json",
+   "tokens": 3151,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "ref2/outputs-fp32/cad-9814b04d/token_ids.json",
+   "tokens": 769,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "ref2/outputs-fp32/calligraphy-b2036e4c/token_ids.json",
+   "tokens": 8076,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "ref2/outputs-fp32-capped/nature-1056d11e/token_ids.json",
+   "tokens": 20000,
+   "ends_with_eos": false,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "ref2/outputs-fp32/charts-010e8a68/token_ids.json",
+   "tokens": 1524,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "ref2/outputs-fp32/charts-19b91e6d/token_ids.json",
+   "tokens": 651,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "ref2/outputs-fp32/charts-19e595f4/token_ids.json",
+   "tokens": 757,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "ref2/outputs-fp32/people-e9843df0/token_ids.json",
+   "tokens": 11047,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "ref2/outputs-fp32/scenes-b889a604/token_ids.json",
+   "tokens": 9039,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "ref2/outputs-fp32/science-364cf011/token_ids.json",
+   "tokens": 3214,
    "ends_with_eos": true,
    "fires_at": null,
    "period": null,
@@ -554,6 +671,884 @@
    "fires_at": null,
    "period": null,
    "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/dec/runs/A/d-free/token_ids.json",
+   "tokens": 769,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/dec/runs/a-fp32-free/token_ids.json",
+   "tokens": 757,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/dec/runs/a-fp32-stages/token_ids.json",
+   "tokens": 8,
+   "ends_with_eos": false,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/dec/runs/A/t11-bf16/token_ids.json",
+   "tokens": 31708,
+   "ends_with_eos": false,
+   "fires_at": 14224,
+   "period": 6,
+   "cycle": [
+    764,
+    18,
+    14,
+    223,
+    30006,
+    3031
+   ],
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/dec/runs/A/t11-fp32/token_ids.json",
+   "tokens": 31708,
+   "ends_with_eos": false,
+   "fires_at": 768,
+   "period": 2,
+   "cycle": [
+    7478,
+    15
+   ],
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/dec/runs/A/t6-decoder/token_ids.json",
+   "tokens": 8,
+   "ends_with_eos": false,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/dec/runs/A/t7-free/token_ids.json",
+   "tokens": 774,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/dec/runs/B/d-free/token_ids.json",
+   "tokens": 769,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/dec/runs/B/t11-bf16/token_ids.json",
+   "tokens": 31708,
+   "ends_with_eos": false,
+   "fires_at": 14224,
+   "period": 6,
+   "cycle": [
+    764,
+    18,
+    14,
+    223,
+    30006,
+    3031
+   ],
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/dec/runs/B/t11-fp32/token_ids.json",
+   "tokens": 31708,
+   "ends_with_eos": false,
+   "fires_at": 768,
+   "period": 2,
+   "cycle": [
+    7478,
+    15
+   ],
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/dec/runs/B/t6-decoder/token_ids.json",
+   "tokens": 8,
+   "ends_with_eos": false,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/dec/runs/B/t7-free/token_ids.json",
+   "tokens": 774,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/dec/runs/d-free/token_ids.json",
+   "tokens": 769,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/dec/runs/F/d-free/token_ids.json",
+   "tokens": 769,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/dec/runs/final/t6-decoder/token_ids.json",
+   "tokens": 8,
+   "ends_with_eos": false,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/dec/runs/final/t7-free/token_ids.json",
+   "tokens": 774,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/dec/runs/F/t6-decoder/token_ids.json",
+   "tokens": 8,
+   "ends_with_eos": false,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/dec/runs/F/t7-free/token_ids.json",
+   "tokens": 774,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/dec/runs/t11-bf16/token_ids.json",
+   "tokens": 31708,
+   "ends_with_eos": false,
+   "fires_at": 14224,
+   "period": 6,
+   "cycle": [
+    764,
+    18,
+    14,
+    223,
+    30006,
+    3031
+   ],
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/dec/runs/t11-fp32/token_ids.json",
+   "tokens": 31708,
+   "ends_with_eos": false,
+   "fires_at": 768,
+   "period": 2,
+   "cycle": [
+    7478,
+    15
+   ],
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/dec/runs/t6-decoder/token_ids.json",
+   "tokens": 8,
+   "ends_with_eos": false,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/dec/runs/t7-free/token_ids.json",
+   "tokens": 774,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/1/bf16-free-1/token_ids.json",
+   "tokens": 801,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/1/bf16-free-2/token_ids.json",
+   "tokens": 801,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/1/d-free/token_ids.json",
+   "tokens": 769,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/1/e2e-free-1/token_ids.json",
+   "tokens": 769,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/1/e2e-free-2/token_ids.json",
+   "tokens": 769,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/1/t11-bf16/token_ids.json",
+   "tokens": 31708,
+   "ends_with_eos": false,
+   "fires_at": 14224,
+   "period": 6,
+   "cycle": [
+    764,
+    18,
+    14,
+    223,
+    30006,
+    3031
+   ],
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/1/t11-fp32/token_ids.json",
+   "tokens": 31708,
+   "ends_with_eos": false,
+   "fires_at": 784,
+   "period": 2,
+   "cycle": [
+    7478,
+    15
+   ],
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/1/t6-decoder/token_ids.json",
+   "tokens": 8,
+   "ends_with_eos": false,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/1/t6-vision/token_ids.json",
+   "tokens": 8,
+   "ends_with_eos": false,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/1/t7-free/token_ids.json",
+   "tokens": 774,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/1/v-dump/token_ids.json",
+   "tokens": 8,
+   "ends_with_eos": false,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s1/architecture-6e8bdc68/token_ids.json",
+   "tokens": 873,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s1/architecture-bc5b09f1/token_ids.json",
+   "tokens": 2500,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s1/cad-212c653c/token_ids.json",
+   "tokens": 3261,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s1/cad-9814b04d/token_ids.json",
+   "tokens": 777,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s1/calligraphy-b2036e4c/token_ids.json",
+   "tokens": 8283,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s1/charts-010e8a68/token_ids.json",
+   "tokens": 1419,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s1/charts-19b91e6d/token_ids.json",
+   "tokens": 839,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s1/charts-19e595f4/token_ids.json",
+   "tokens": 762,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s1/nature-1056d11e/token_ids.json",
+   "tokens": 11942,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s1/people-e9843df0/token_ids.json",
+   "tokens": 11010,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s1/scenes-b889a604/token_ids.json",
+   "tokens": 9381,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s1/science-364cf011/token_ids.json",
+   "tokens": 3350,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s2/architecture-6e8bdc68/token_ids.json",
+   "tokens": 873,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s2/architecture-bc5b09f1/token_ids.json",
+   "tokens": 2313,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s2/cad-212c653c/token_ids.json",
+   "tokens": 3170,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s2/cad-9814b04d/token_ids.json",
+   "tokens": 760,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s2/calligraphy-b2036e4c/token_ids.json",
+   "tokens": 6138,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s2/charts-010e8a68/token_ids.json",
+   "tokens": 1361,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s2/charts-19b91e6d/token_ids.json",
+   "tokens": 815,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s2/charts-19e595f4/token_ids.json",
+   "tokens": 874,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s2/nature-1056d11e/token_ids.json",
+   "tokens": 18070,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s2/people-e9843df0/token_ids.json",
+   "tokens": 11924,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s2/scenes-b889a604/token_ids.json",
+   "tokens": 10738,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s2/science-364cf011/token_ids.json",
+   "tokens": 2964,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s3/architecture-6e8bdc68/token_ids.json",
+   "tokens": 871,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s3/architecture-bc5b09f1/token_ids.json",
+   "tokens": 2261,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s3/cad-212c653c/token_ids.json",
+   "tokens": 2927,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s3/cad-9814b04d/token_ids.json",
+   "tokens": 766,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s3/calligraphy-b2036e4c/token_ids.json",
+   "tokens": 6978,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s3/charts-010e8a68/token_ids.json",
+   "tokens": 1519,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s3/charts-19b91e6d/token_ids.json",
+   "tokens": 663,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s3/charts-19e595f4/token_ids.json",
+   "tokens": 777,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s3/nature-1056d11e/token_ids.json",
+   "tokens": 15540,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s3/people-e9843df0/token_ids.json",
+   "tokens": 13137,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s3/scenes-b889a604/token_ids.json",
+   "tokens": 10998,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/n6/fp32-t05-s3/science-364cf011/token_ids.json",
+   "tokens": 3242,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": true
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/bf16-architecture-6e8bdc68/token_ids.json",
+   "tokens": 874,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/bf16-architecture-bc5b09f1/token_ids.json",
+   "tokens": 2186,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/bf16-cad-212c653c/token_ids.json",
+   "tokens": 3244,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/bf16-cad-9814b04d/token_ids.json",
+   "tokens": 801,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/bf16-calligraphy-b2036e4c/token_ids.json",
+   "tokens": 8347,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/bf16-charts-010e8a68/token_ids.json",
+   "tokens": 1459,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/bf16-charts-19b91e6d/token_ids.json",
+   "tokens": 684,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/bf16-charts-19e595f4/token_ids.json",
+   "tokens": 802,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/bf16-nature/token_ids.json",
+   "tokens": 30000,
+   "ends_with_eos": false,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/bf16-people-e9843df0/token_ids.json",
+   "tokens": 12340,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/bf16-scenes-b889a604/token_ids.json",
+   "tokens": 10117,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/bf16-science-364cf011/token_ids.json",
+   "tokens": 3242,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/fp32-architecture-6e8bdc68/token_ids.json",
+   "tokens": 869,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/fp32-architecture-bc5b09f1/token_ids.json",
+   "tokens": 1960,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/fp32-cad-212c653c/token_ids.json",
+   "tokens": 3151,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/fp32-cad-9814b04d/token_ids.json",
+   "tokens": 769,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/fp32-calligraphy-b2036e4c/token_ids.json",
+   "tokens": 7536,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/fp32-charts-010e8a68/token_ids.json",
+   "tokens": 1524,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/fp32-charts-19b91e6d/token_ids.json",
+   "tokens": 651,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/fp32-charts-19e595f4/token_ids.json",
+   "tokens": 757,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/fp32-nature/token_ids.json",
+   "tokens": 30000,
+   "ends_with_eos": false,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/fp32-people-e9843df0/token_ids.json",
+   "tokens": 12374,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/fp32-prepared-calligraphy-b2036e4c/token_ids.json",
+   "tokens": 8827,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/fp32-prepared-charts-19e595f4/token_ids.json",
+   "tokens": 757,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/fp32-prepared-nature/token_ids.json",
+   "tokens": 30000,
+   "ends_with_eos": false,
+   "fires_at": 11568,
+   "period": 4,
+   "cycle": [
+    223,
+    18,
+    223,
+    30910
+   ],
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/fp32-prepared-people-e9843df0/token_ids.json",
+   "tokens": 11717,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/fp32-prepared-scenes-b889a604/token_ids.json",
+   "tokens": 8076,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/fp32-scenes-b889a604/token_ids.json",
+   "tokens": 8289,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/replay/reenc/fp32-science-364cf011/token_ids.json",
+   "tokens": 3214,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/t10/probe-diagram-bf16/token_ids.json",
+   "tokens": 469,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/integrate/runs/t10/probe-diagram-fp32/token_ids.json",
+   "tokens": 481,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/rub.run/bf16-self/token_ids.json",
+   "tokens": 774,
+   "ends_with_eos": true,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/vis/runs/bf16-dump/token_ids.json",
+   "tokens": 8,
+   "ends_with_eos": false,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
+  },
+  {
+   "file": "wt2/vis/runs/fp32-dump/token_ids.json",
+   "tokens": 8,
+   "ends_with_eos": false,
+   "fires_at": null,
+   "period": null,
+   "root_named_by_plan": false
   },
   {
    "file": "x1/c/runs/bf16-default/architecture-6e8bdc68/token_ids.json",
@@ -1317,5 +2312,223 @@
    "period": null,
    "root_named_by_plan": true
   }
- ]
+ ],
+ "served_outputs": {
+  "what": "the 0.2.0 rubric runs through the HTTP server keep no ids; their text was re-encoded with the model's tokenizer.json (the re-encoded counts equal the served counts) and replayed the same way",
+  "files": 29,
+  "finished_by_eos": 26,
+  "fires_on_finished": 0,
+  "rows": [
+   {
+    "file": "wt2/integrate/runs/replay/reenc/bf16-architecture-6e8bdc68/token_ids.json",
+    "tokens": 874,
+    "ends_with_eos": true,
+    "fires_at": null,
+    "period": null
+   },
+   {
+    "file": "wt2/integrate/runs/replay/reenc/bf16-architecture-bc5b09f1/token_ids.json",
+    "tokens": 2186,
+    "ends_with_eos": true,
+    "fires_at": null,
+    "period": null
+   },
+   {
+    "file": "wt2/integrate/runs/replay/reenc/bf16-cad-212c653c/token_ids.json",
+    "tokens": 3244,
+    "ends_with_eos": true,
+    "fires_at": null,
+    "period": null
+   },
+   {
+    "file": "wt2/integrate/runs/replay/reenc/bf16-cad-9814b04d/token_ids.json",
+    "tokens": 801,
+    "ends_with_eos": true,
+    "fires_at": null,
+    "period": null
+   },
+   {
+    "file": "wt2/integrate/runs/replay/reenc/bf16-calligraphy-b2036e4c/token_ids.json",
+    "tokens": 8347,
+    "ends_with_eos": true,
+    "fires_at": null,
+    "period": null
+   },
+   {
+    "file": "wt2/integrate/runs/replay/reenc/bf16-charts-010e8a68/token_ids.json",
+    "tokens": 1459,
+    "ends_with_eos": true,
+    "fires_at": null,
+    "period": null
+   },
+   {
+    "file": "wt2/integrate/runs/replay/reenc/bf16-charts-19b91e6d/token_ids.json",
+    "tokens": 684,
+    "ends_with_eos": true,
+    "fires_at": null,
+    "period": null
+   },
+   {
+    "file": "wt2/integrate/runs/replay/reenc/bf16-charts-19e595f4/token_ids.json",
+    "tokens": 802,
+    "ends_with_eos": true,
+    "fires_at": null,
+    "period": null
+   },
+   {
+    "file": "wt2/integrate/runs/replay/reenc/bf16-nature/token_ids.json",
+    "tokens": 30000,
+    "ends_with_eos": false,
+    "fires_at": null,
+    "period": null
+   },
+   {
+    "file": "wt2/integrate/runs/replay/reenc/bf16-people-e9843df0/token_ids.json",
+    "tokens": 12340,
+    "ends_with_eos": true,
+    "fires_at": null,
+    "period": null
+   },
+   {
+    "file": "wt2/integrate/runs/replay/reenc/bf16-scenes-b889a604/token_ids.json",
+    "tokens": 10117,
+    "ends_with_eos": true,
+    "fires_at": null,
+    "period": null
+   },
+   {
+    "file": "wt2/integrate/runs/replay/reenc/bf16-science-364cf011/token_ids.json",
+    "tokens": 3242,
+    "ends_with_eos": true,
+    "fires_at": null,
+    "period": null
+   },
+   {
+    "file": "wt2/integrate/runs/replay/reenc/fp32-architecture-6e8bdc68/token_ids.json",
+    "tokens": 869,
+    "ends_with_eos": true,
+    "fires_at": null,
+    "period": null
+   },
+   {
+    "file": "wt2/integrate/runs/replay/reenc/fp32-architecture-bc5b09f1/token_ids.json",
+    "tokens": 1960,
+    "ends_with_eos": true,
+    "fires_at": null,
+    "period": null
+   },
+   {
+    "file": "wt2/integrate/runs/replay/reenc/fp32-cad-212c653c/token_ids.json",
+    "tokens": 3151,
+    "ends_with_eos": true,
+    "fires_at": null,
+    "period": null
+   },
+   {
+    "file": "wt2/integrate/runs/replay/reenc/fp32-cad-9814b04d/token_ids.json",
+    "tokens": 769,
+    "ends_with_eos": true,
+    "fires_at": null,
+    "period": null
+   },
+   {
+    "file": "wt2/integrate/runs/replay/reenc/fp32-calligraphy-b2036e4c/token_ids.json",
+    "tokens": 7536,
+    "ends_with_eos": true,
+    "fires_at": null,
+    "period": null
+   },
+   {
+    "file": "wt2/integrate/runs/replay/reenc/fp32-charts-010e8a68/token_ids.json",
+    "tokens": 1524,
+    "ends_with_eos": true,
+    "fires_at": null,
+    "period": null
+   },
+   {
+    "file": "wt2/integrate/runs/replay/reenc/fp32-charts-19b91e6d/token_ids.json",
+    "tokens": 651,
+    "ends_with_eos": true,
+    "fires_at": null,
+    "period": null
+   },
+   {
+    "file": "wt2/integrate/runs/replay/reenc/fp32-charts-19e595f4/token_ids.json",
+    "tokens": 757,
+    "ends_with_eos": true,
+    "fires_at": null,
+    "period": null
+   },
+   {
+    "file": "wt2/integrate/runs/replay/reenc/fp32-nature/token_ids.json",
+    "tokens": 30000,
+    "ends_with_eos": false,
+    "fires_at": null,
+    "period": null
+   },
+   {
+    "file": "wt2/integrate/runs/replay/reenc/fp32-people-e9843df0/token_ids.json",
+    "tokens": 12374,
+    "ends_with_eos": true,
+    "fires_at": null,
+    "period": null
+   },
+   {
+    "file": "wt2/integrate/runs/replay/reenc/fp32-prepared-calligraphy-b2036e4c/token_ids.json",
+    "tokens": 8827,
+    "ends_with_eos": true,
+    "fires_at": null,
+    "period": null
+   },
+   {
+    "file": "wt2/integrate/runs/replay/reenc/fp32-prepared-charts-19e595f4/token_ids.json",
+    "tokens": 757,
+    "ends_with_eos": true,
+    "fires_at": null,
+    "period": null
+   },
+   {
+    "file": "wt2/integrate/runs/replay/reenc/fp32-prepared-nature/token_ids.json",
+    "tokens": 30000,
+    "ends_with_eos": false,
+    "fires_at": 11568,
+    "period": 4,
+    "cycle": [
+     223,
+     18,
+     223,
+     30910
+    ]
+   },
+   {
+    "file": "wt2/integrate/runs/replay/reenc/fp32-prepared-people-e9843df0/token_ids.json",
+    "tokens": 11717,
+    "ends_with_eos": true,
+    "fires_at": null,
+    "period": null
+   },
+   {
+    "file": "wt2/integrate/runs/replay/reenc/fp32-prepared-scenes-b889a604/token_ids.json",
+    "tokens": 8076,
+    "ends_with_eos": true,
+    "fires_at": null,
+    "period": null
+   },
+   {
+    "file": "wt2/integrate/runs/replay/reenc/fp32-scenes-b889a604/token_ids.json",
+    "tokens": 8289,
+    "ends_with_eos": true,
+    "fires_at": null,
+    "period": null
+   },
+   {
+    "file": "wt2/integrate/runs/replay/reenc/fp32-science-364cf011/token_ids.json",
+    "tokens": 3214,
+    "ends_with_eos": true,
+    "fires_at": null,
+    "period": null
+   }
+  ]
+ },
+ "decision": "plan 10 N6: on by default only if the guard fires on no output that finished by itself, greedy and sampled. It fires on none of the finished files (summary), so kLoopGuardDefault is true from 0.2.0"
 }

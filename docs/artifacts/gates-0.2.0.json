@@ -1,0 +1,2862 @@
+{
+ "schema": "unlimited_svg.gates-0.2.0.v1",
+ "paths": "relative to the qualification scratch directory /var/tmp/gufo-unlimited-svg on the compute host",
+ "gate_d": {
+  "run": "wt2/integrate/runs/1/d-tf (teacher-forced, stages) and runs/1/d-free; reference ref2/cad-9814b04d-fp32",
+  "log": "wt2/integrate/logs/1/d-compare.log",
+  "status": "pass",
+  "gates": [
+   {
+    "gate": "input_embeds exact",
+    "status": "pass",
+    "requirement": "bit-identical",
+    "value": "1356800/1356800"
+   },
+   {
+    "gate": "D layer.0.attn_out relative L2",
+    "status": "pass",
+    "requirement": "<= 0.0001",
+    "value": 8.316515234304592e-06
+   },
+   {
+    "gate": "D layer.0.mlp_out relative L2",
+    "status": "pass",
+    "requirement": "<= 0.0001",
+    "value": 1.829389412934911e-05
+   },
+   {
+    "gate": "D layer.0.out relative L2",
+    "status": "pass",
+    "requirement": "<= 0.0001",
+    "value": 8.234759756720784e-06
+   },
+   {
+    "gate": "D layer.1.attn_out relative L2",
+    "status": "pass",
+    "requirement": "<= 0.0001",
+    "value": 1.8804414164392463e-05
+   },
+   {
+    "gate": "D layer.1.mlp_out relative L2",
+    "status": "pass",
+    "requirement": "<= 0.0001",
+    "value": 6.900525347527448e-06
+   },
+   {
+    "gate": "D layer.1.out relative L2",
+    "status": "pass",
+    "requirement": "<= 0.0001",
+    "value": 7.717614096533003e-06
+   },
+   {
+    "gate": "D layer.2.attn_out relative L2",
+    "status": "not_evaluated",
+    "requirement": "<= 0.0001",
+    "value": "the reference has no such tensor"
+   },
+   {
+    "gate": "D layer.2.mlp_out relative L2",
+    "status": "not_evaluated",
+    "requirement": "<= 0.0001",
+    "value": "the reference has no such tensor"
+   },
+   {
+    "gate": "D layer.2.out relative L2",
+    "status": "pass",
+    "requirement": "<= 0.0001",
+    "value": 7.82917858117789e-06
+   },
+   {
+    "gate": "D layer.3.attn_out relative L2",
+    "status": "not_evaluated",
+    "requirement": "<= 0.0001",
+    "value": "the reference has no such tensor"
+   },
+   {
+    "gate": "D layer.3.mlp_out relative L2",
+    "status": "not_evaluated",
+    "requirement": "<= 0.0001",
+    "value": "the reference has no such tensor"
+   },
+   {
+    "gate": "D layer.3.out relative L2",
+    "status": "pass",
+    "requirement": "<= 0.0001",
+    "value": 7.86572883439355e-06
+   },
+   {
+    "gate": "D layer.4.attn_out relative L2",
+    "status": "not_evaluated",
+    "requirement": "<= 0.0001",
+    "value": "the reference has no such tensor"
+   },
+   {
+    "gate": "D layer.4.mlp_out relative L2",
+    "status": "not_evaluated",
+    "requirement": "<= 0.0001",
+    "value": "the reference has no such tensor"
+   },
+   {
+    "gate": "D layer.4.out relative L2",
+    "status": "pass",
+    "requirement": "<= 0.0001",
+    "value": 7.973185722784196e-06
+   },
+   {
+    "gate": "D layer.5.attn_out relative L2",
+    "status": "not_evaluated",
+    "requirement": "<= 0.0001",
+    "value": "the reference has no such tensor"
+   },
+   {
+    "gate": "D layer.5.mlp_out relative L2",
+    "status": "not_evaluated",
+    "requirement": "<= 0.0001",
+    "value": "the reference has no such tensor"
+   },
+   {
+    "gate": "D layer.5.out relative L2",
+    "status": "pass",
+    "requirement": "<= 0.0001",
+    "value": 7.78206453982656e-06
+   },
+   {
+    "gate": "D layer.6.attn_out relative L2",
+    "status": "not_evaluated",
+    "requirement": "<= 0.0001",
+    "value": "the reference has no such tensor"
+   },
+   {
+    "gate": "D layer.6.mlp_out relative L2",
+    "status": "not_evaluated",
+    "requirement": "<= 0.0001",
+    "value": "the reference has no such tensor"
+   },
+   {
+    "gate": "D layer.6.out relative L2",
+    "status": "pass",
+    "requirement": "<= 0.0001",
+    "value": 6.795621956803795e-06
+   },
+   {
+    "gate": "D layer.7.attn_out relative L2",
+    "status": "not_evaluated",
+    "requirement": "<= 0.0001",
+    "value": "the reference has no such tensor"
+   },
+   {
+    "gate": "D layer.7.mlp_out relative L2",
+    "status": "not_evaluated",
+    "requirement": "<= 0.0001",
+    "value": "the reference has no such tensor"
+   },
+   {
+    "gate": "D layer.7.out relative L2",
+    "status": "pass",
+    "requirement": "<= 0.0001",
+    "value": 8.689554723700205e-06
+   },
+   {
+    "gate": "D layer.8.attn_out relative L2",
+    "status": "not_evaluated",
+    "requirement": "<= 0.0001",
+    "value": "the reference has no such tensor"
+   },
+   {
+    "gate": "D layer.8.mlp_out relative L2",
+    "status": "not_evaluated",
+    "requirement": "<= 0.0001",
+    "value": "the reference has no such tensor"
+   },
+   {
+    "gate": "D layer.8.out relative L2",
+    "status": "pass",
+    "requirement": "<= 0.0001",
+    "value": 9.557175561763935e-06
+   },
+   {
+    "gate": "D layer.9.attn_out relative L2",
+    "status": "not_evaluated",
+    "requirement": "<= 0.0001",
+    "value": "the reference has no such tensor"
+   },
+   {
+    "gate": "D layer.9.mlp_out relative L2",
+    "status": "not_evaluated",
+    "requirement": "<= 0.0001",
+    "value": "the reference has no such tensor"
+   },
+   {
+    "gate": "D layer.9.out relative L2",
+    "status": "pass",
+    "requirement": "<= 0.0001",
+    "value": 1.0054296499591556e-05
+   },
+   {
+    "gate": "D layer.10.attn_out relative L2",
+    "status": "not_evaluated",
+    "requirement": "<= 0.0001",
+    "value": "the reference has no such tensor"
+   },
+   {
+    "gate": "D layer.10.mlp_out relative L2",
+    "status": "not_evaluated",
+    "requirement": "<= 0.0001",
+    "value": "the reference has no such tensor"
+   },
+   {
+    "gate": "D layer.10.out relative L2",
+    "status": "pass",
+    "requirement": "<= 0.0001",
+    "value": 1.0021984978648695e-05
+   },
+   {
+    "gate": "D layer.11.attn_out relative L2",
+    "status": "not_evaluated",
+    "requirement": "<= 0.0001",
+    "value": "the reference has no such tensor"
+   },
+   {
+    "gate": "D layer.11.mlp_out relative L2",
+    "status": "not_evaluated",
+    "requirement": "<= 0.0001",
+    "value": "the reference has no such tensor"
+   },
+   {
+    "gate": "D layer.11.out relative L2",
+    "status": "pass",
+    "requirement": "<= 0.0001",
+    "value": 1.5348185674488598e-05
+   },
+   {
+    "gate": "D final_norm relative L2",
+    "status": "pass",
+    "requirement": "<= 0.0001",
+    "value": 1.467835214730632e-05
+   },
+   {
+    "gate": "D logits relative L2",
+    "status": "pass",
+    "requirement": "<= 0.0001",
+    "value": 9.478881672722306e-06
+   },
+   {
+    "gate": "D logits_step1 relative L2",
+    "status": "pass",
+    "requirement": "<= 0.0001",
+    "value": 1.4454764553864288e-05
+   },
+   {
+    "gate": "D logits_step2 relative L2",
+    "status": "pass",
+    "requirement": "<= 0.0001",
+    "value": 1.1647947834152181e-05
+   },
+   {
+    "gate": "D logits_step3 relative L2",
+    "status": "pass",
+    "requirement": "<= 0.0001",
+    "value": 1.290036882440463e-06
+   },
+   {
+    "gate": "D logits_step4 relative L2",
+    "status": "pass",
+    "requirement": "<= 0.0001",
+    "value": 6.883816632701291e-06
+   },
+   {
+    "gate": "D logits_step5 relative L2",
+    "status": "pass",
+    "requirement": "<= 0.0001",
+    "value": 3.944959927906826e-06
+   },
+   {
+    "gate": "D logits_step6 relative L2",
+    "status": "pass",
+    "requirement": "<= 0.0001",
+    "value": 2.403848759229263e-06
+   },
+   {
+    "gate": "D logits_step7 relative L2",
+    "status": "pass",
+    "requirement": "<= 0.0001",
+    "value": 2.501521510458229e-06
+   },
+   {
+    "gate": "D router ids identical",
+    "status": "pass",
+    "requirement": "every row's top-k set",
+    "value": {
+     "rows_identical": 11660,
+     "rows": 11660,
+     "missing_layers": []
+    }
+   },
+   {
+    "gate": "D argmax step 0",
+    "status": "pass",
+    "requirement": "reference id",
+    "value": {
+     "ours": 127993,
+     "expected": 127993
+    }
+   },
+   {
+    "gate": "D argmax step 1",
+    "status": "pass",
+    "requirement": "reference id",
+    "value": {
+     "ours": 126942,
+     "expected": 126942
+    }
+   },
+   {
+    "gate": "D argmax step 2",
+    "status": "pass",
+    "requirement": "reference id",
+    "value": {
+     "ours": 6900,
+     "expected": 6900
+    }
+   },
+   {
+    "gate": "D argmax step 3",
+    "status": "pass",
+    "requirement": "reference id",
+    "value": {
+     "ours": 2272,
+     "expected": 2272
+    }
+   },
+   {
+    "gate": "D argmax step 4",
+    "status": "pass",
+    "requirement": "reference id",
+    "value": {
+     "ours": 4771,
+     "expected": 4771
+    }
+   },
+   {
+    "gate": "D argmax step 5",
+    "status": "pass",
+    "requirement": "reference id",
+    "value": {
+     "ours": 8396,
+     "expected": 8396
+    }
+   },
+   {
+    "gate": "D argmax step 6",
+    "status": "pass",
+    "requirement": "reference id",
+    "value": {
+     "ours": 21,
+     "expected": 21
+    }
+   },
+   {
+    "gate": "D argmax step 7",
+    "status": "pass",
+    "requirement": "reference id",
+    "value": {
+     "ours": 3964,
+     "expected": 3964
+    }
+   },
+   {
+    "gate": "D teacher-forced agreement",
+    "status": "pass",
+    "requirement": ">= 99.9%",
+    "value": {
+     "agreement": 1,
+     "first_disagreement": null
+    }
+   },
+   {
+    "gate": "D free run",
+    "status": "pass",
+    "requirement": "identical, or first difference at a logit margin < 0.0001",
+    "value": {
+     "ours": 770,
+     "reference": 770,
+     "first_difference": null
+    }
+   }
+  ]
+ },
+ "gate_v": {
+  "run": "wt2/integrate/runs/1/v-dump; reference ref2/cad-9814b04d-fp32/tensors",
+  "log": "wt2/integrate/logs/1/v-compare.log",
+  "status": "pass",
+  "gates": [
+   {
+    "gate": "pixels exact",
+    "status": "pass",
+    "requirement": "bit-identical",
+    "value": "12582912/12582912"
+   },
+   {
+    "gate": "V sam_out",
+    "status": "pass",
+    "requirement": "relative L2 <= 0.001 and median row relative error <= 0.001",
+    "value": {
+     "relative_l2": 2.7353140238147127e-06,
+     "median_row_relative": 2.274889387073605e-06,
+     "max_row_relative": 2.07168374824611e-05,
+     "target_1e-5_met": true
+    }
+   },
+   {
+    "gate": "V clip_out",
+    "status": "pass",
+    "requirement": "relative L2 <= 0.001 and median row relative error <= 0.001",
+    "value": {
+     "relative_l2": 6.301254349113206e-05,
+     "median_row_relative": 3.6743264431092774e-06,
+     "max_row_relative": 0.0017865005466536923,
+     "target_1e-5_met": false
+    }
+   },
+   {
+    "gate": "V projected",
+    "status": "pass",
+    "requirement": "relative L2 <= 0.001 and median row relative error <= 0.001",
+    "value": {
+     "relative_l2": 5.902000196142136e-05,
+     "median_row_relative": 2.974915736377493e-06,
+     "max_row_relative": 0.0018627689282503,
+     "target_1e-5_met": false
+    }
+   },
+   {
+    "gate": "V image_rows",
+    "status": "pass",
+    "requirement": "relative L2 <= 0.001 and median row relative error <= 0.001",
+    "value": {
+     "relative_l2": 5.9010869330768205e-05,
+     "median_row_relative": 2.925544965584346e-06,
+     "max_row_relative": 0.0018627689282503,
+     "target_1e-5_met": false
+    }
+   },
+   {
+    "gate": "SAM position table",
+    "status": "reported",
+    "requirement": "FP32 sum, not gated",
+    "value": {
+     "identical": 1.0,
+     "max_abs": 0.0,
+     "relative_l2": 0.0
+    }
+   },
+   {
+    "gate": "CLIP position table",
+    "status": "reported",
+    "requirement": "FP32 sum, not gated",
+    "value": {
+     "identical": 1.0,
+     "max_abs": 0.0,
+     "relative_l2": 0.0
+    }
+   }
+  ]
+ },
+ "gate_r": {
+  "ids": [
+   "charts-19e595f4",
+   "cad-9814b04d",
+   "architecture-6e8bdc68",
+   "charts-19b91e6d",
+   "charts-010e8a68",
+   "architecture-bc5b09f1",
+   "science-364cf011",
+   "cad-212c653c"
+  ],
+  "requirement": {
+   "valid": "8/8",
+   "psnr_in_at_least": 17.416,
+   "psnr_pub_at_least": 17.353,
+   "from": "max(0.1.0 + 1.0, PyTorch FP32 - 0.7) per metric (rubric.json short8_summary)"
+  },
+  "means_psnr_in_pub": {
+   "pytorch-bf16": [
+    16.038,
+    16.036
+   ],
+   "pytorch-fp32": [
+    17.848,
+    18.011
+   ],
+   "ext-0.1.0": [
+    16.416,
+    16.354
+   ],
+   "bf16": [
+    16.498,
+    16.502
+   ],
+   "fp32": [
+    17.848,
+    18.011
+   ]
+  },
+  "valid": {
+   "pytorch-fp32": "8/8",
+   "ext-0.1.0": "8/8",
+   "bf16": "8/8",
+   "fp32": "8/8"
+  },
+  "paired_vs_ext_0.1.0": {
+   "fp32": [
+    [
+     1.432,
+     0.776
+    ],
+    [
+     1.657,
+     0.731
+    ]
+   ],
+   "bf16": [
+    [
+     0.082,
+     0.082
+    ],
+    [
+     0.148,
+     0.148
+    ]
+   ]
+  },
+  "paired_vs_pytorch_fp32": {
+   "fp32": [
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ]
+   ]
+  },
+  "scores": "wt2/integrate/runs/scores.json (h/score-all.sh; logs/score-all-N.out); tables wt2/integrate/runs/tables/short8.md",
+  "result": "pass"
+ },
+ "gate_p": {
+  "reference": "ref2/outputs-fp32 (PyTorch FP32 greedy); nature-1056d11e excluded (the reference does not finish)",
+  "tool": "h/gate_p.py: decoded reference ids against our served text; the margin is the reference's top-1 minus top-2 at the first diverging step (steps.npz)",
+  "files": [
+   "wt2/integrate/runs/early/gate-p-original.json",
+   "wt2/integrate/runs/gate-p/fp32-prepared.json"
+  ],
+  "inputs": {
+   "charts-19e595f4": {
+    "run": "runs/rubric/fp32/charts-19e595f4",
+    "reference_ids": 758,
+    "reference_text_chars": 2406,
+    "ours_text_chars": 2406,
+    "ours_finish_reason": "stop",
+    "status": "identical",
+    "input_sent": "original file"
+   },
+   "cad-9814b04d": {
+    "run": "runs/rubric/fp32/cad-9814b04d",
+    "reference_ids": 770,
+    "reference_text_chars": 2654,
+    "ours_text_chars": 2654,
+    "ours_finish_reason": "stop",
+    "status": "identical",
+    "input_sent": "original file"
+   },
+   "architecture-6e8bdc68": {
+    "run": "runs/rubric/fp32/architecture-6e8bdc68",
+    "reference_ids": 870,
+    "reference_text_chars": 2901,
+    "ours_text_chars": 2901,
+    "ours_finish_reason": "stop",
+    "status": "identical",
+    "input_sent": "original file"
+   },
+   "charts-19b91e6d": {
+    "run": "runs/rubric/fp32/charts-19b91e6d",
+    "reference_ids": 652,
+    "reference_text_chars": 1798,
+    "ours_text_chars": 1798,
+    "ours_finish_reason": "stop",
+    "status": "identical",
+    "input_sent": "original file"
+   },
+   "charts-010e8a68": {
+    "run": "runs/rubric/fp32/charts-010e8a68",
+    "reference_ids": 1525,
+    "reference_text_chars": 5026,
+    "ours_text_chars": 5026,
+    "ours_finish_reason": "stop",
+    "status": "identical",
+    "input_sent": "original file"
+   },
+   "architecture-bc5b09f1": {
+    "run": "runs/rubric/fp32/architecture-bc5b09f1",
+    "reference_ids": 1961,
+    "reference_text_chars": 6268,
+    "ours_text_chars": 6268,
+    "ours_finish_reason": "stop",
+    "status": "identical",
+    "input_sent": "original file"
+   },
+   "science-364cf011": {
+    "run": "runs/rubric/fp32/science-364cf011",
+    "reference_ids": 3215,
+    "reference_text_chars": 8409,
+    "ours_text_chars": 8409,
+    "ours_finish_reason": "stop",
+    "status": "identical",
+    "input_sent": "original file"
+   },
+   "cad-212c653c": {
+    "run": "runs/rubric/fp32/cad-212c653c",
+    "reference_ids": 3152,
+    "reference_text_chars": 10181,
+    "ours_text_chars": 10181,
+    "ours_finish_reason": "stop",
+    "status": "identical",
+    "input_sent": "original file"
+   },
+   "calligraphy-b2036e4c": {
+    "run": "runs/rubric/fp32-prepared/calligraphy-b2036e4c",
+    "reference_ids": 8077,
+    "reference_text_chars": 18711,
+    "ours_text_chars": 20565,
+    "ours_finish_reason": "stop",
+    "status": "diverges",
+    "first_divergence_step": 6900,
+    "common_prefix_chars": 15799,
+    "reference_margin_at_divergence": 6.866455078125e-05,
+    "bug_flag": false,
+    "input_sent": "prepared.png (the reference's own pixels; N7 run)",
+    "original_jpeg_decoded_by_gufo": {
+     "status": "diverges",
+     "first_divergence_step": 131,
+     "reference_margin_at_divergence": 0.004444122314453125
+    }
+   },
+   "people-e9843df0": {
+    "run": "runs/rubric/fp32-prepared/people-e9843df0",
+    "reference_ids": 11048,
+    "reference_text_chars": 30960,
+    "ours_text_chars": 32472,
+    "ours_finish_reason": "stop",
+    "status": "diverges",
+    "first_divergence_step": 3312,
+    "common_prefix_chars": 10905,
+    "reference_margin_at_divergence": 0.0001373291015625,
+    "bug_flag": false,
+    "input_sent": "prepared.png (the reference's own pixels; N7 run)",
+    "original_jpeg_decoded_by_gufo": {
+     "status": "diverges",
+     "first_divergence_step": 140,
+     "reference_margin_at_divergence": 0.010622024536132812
+    }
+   },
+   "scenes-b889a604": {
+    "run": "runs/rubric/fp32-prepared/scenes-b889a604",
+    "reference_ids": 9040,
+    "reference_text_chars": 23371,
+    "ours_text_chars": 21156,
+    "ours_finish_reason": "stop",
+    "status": "diverges",
+    "first_divergence_step": 1230,
+    "common_prefix_chars": 3722,
+    "reference_margin_at_divergence": 1.52587890625e-05,
+    "bug_flag": false,
+    "input_sent": "prepared.png (the reference's own pixels; N7 run)",
+    "original_jpeg_decoded_by_gufo": {
+     "status": "diverges",
+     "first_divergence_step": 385,
+     "reference_margin_at_divergence": 0.014873504638671875
+    }
+   }
+  },
+  "bug_flags": 0
+ },
+ "gate_s": {
+  "method": "T11: sample diagram, context 32768, 31708 tokens, EOS ignored; rate at N = 500 / (t[N] - t[N-500]) (h/t11_rates.py); peak = the process's amdgpu fdinfo gtt+vram (i1/drm_peak.sh)",
+  "0.1.0": {
+   "tokens": 31708,
+   "ttft_ms": 2046.3,
+   "rate_at": {
+    "2000": 93.3,
+    "4000": 79.4,
+    "8000": 61.3,
+    "12000": 49.5,
+    "16000": 41.5,
+    "31500": 25.6
+   },
+   "peak_kib": 11367036,
+   "run": "runs/t11"
+  },
+  "fp32": {
+   "tokens": 31708,
+   "ttft_ms": 5261.7,
+   "rate_at": {
+    "2000": 99.3,
+    "4000": 91.1,
+    "8000": 80.5,
+    "12000": 59.9,
+    "16000": 52.4,
+    "31500": 32.5
+   },
+   "peak_kib": 13295928,
+   "peak_bytes": 13615030272,
+   "claim_bytes": 13020103572,
+   "peak_over_claim": 1.046,
+   "run": "wt2/integrate/runs/1/t11-fp32",
+   "log": "wt2/integrate/logs/chain-s-1.out"
+  },
+  "bf16": {
+   "tokens": 31708,
+   "ttft_ms": 2632.5,
+   "rate_at": {
+    "2000": 103.9,
+    "4000": 96.0,
+    "8000": 85.6,
+    "12000": 71.3,
+    "16000": 65.0,
+    "31500": 39.8
+   },
+   "peak_kib": 11367172,
+   "peak_bytes": 11639984128,
+   "claim_bytes": 11033740372,
+   "peak_over_claim": 1.055,
+   "run": "wt2/integrate/runs/1/t11-bf16",
+   "log": "wt2/integrate/logs/chain-s-1.out"
+  },
+  "fp32_requirement": {
+   "2000": 93.3,
+   "8000": 61.3,
+   "16000": 37.35,
+   "31500": 23.04
+  },
+  "fp32_result": "pass",
+  "bf16_result": "pass"
+ },
+ "long_inputs": {
+  "calligraphy-b2036e4c": {
+   "fp32": {
+    "tokens": 7537,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "response.json",
+    "finish_reason": "stop",
+    "wall_seconds": 83.833,
+    "server_ttft_seconds": 4.2559,
+    "server_decode_tps": 94.73,
+    "raster": {
+     "vs_input": {
+      "psnr_db": 21.198,
+      "ssim_gray": 0.88615,
+      "mse": 493.437
+     },
+     "vs_published": {
+      "psnr_db": 20.324,
+      "ssim_gray": 0.89592,
+      "mse": 603.561
+     },
+     "dup_ids_renamed": 0
+    }
+   },
+   "bf16": {
+    "tokens": 8348,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "response.json",
+    "finish_reason": "stop",
+    "wall_seconds": 100.317,
+    "server_ttft_seconds": 2.8728,
+    "server_decode_tps": 85.6932,
+    "raster": {
+     "vs_input": {
+      "psnr_db": 21.374,
+      "ssim_gray": 0.89153,
+      "mse": 473.839
+     },
+     "vs_published": {
+      "psnr_db": 20.495,
+      "ssim_gray": 0.90508,
+      "mse": 580.191
+     },
+     "dup_ids_renamed": 0
+    }
+   },
+   "pytorch-fp32": {
+    "tokens": 8077,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "token_ids.json",
+    "raster": {
+     "vs_input": {
+      "psnr_db": 21.153,
+      "ssim_gray": 0.88562,
+      "mse": 498.633
+     },
+     "vs_published": {
+      "psnr_db": 20.188,
+      "ssim_gray": 0.89331,
+      "mse": 622.767
+     },
+     "dup_ids_renamed": 4
+    }
+   },
+   "pytorch-bf16": {
+    "tokens": 8484,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "token_ids.json",
+    "raster": {
+     "vs_input": {
+      "psnr_db": 20.373,
+      "ssim_gray": 0.88312,
+      "mse": 596.733
+     },
+     "vs_published": {
+      "psnr_db": 19.599,
+      "ssim_gray": 0.89528,
+      "mse": 713.214
+     },
+     "dup_ids_renamed": 1
+    }
+   },
+   "fp32-t05-s1": {
+    "tokens": 8284,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "token_ids.json",
+    "raster": {
+     "vs_input": {
+      "psnr_db": 20.922,
+      "ssim_gray": 0.88804,
+      "mse": 525.844
+     },
+     "vs_published": {
+      "psnr_db": 19.947,
+      "ssim_gray": 0.90068,
+      "mse": 658.21
+     },
+     "dup_ids_renamed": 0
+    }
+   },
+   "fp32-t05-s2": {
+    "tokens": 6139,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "token_ids.json",
+    "raster": {
+     "vs_input": {
+      "psnr_db": 20.888,
+      "ssim_gray": 0.89324,
+      "mse": 529.958
+     },
+     "vs_published": {
+      "psnr_db": 20.146,
+      "ssim_gray": 0.90739,
+      "mse": 628.776
+     },
+     "dup_ids_renamed": 0
+    }
+   },
+   "fp32-t05-s3": {
+    "tokens": 6979,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "token_ids.json",
+    "raster": {
+     "vs_input": {
+      "psnr_db": 21.714,
+      "ssim_gray": 0.90841,
+      "mse": 438.191
+     },
+     "vs_published": {
+      "psnr_db": 20.667,
+      "ssim_gray": 0.91847,
+      "mse": 557.691
+     },
+     "dup_ids_renamed": 0
+    }
+   }
+  },
+  "people-e9843df0": {
+   "fp32": {
+    "tokens": 12375,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "response.json",
+    "finish_reason": "stop",
+    "wall_seconds": 149.142,
+    "server_ttft_seconds": 3.903,
+    "server_decode_tps": 85.2212,
+    "raster": {
+     "vs_input": {
+      "psnr_db": 19.9,
+      "ssim_gray": 0.76207,
+      "mse": 665.409
+     },
+     "vs_published": {
+      "psnr_db": 23.222,
+      "ssim_gray": 0.93502,
+      "mse": 309.641
+     },
+     "dup_ids_renamed": 5
+    }
+   },
+   "bf16": {
+    "tokens": 12341,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "response.json",
+    "finish_reason": "stop",
+    "wall_seconds": 158.626,
+    "server_ttft_seconds": 2.8184,
+    "server_decode_tps": 79.2306,
+    "raster": {
+     "vs_input": {
+      "psnr_db": 20.134,
+      "ssim_gray": 0.77317,
+      "mse": 630.487
+     },
+     "vs_published": {
+      "psnr_db": 22.557,
+      "ssim_gray": 0.7736,
+      "mse": 360.904
+     },
+     "dup_ids_renamed": 4
+    }
+   },
+   "pytorch-fp32": {
+    "tokens": 11048,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "token_ids.json",
+    "raster": {
+     "vs_input": {
+      "psnr_db": 19.782,
+      "ssim_gray": 0.70421,
+      "mse": 683.735
+     },
+     "vs_published": {
+      "psnr_db": 23.635,
+      "ssim_gray": 0.89521,
+      "mse": 281.565
+     },
+     "dup_ids_renamed": 4
+    }
+   },
+   "pytorch-bf16": {
+    "tokens": 10969,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "token_ids.json",
+    "raster": {
+     "vs_input": {
+      "psnr_db": 20.146,
+      "ssim_gray": 0.70858,
+      "mse": 628.724
+     },
+     "vs_published": {
+      "psnr_db": 22.883,
+      "ssim_gray": 0.725,
+      "mse": 334.823
+     },
+     "dup_ids_renamed": 5
+    }
+   },
+   "fp32-t05-s1": {
+    "tokens": 11011,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "token_ids.json",
+    "raster": {
+     "vs_input": {
+      "psnr_db": 20.142,
+      "ssim_gray": 0.71699,
+      "mse": 629.378
+     },
+     "vs_published": {
+      "psnr_db": 22.867,
+      "ssim_gray": 0.75923,
+      "mse": 336.054
+     },
+     "dup_ids_renamed": 5
+    }
+   },
+   "fp32-t05-s2": {
+    "tokens": 11925,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "token_ids.json",
+    "raster": {
+     "vs_input": {
+      "psnr_db": 20.017,
+      "ssim_gray": 0.77786,
+      "mse": 647.717
+     },
+     "vs_published": {
+      "psnr_db": 23.26,
+      "ssim_gray": 0.91896,
+      "mse": 306.924
+     },
+     "dup_ids_renamed": 3
+    }
+   },
+   "fp32-t05-s3": {
+    "tokens": 13138,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "token_ids.json",
+    "raster": {
+     "vs_input": {
+      "psnr_db": 19.379,
+      "ssim_gray": 0.72422,
+      "mse": 750.215
+     },
+     "vs_published": {
+      "psnr_db": 21.503,
+      "ssim_gray": 0.73545,
+      "mse": 460.01
+     },
+     "dup_ids_renamed": 2
+    }
+   }
+  },
+  "scenes-b889a604": {
+   "fp32": {
+    "tokens": 8290,
+    "eos": true,
+    "xml_valid": false,
+    "completion_from": "response.json",
+    "finish_reason": "stop",
+    "wall_seconds": 97.336,
+    "server_ttft_seconds": 4.4584,
+    "server_decode_tps": 89.3269
+   },
+   "bf16": {
+    "tokens": 10118,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "response.json",
+    "finish_reason": "stop",
+    "wall_seconds": 126.731,
+    "server_ttft_seconds": 2.4702,
+    "server_decode_tps": 81.4527,
+    "raster": {
+     "vs_input": {
+      "psnr_db": 17.715,
+      "ssim_gray": 0.52442,
+      "mse": 1100.506
+     },
+     "vs_published": {
+      "psnr_db": 19.561,
+      "ssim_gray": 0.77404,
+      "mse": 719.498
+     },
+     "dup_ids_renamed": 0
+    }
+   },
+   "pytorch-fp32": {
+    "tokens": 9040,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "token_ids.json",
+    "raster": {
+     "vs_input": {
+      "psnr_db": 17.574,
+      "ssim_gray": 0.52836,
+      "mse": 1136.848
+     },
+     "vs_published": {
+      "psnr_db": 19.039,
+      "ssim_gray": 0.787,
+      "mse": 811.389
+     },
+     "dup_ids_renamed": 0
+    }
+   },
+   "pytorch-bf16": {
+    "tokens": 9883,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "token_ids.json",
+    "raster": {
+     "vs_input": {
+      "psnr_db": 16.997,
+      "ssim_gray": 0.52159,
+      "mse": 1298.29
+     },
+     "vs_published": {
+      "psnr_db": 18.536,
+      "ssim_gray": 0.77115,
+      "mse": 910.829
+     },
+     "dup_ids_renamed": 0
+    }
+   },
+   "fp32-t05-s1": {
+    "tokens": 9382,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "token_ids.json",
+    "raster": {
+     "vs_input": {
+      "psnr_db": 17.71,
+      "ssim_gray": 0.52978,
+      "mse": 1101.86
+     },
+     "vs_published": {
+      "psnr_db": 19.363,
+      "ssim_gray": 0.7819,
+      "mse": 753.048
+     },
+     "dup_ids_renamed": 0
+    }
+   },
+   "fp32-t05-s2": {
+    "tokens": 10739,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "token_ids.json",
+    "raster": {
+     "vs_input": {
+      "psnr_db": 18.009,
+      "ssim_gray": 0.53586,
+      "mse": 1028.545
+     },
+     "vs_published": {
+      "psnr_db": 20.379,
+      "ssim_gray": 0.80108,
+      "mse": 595.884
+     },
+     "dup_ids_renamed": 0
+    }
+   },
+   "fp32-t05-s3": {
+    "tokens": 10999,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "token_ids.json",
+    "raster": {
+     "vs_input": {
+      "psnr_db": 17.912,
+      "ssim_gray": 0.52006,
+      "mse": 1051.725
+     },
+     "vs_published": {
+      "psnr_db": 19.416,
+      "ssim_gray": 0.75878,
+      "mse": 743.783
+     },
+     "dup_ids_renamed": 0
+    }
+   }
+  },
+  "nature-1056d11e": {
+   "fp32": {
+    "tokens": 30000,
+    "eos": false,
+    "xml_valid": false,
+    "completion_from": "response.json",
+    "finish_reason": "length",
+    "wall_seconds": 803.422,
+    "server_ttft_seconds": 6.3876,
+    "server_decode_tps": 37.6951
+   },
+   "bf16": {
+    "tokens": 30000,
+    "eos": false,
+    "xml_valid": false,
+    "completion_from": "response.json",
+    "finish_reason": "length",
+    "wall_seconds": 479.704,
+    "server_ttft_seconds": 2.3746,
+    "server_decode_tps": 62.8618
+   },
+   "pytorch-fp32": {
+    "status": "missing"
+   },
+   "pytorch-bf16": {
+    "tokens": 30000,
+    "eos": false,
+    "xml_valid": false,
+    "completion_from": "token_ids.json"
+   },
+   "fp32-t05-s1": {
+    "tokens": 11943,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "token_ids.json",
+    "raster": {
+     "vs_input": {
+      "psnr_db": 16.68,
+      "ssim_gray": 0.60953,
+      "mse": 1396.542
+     },
+     "vs_published": {
+      "psnr_db": 17.344,
+      "ssim_gray": 0.72494,
+      "mse": 1198.524
+     },
+     "dup_ids_renamed": 0
+    }
+   },
+   "fp32-t05-s2": {
+    "tokens": 18071,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "token_ids.json",
+    "raster": {
+     "vs_input": {
+      "psnr_db": 16.574,
+      "ssim_gray": 0.60246,
+      "mse": 1431.075
+     },
+     "vs_published": {
+      "psnr_db": 17.693,
+      "ssim_gray": 0.73281,
+      "mse": 1106.181
+     },
+     "dup_ids_renamed": 1
+    }
+   },
+   "fp32-t05-s3": {
+    "tokens": 15541,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "token_ids.json",
+    "raster": {
+     "vs_input": {
+      "psnr_db": 15.993,
+      "ssim_gray": 0.59689,
+      "mse": 1636.11
+     },
+     "vs_published": {
+      "psnr_db": 16.99,
+      "ssim_gray": 0.73376,
+      "mse": 1300.535
+     },
+     "dup_ids_renamed": 2
+    }
+   }
+  }
+ },
+ "n6_sampling": {
+  "setting": "fp32, temperature 0.5 (top_k 0, top_p 1, min_p 0), seeds 1 2 3, against fp32 greedy through the server",
+  "seeds_present": [
+   "fp32-t05-s1",
+   "fp32-t05-s2",
+   "fp32-t05-s3"
+  ],
+  "long4_completion_greedy": "2/4",
+  "long4_completion_sampled": "12/12",
+  "long4_completion_per_input": {
+   "calligraphy-b2036e4c": {
+    "greedy": true,
+    "fp32-t05-s1": true,
+    "fp32-t05-s2": true,
+    "fp32-t05-s3": true
+   },
+   "people-e9843df0": {
+    "greedy": true,
+    "fp32-t05-s1": true,
+    "fp32-t05-s2": true,
+    "fp32-t05-s3": true
+   },
+   "scenes-b889a604": {
+    "greedy": false,
+    "fp32-t05-s1": true,
+    "fp32-t05-s2": true,
+    "fp32-t05-s3": true
+   },
+   "nature-1056d11e": {
+    "greedy": false,
+    "fp32-t05-s1": true,
+    "fp32-t05-s2": true,
+    "fp32-t05-s3": true
+   }
+  },
+  "short8_valid_sampled": {
+   "fp32-t05-s1": "8/8",
+   "fp32-t05-s2": "8/8",
+   "fp32-t05-s3": "8/8"
+  },
+  "short8_means_psnr_in_pub": {
+   "fp32": [
+    17.848,
+    18.011
+   ],
+   "fp32-t05-s1": [
+    18.079,
+    17.914
+   ],
+   "fp32-t05-s2": [
+    18.282,
+    18.398
+   ],
+   "fp32-t05-s3": [
+    18.015,
+    18.163
+   ]
+  },
+  "short8_paired_vs_greedy": {
+   "fp32-t05-s1": [
+    [
+     0.231,
+     0.363
+    ],
+    [
+     -0.096,
+     0.372
+    ]
+   ],
+   "fp32-t05-s2": [
+    [
+     0.433,
+     0.397
+    ],
+    [
+     0.388,
+     0.349
+    ]
+   ],
+   "fp32-t05-s3": [
+    [
+     0.167,
+     0.206
+    ],
+    [
+     0.152,
+     0.313
+    ]
+   ]
+  },
+  "noise_se_of_8_input_mean_difference_in_pub": [
+   0.5632,
+   0.5988
+  ],
+  "noise_from": "rubric.json short8_summary (card BF16, MATH backend, 0.1.0)",
+  "short8_mean_over_three_seeds_psnr_in_pub": [
+   18.125,
+   18.158
+  ],
+  "short8_mean_over_three_seeds_minus_greedy": [
+   0.277,
+   0.147
+  ]
+ },
+ "n7_jpeg": {
+  "ids": [
+   "charts-19e595f4",
+   "calligraphy-b2036e4c",
+   "nature-1056d11e",
+   "people-e9843df0",
+   "scenes-b889a604"
+  ],
+  "original": {
+   "charts-19e595f4": {
+    "tokens": 758,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "response.json",
+    "finish_reason": "stop",
+    "wall_seconds": 9.372,
+    "server_ttft_seconds": 3.8151,
+    "server_decode_tps": 136.4791,
+    "raster": {
+     "vs_input": {
+      "psnr_db": 17.689,
+      "ssim_gray": 0.89808,
+      "mse": 1106.963
+     },
+     "vs_published": {
+      "psnr_db": 18.109,
+      "ssim_gray": 0.93106,
+      "mse": 1005.016
+     },
+     "dup_ids_renamed": 0
+    }
+   },
+   "calligraphy-b2036e4c": {
+    "tokens": 7537,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "response.json",
+    "finish_reason": "stop",
+    "wall_seconds": 83.833,
+    "server_ttft_seconds": 4.2559,
+    "server_decode_tps": 94.73,
+    "raster": {
+     "vs_input": {
+      "psnr_db": 21.198,
+      "ssim_gray": 0.88615,
+      "mse": 493.437
+     },
+     "vs_published": {
+      "psnr_db": 20.324,
+      "ssim_gray": 0.89592,
+      "mse": 603.561
+     },
+     "dup_ids_renamed": 0
+    }
+   },
+   "nature-1056d11e": {
+    "tokens": 30000,
+    "eos": false,
+    "xml_valid": false,
+    "completion_from": "response.json",
+    "finish_reason": "length",
+    "wall_seconds": 803.422,
+    "server_ttft_seconds": 6.3876,
+    "server_decode_tps": 37.6951
+   },
+   "people-e9843df0": {
+    "tokens": 12375,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "response.json",
+    "finish_reason": "stop",
+    "wall_seconds": 149.142,
+    "server_ttft_seconds": 3.903,
+    "server_decode_tps": 85.2212,
+    "raster": {
+     "vs_input": {
+      "psnr_db": 19.9,
+      "ssim_gray": 0.76207,
+      "mse": 665.409
+     },
+     "vs_published": {
+      "psnr_db": 23.222,
+      "ssim_gray": 0.93502,
+      "mse": 309.641
+     },
+     "dup_ids_renamed": 5
+    }
+   },
+   "scenes-b889a604": {
+    "tokens": 8290,
+    "eos": true,
+    "xml_valid": false,
+    "completion_from": "response.json",
+    "finish_reason": "stop",
+    "wall_seconds": 97.336,
+    "server_ttft_seconds": 4.4584,
+    "server_decode_tps": 89.3269
+   }
+  },
+  "prepared_png": {
+   "charts-19e595f4": {
+    "tokens": 758,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "response.json",
+    "finish_reason": "stop",
+    "wall_seconds": 12.977,
+    "server_ttft_seconds": 5.4243,
+    "server_decode_tps": 100.5406,
+    "raster": {
+     "vs_input": {
+      "psnr_db": 17.689,
+      "ssim_gray": 0.89808,
+      "mse": 1106.963
+     },
+     "vs_published": {
+      "psnr_db": 18.109,
+      "ssim_gray": 0.93106,
+      "mse": 1005.016
+     },
+     "dup_ids_renamed": 0
+    }
+   },
+   "calligraphy-b2036e4c": {
+    "tokens": 8828,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "response.json",
+    "finish_reason": "stop",
+    "wall_seconds": 105.448,
+    "server_ttft_seconds": 4.9401,
+    "server_decode_tps": 87.8482,
+    "raster": {
+     "vs_input": {
+      "psnr_db": 21.228,
+      "ssim_gray": 0.88586,
+      "mse": 490.05
+     },
+     "vs_published": {
+      "psnr_db": 20.247,
+      "ssim_gray": 0.89351,
+      "mse": 614.285
+     },
+     "dup_ids_renamed": 7
+    }
+   },
+   "nature-1056d11e": {
+    "tokens": 30000,
+    "eos": false,
+    "xml_valid": false,
+    "completion_from": "response.json",
+    "finish_reason": "length",
+    "wall_seconds": 527.314,
+    "server_ttft_seconds": 4.5233,
+    "server_decode_tps": 57.3902
+   },
+   "people-e9843df0": {
+    "tokens": 11718,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "response.json",
+    "finish_reason": "stop",
+    "wall_seconds": 132.77,
+    "server_ttft_seconds": 4.1438,
+    "server_decode_tps": 91.1129,
+    "raster": {
+     "vs_input": {
+      "psnr_db": 19.859,
+      "ssim_gray": 0.70379,
+      "mse": 671.686
+     },
+     "vs_published": {
+      "psnr_db": 23.524,
+      "ssim_gray": 0.89447,
+      "mse": 288.878
+     },
+     "dup_ids_renamed": 5
+    }
+   },
+   "scenes-b889a604": {
+    "tokens": 8077,
+    "eos": true,
+    "xml_valid": true,
+    "completion_from": "response.json",
+    "finish_reason": "stop",
+    "wall_seconds": 84.046,
+    "server_ttft_seconds": 3.8171,
+    "server_decode_tps": 100.6922,
+    "raster": {
+     "vs_input": {
+      "psnr_db": 14.266,
+      "ssim_gray": 0.50794,
+      "mse": 2434.865
+     },
+     "vs_published": {
+      "psnr_db": 15.466,
+      "ssim_gray": 0.77123,
+      "mse": 1847.093
+     },
+     "dup_ids_renamed": 0
+    }
+   }
+  },
+  "valid_in_both": [
+   "charts-19e595f4",
+   "calligraphy-b2036e4c",
+   "people-e9843df0"
+  ],
+  "paired_prepared_minus_original_psnr_in_pub": [
+   [
+    -0.004,
+    0.021
+   ],
+   [
+    0.075,
+    0.116
+   ]
+  ]
+ },
+ "n3_vision_tower": {
+  "method": "runner_probe teacher-forced on cad-9814b04d prepared.png, max 1 token, --vision-repeat 3: the main encode plus three timed repeats of the tower alone (as VIS measured); h/chain-x.sh part vt",
+  "log": "wt2/integrate/logs/chain-x-1.out",
+  "load_before": [
+   "2026-12-10T01:57:20Z load before vt-fp32: 3.92 9.55 25.91 (waited 0 s)",
+   "2026-12-10T01:57:55Z load before vt-bf16: 2.59 8.59 24.98 (waited 0 s)"
+  ],
+  "fp32": {
+   "precision": "fp32",
+   "load_seconds": 1.084,
+   "prepare_ms": 37.165,
+   "vision_ms": 3070.361,
+   "vision_repeat_ms": [
+    3119.0,
+    3077.7,
+    3077.2
+   ],
+   "prefill_ms": 614.832,
+   "ttft_ms": 12999.374,
+   "tokens": 1,
+   "decode_tokens_per_second": null,
+   "run": "wt2/integrate/runs/1/vt-fp32"
+  },
+  "bf16": {
+   "precision": "bf16",
+   "load_seconds": 1.067,
+   "prepare_ms": 30.474,
+   "vision_ms": 1819.852,
+   "vision_repeat_ms": [
+    1937.2,
+    1819.0,
+    1819.1
+   ],
+   "prefill_ms": 80.917,
+   "ttft_ms": 7506.861,
+   "tokens": 1,
+   "decode_tokens_per_second": null,
+   "run": "wt2/integrate/runs/1/vt-bf16"
+  },
+  "fp32_vision_steady_ms": 3077.7,
+  "rule": "plan 10 section 5: FP32 vision costing more than 4 s of first-token time -> N3 (FP32 decoder on the BF16 tower); the 4 s applies to the tower's own time on an idle host (VIS measured 3.07 s)",
+  "decision": "FP32 vision kept (no N3 fallback)"
+ },
+ "t12": {
+  "method": "per input (original file): ours fp32, PyTorch FP32 reference (reference_run.py --vision fp32 --decoder fp32), ours, ours; then ours bf16 x3; runner_probe in runner mode (the production Runner: image decode, preprocessing, vision, prefill, decode), max 30000 tokens; decode rate = tokens per second after the first; build 1 (bin/probe-1)",
+  "logs": [
+   "wt2/integrate/logs/chain-x-1.out",
+   "wt2/integrate/logs/chain-x2-1.out (bf16 part; h/warm.sh read the weights file inside each gpu_step first)"
+  ],
+  "load_before": [
+   "2026-12-10T01:58:35Z load before t12-fp32-cad-9814b04d: 1.48 7.54 23.94 (waited 0 s)",
+   "2026-12-10T02:01:44Z load before t12-fp32-cad-212c653c: 2.79 5.02 19.89 (waited 0 s)",
+   "2026-12-10T02:09:28Z load before t12-fp32-calligraphy-b2036e4c: 5.44 12.18 19.23 (waited 90 s)",
+   "2026-12-10T03:34:14Z load before t12-bf16-cad-9814b04d-1: 4.37 7.42 8.90",
+   "2026-12-10T03:34:48Z load before t12-bf16-cad-9814b04d-2: 2.65 6.65 8.58",
+   "2026-12-10T03:35:32Z load before t12-bf16-cad-9814b04d-3: 1.59 5.86 8.23",
+   "2026-12-10T03:36:16Z load before t12-bf16-cad-212c653c-1: 2.25 5.35 7.94",
+   "2026-12-10T03:37:24Z load before t12-bf16-cad-212c653c-2: 5.33 5.81 7.92",
+   "2026-12-10T03:38:32Z load before t12-bf16-cad-212c653c-3: 4.75 5.55 7.68",
+   "2026-12-10T03:39:39Z load before t12-bf16-calligraphy-b2036e4c-1: 2.43 4.69 7.24",
+   "2026-12-10T03:41:53Z load before t12-bf16-calligraphy-b2036e4c-2: 32.37 14.85 10.56"
+  ],
+  "load_during": "another session's jobs raised the 1-minute load to 30-46 during fp32 cad-212c653c run 1 and the PyTorch FP32 runs of cad-212c653c and calligraphy-b2036e4c",
+  "not_run": [
+   "fp32 calligraphy-b2036e4c runs 2 and 3: both hung in the weight upload (see anomalies.load_hang) and were stopped",
+   "bf16 calligraphy-b2036e4c runs 2 and 3: the GPU was closed for this work on the user's order at 03:43Z (gpu-close.py ended run 2)"
+  ],
+  "inputs": {
+   "cad-9814b04d": {
+    "fp32": {
+     "runs": [
+      {
+       "precision": "fp32",
+       "load_seconds": 4.542,
+       "prepare_ms": 22.08,
+       "vision_ms": null,
+       "vision_repeat_ms": [],
+       "prefill_ms": 3808.34,
+       "ttft_ms": 3835.283,
+       "tokens": 770,
+       "decode_tokens_per_second": 136.724
+      },
+      {
+       "precision": "fp32",
+       "load_seconds": 4.47,
+       "prepare_ms": 22.116,
+       "vision_ms": null,
+       "vision_repeat_ms": [],
+       "prefill_ms": 4125.015,
+       "ttft_ms": 4151.941,
+       "tokens": 770,
+       "decode_tokens_per_second": 132.157
+      },
+      {
+       "precision": "fp32",
+       "load_seconds": 4.537,
+       "prepare_ms": 23.119,
+       "vision_ms": null,
+       "vision_repeat_ms": [],
+       "prefill_ms": 3851.83,
+       "ttft_ms": 3880.686,
+       "tokens": 770,
+       "decode_tokens_per_second": 133.751
+      }
+     ],
+     "median_decode_tps": 133.75,
+     "median_ttft_ms": 3880.7,
+     "median_load_seconds": 4.54
+    },
+    "bf16": {
+     "runs": [
+      {
+       "precision": "bf16",
+       "load_seconds": 4.008,
+       "prepare_ms": 22.712,
+       "vision_ms": null,
+       "vision_repeat_ms": [],
+       "prefill_ms": 2019.133,
+       "ttft_ms": 2047.261,
+       "tokens": 802,
+       "decode_tokens_per_second": 115.675
+      },
+      {
+       "precision": "bf16",
+       "load_seconds": 4.016,
+       "prepare_ms": 22.065,
+       "vision_ms": null,
+       "vision_repeat_ms": [],
+       "prefill_ms": 2014.398,
+       "ttft_ms": 2041.293,
+       "tokens": 802,
+       "decode_tokens_per_second": 115.8
+      },
+      {
+       "precision": "bf16",
+       "load_seconds": 3.975,
+       "prepare_ms": 22.046,
+       "vision_ms": null,
+       "vision_repeat_ms": [],
+       "prefill_ms": 2005.68,
+       "ttft_ms": 2032.512,
+       "tokens": 802,
+       "decode_tokens_per_second": 103.47
+      }
+     ],
+     "median_decode_tps": 115.67,
+     "median_ttft_ms": 2041.3,
+     "median_load_seconds": 4.01
+    },
+    "pytorch_fp32": {
+     "new_tokens": 770,
+     "ends_with_eos": true,
+     "ttft_seconds": 9.297,
+     "decode_tokens_per_second_after_first": 51.367,
+     "tokens_per_second": 31.729,
+     "load_seconds": null
+    }
+   },
+   "cad-212c653c": {
+    "fp32": {
+     "runs": [
+      {
+       "precision": "fp32",
+       "load_seconds": 6.034,
+       "prepare_ms": 45.292,
+       "vision_ms": null,
+       "vision_repeat_ms": [],
+       "prefill_ms": 3979.529,
+       "ttft_ms": 4031.361,
+       "tokens": 3152,
+       "decode_tokens_per_second": 95.43
+      },
+      {
+       "precision": "fp32",
+       "load_seconds": 4.596,
+       "prepare_ms": 48.609,
+       "vision_ms": null,
+       "vision_repeat_ms": [],
+       "prefill_ms": 4267.778,
+       "ttft_ms": 4325.011,
+       "tokens": 3152,
+       "decode_tokens_per_second": 113.403
+      },
+      {
+       "precision": "fp32",
+       "load_seconds": 4.651,
+       "prepare_ms": 40.826,
+       "vision_ms": null,
+       "vision_repeat_ms": [],
+       "prefill_ms": 3962.378,
+       "ttft_ms": 4011.186,
+       "tokens": 3152,
+       "decode_tokens_per_second": 121.729
+      }
+     ],
+     "median_decode_tps": 113.4,
+     "median_ttft_ms": 4031.4,
+     "median_load_seconds": 4.65
+    },
+    "bf16": {
+     "runs": [
+      {
+       "precision": "bf16",
+       "load_seconds": 4.689,
+       "prepare_ms": 41.379,
+       "vision_ms": null,
+       "vision_repeat_ms": [],
+       "prefill_ms": 2160.828,
+       "ttft_ms": 2208.462,
+       "tokens": 3246,
+       "decode_tokens_per_second": 109.61
+      },
+      {
+       "precision": "bf16",
+       "load_seconds": 4.458,
+       "prepare_ms": 44.432,
+       "vision_ms": null,
+       "vision_repeat_ms": [],
+       "prefill_ms": 2637.52,
+       "ttft_ms": 2691.249,
+       "tokens": 3246,
+       "decode_tokens_per_second": 106.378
+      },
+      {
+       "precision": "bf16",
+       "load_seconds": 4.009,
+       "prepare_ms": 38.582,
+       "vision_ms": null,
+       "vision_repeat_ms": [],
+       "prefill_ms": 2168.503,
+       "ttft_ms": 2212.136,
+       "tokens": 3246,
+       "decode_tokens_per_second": 110.778
+      }
+     ],
+     "median_decode_tps": 109.61,
+     "median_ttft_ms": 2212.1,
+     "median_load_seconds": 4.46
+    },
+    "pytorch_fp32": {
+     "new_tokens": 3152,
+     "ends_with_eos": true,
+     "ttft_seconds": 10.113,
+     "decode_tokens_per_second_after_first": 34.273,
+     "tokens_per_second": 30.887,
+     "load_seconds": null
+    }
+   },
+   "calligraphy-b2036e4c": {
+    "fp32": {
+     "runs": [
+      {
+       "precision": "fp32",
+       "load_seconds": 5.741,
+       "prepare_ms": 35.847,
+       "vision_ms": null,
+       "vision_repeat_ms": [],
+       "prefill_ms": 4055.237,
+       "ttft_ms": 4128.087,
+       "tokens": 7537,
+       "decode_tokens_per_second": 99.432
+      }
+     ],
+     "median_decode_tps": 99.43,
+     "median_ttft_ms": 4128.1,
+     "median_load_seconds": 5.74
+    },
+    "bf16": {
+     "runs": [
+      {
+       "precision": "bf16",
+       "load_seconds": 6.093,
+       "prepare_ms": 40.172,
+       "vision_ms": null,
+       "vision_repeat_ms": [],
+       "prefill_ms": 2635.548,
+       "ttft_ms": 2685.878,
+       "tokens": 8348,
+       "decode_tokens_per_second": 88.71
+      }
+     ],
+     "median_decode_tps": 88.71,
+     "median_ttft_ms": 2685.9,
+     "median_load_seconds": 6.09
+    },
+    "pytorch_fp32": {
+     "new_tokens": 8077,
+     "ends_with_eos": true,
+     "ttft_seconds": 9.634,
+     "decode_tokens_per_second_after_first": 29.805,
+     "tokens_per_second": 28.785,
+     "load_seconds": null
+    }
+   }
+  },
+  "0.1.0": {
+   "file": "runs/t12/summary.json",
+   "summary": {
+    "cad-9814b04d": {
+     "ours": [
+      {
+       "run": "ours1",
+       "tokens": 802,
+       "decode_tok_s": 102.95,
+       "ttft_s": 2.038,
+       "load_s": 4.48
+      },
+      {
+       "run": "ours2",
+       "tokens": 802,
+       "decode_tok_s": 102.95,
+       "ttft_s": 2.03,
+       "load_s": 4.5
+      },
+      {
+       "run": "ours3",
+       "tokens": 802,
+       "decode_tok_s": 103.02,
+       "ttft_s": 2.039,
+       "load_s": 4.51
+      }
+     ],
+     "reference": {
+      "new_tokens": 775,
+      "decode_tokens_per_second_after_first": 77.779,
+      "ttft_seconds": 2.851,
+      "model_load_seconds": 6.478,
+      "generate_seconds": 12.802
+     },
+     "ours_median_decode_tok_s": 102.95,
+     "ours_median_ttft_s": 2.038,
+     "decode_floor_pass": true,
+     "decode_ratio": 1.32,
+     "ttft_floor_pass": true,
+     "ttft_ratio_to_reference": 0.715
+    },
+    "cad-212c653c": {
+     "ours": [
+      {
+       "run": "ours1",
+       "tokens": 3246,
+       "decode_tok_s": 93.6,
+       "ttft_s": 2.057,
+       "load_s": 4.49
+      },
+      {
+       "run": "ours2",
+       "tokens": 3246,
+       "decode_tok_s": 93.57,
+       "ttft_s": 2.068,
+       "load_s": 4.48
+      },
+      {
+       "run": "ours3",
+       "tokens": 3246,
+       "decode_tok_s": 93.56,
+       "ttft_s": 2.057,
+       "load_s": 4.5
+      }
+     ],
+     "reference": {
+      "new_tokens": 3091,
+      "decode_tokens_per_second_after_first": 74.701,
+      "ttft_seconds": 2.806,
+      "model_load_seconds": 6.637,
+      "generate_seconds": 44.171
+     },
+     "ours_median_decode_tok_s": 93.57,
+     "ours_median_ttft_s": 2.057,
+     "decode_floor_pass": true,
+     "decode_ratio": 1.25,
+     "ttft_floor_pass": true,
+     "ttft_ratio_to_reference": 0.733
+    },
+    "calligraphy-b2036e4c": {
+     "ours": [
+      {
+       "run": "ours1",
+       "tokens": 8348,
+       "decode_tok_s": 76.91,
+       "ttft_s": 2.055,
+       "load_s": 4.48
+      },
+      {
+       "run": "ours2",
+       "tokens": 8348,
+       "decode_tok_s": 76.91,
+       "ttft_s": 2.053,
+       "load_s": 4.48
+      },
+      {
+       "run": "ours3",
+       "tokens": 8348,
+       "decode_tok_s": 76.89,
+       "ttft_s": 2.048,
+       "load_s": 4.5
+      }
+     ],
+     "reference": {
+      "new_tokens": 8484,
+      "decode_tokens_per_second_after_first": 61.301,
+      "ttft_seconds": 2.779,
+      "model_load_seconds": 6.537,
+      "generate_seconds": 141.161
+     },
+     "ours_median_decode_tok_s": 76.91,
+     "ours_median_ttft_s": 2.053,
+     "decode_floor_pass": true,
+     "decode_ratio": 1.25,
+     "ttft_floor_pass": true,
+     "ttft_ratio_to_reference": 0.739
+    },
+    "http": [
+     {
+      "name": "ready",
+      "pass": true,
+      "seconds": 0.001,
+      "ttft_ms": null,
+      "completion_tokens_per_second": null
+     },
+     {
+      "name": "basic",
+      "pass": true,
+      "seconds": 6.548,
+      "ttft_ms": 2065.869744,
+      "completion_tokens_per_second": 104.80574359448363
+     },
+     {
+      "name": "stream",
+      "pass": true,
+      "seconds": 4.5,
+      "ttft_ms": 27.606755,
+      "completion_tokens_per_second": 104.8770024664471
+     }
+    ]
+   }
+  },
+  "http_build_2": {
+   "what": "serving_check.py --only basic,stream on the build 2 install, default options (fp32, guard on, temperature 0.5 default; the check sends temperature 0), context 8192, 1 session; load1 10.4 before",
+   "report": "wt2/integrate/runs/t10-2/http/serving-check.json",
+   "basic": {
+    "seconds": 7.559,
+    "completion_tokens": 481,
+    "prompt_tokens_per_second": 271.510005237825,
+    "completion_tokens_per_second": 133.42639087153893,
+    "cached_tokens": 0
+   },
+   "stream": {
+    "seconds": 3.635,
+    "completion_tokens": 481,
+    "prompt_tokens_per_second": 0,
+    "completion_tokens_per_second": 133.64851832902747,
+    "cached_tokens": 1060
+   }
+  }
+ },
+ "tests": {
+  "build": "build-1 of next/integrate 084a3da (in-tree Gufo 0.41.0 build, 13 targets; logs/build-1.log), probe copy bin/probe-1",
+  "chain_log": "wt2/integrate/logs/chain-a-1.out; per-step logs in wt2/integrate/logs/1/",
+  "t3_cpu": "t3 rc=0 100% tests passed out of 8",
+  "t4_gpu": "t4 rc=0 100% tests passed out of 4",
+  "bf16_t6_vision_vs_0.1.0": "t6-vision-cmp rc=0 files compared: 115, differing: 0",
+  "bf16_t6_decoder_vs_0.1.0": "t6-decoder-cmp files=69 differ=0",
+  "bf16_t7_teacher_forced": "t7-tf agree 775 of 775 first_disagreement None",
+  "bf16_t7_free": "t7-free ids_vs_0.1.0=same raw_vs_0.1.0=same ids_vs_ref=identical",
+  "bf16_t8": {
+   "charts-19e595f4": {
+    "agree": 782,
+    "positions": 806,
+    "first_disagreement": 139,
+    "first_token": 127993,
+    "predicted_ids_vs_0.1.0_t8b": "same"
+   },
+   "architecture-6e8bdc68": {
+    "agree": 838,
+    "positions": 868,
+    "first_disagreement": 39,
+    "first_token": 127993,
+    "predicted_ids_vs_0.1.0_t8b": "same"
+   },
+   "cad-9814b04d": {
+    "agree": 744,
+    "positions": 775,
+    "first_disagreement": 146,
+    "first_token": 127993,
+    "predicted_ids_vs_0.1.0_t8b": "same"
+   },
+   "charts-19b91e6d": {
+    "agree": 569,
+    "positions": 642,
+    "first_disagreement": 92,
+    "first_token": 127993,
+    "predicted_ids_vs_0.1.0_t8b": "same"
+   },
+   "charts-010e8a68": {
+    "agree": 1357,
+    "positions": 1397,
+    "first_disagreement": 114,
+    "first_token": 127993,
+    "predicted_ids_vs_0.1.0_t8b": "same"
+   },
+   "architecture-bc5b09f1": {
+    "agree": 2415,
+    "positions": 2486,
+    "first_disagreement": 38,
+    "first_token": 127993,
+    "predicted_ids_vs_0.1.0_t8b": "same"
+   },
+   "science-364cf011": {
+    "agree": 2970,
+    "positions": 3088,
+    "first_disagreement": 98,
+    "first_token": 127993,
+    "predicted_ids_vs_0.1.0_t8b": "same"
+   },
+   "cad-212c653c": {
+    "agree": 2991,
+    "positions": 3091,
+    "first_disagreement": 188,
+    "first_token": 127993,
+    "predicted_ids_vs_0.1.0_t8b": "same"
+   }
+  },
+  "bf16_t8_mean_agreement": 95.68,
+  "fp32_end_to_end_teacher_forced": "e2e-tf agree 770 of 770 first_disagreement None",
+  "g6_fp32": "fp32 G6 identical; vs FP32 reference: identical",
+  "g6_bf16": "bf16 G6 identical; vs 0.1.0 t9: ids same raw same",
+  "install": "gufo extension install of the staged tree, offline (unshare -rn): 'Installed unlimited_svg 0.2.0 (..., sha256 8eeceec9b4ae)'; gufo diagnose lists unlimited_svg 0.2.0 (wt2/integrate/logs/install-1.out, serve/install.log, serve/diagnose.json)",
+  "t10": {
+   "serving": {
+    "svg_precision": null,
+    "svg_canvas": null,
+    "svg_loop_guard": null,
+    "context": 8192,
+    "sessions": 2,
+    "passed": true,
+    "checks": {
+     "ready": "pass: ok",
+     "basic": "pass: ok",
+     "prompt_text": "pass: ok",
+     "repeat": "pass: ok",
+     "stream": "pass: ok",
+     "max_tokens": "pass: ok",
+     "alpha": "pass: ok",
+     "reject_no_image": "pass: ok",
+     "reject_two_images": "pass: ok",
+     "reject_system": "pass: ok",
+     "reject_text": "pass: ok",
+     "reject_tools": "pass: ok",
+     "reject_bad_image": "pass: ok",
+     "reject_completion": "pass: ok",
+     "isolation": "pass: ok",
+     "cancel": "pass: ok",
+     "seeded": "pass: ok",
+     "extra": "pass: ok",
+     "canvas": "pass: ok",
+     "canvas_cut": "pass: ok"
+    }
+   },
+   "serving-bf16-model": {
+    "svg_precision": "bf16",
+    "svg_canvas": "model",
+    "svg_loop_guard": null,
+    "context": 8192,
+    "sessions": 2,
+    "passed": true,
+    "checks": {
+     "ready": "pass: ok",
+     "basic": "pass: ok",
+     "stream": "pass: ok",
+     "seeded": "pass: ok",
+     "extra": "pass: ok",
+     "canvas": "pass: ok"
+    }
+   },
+   "serving-fp32-model": {
+    "svg_precision": "fp32",
+    "svg_canvas": "model",
+    "svg_loop_guard": null,
+    "context": 8192,
+    "sessions": 2,
+    "passed": true,
+    "checks": {
+     "ready": "pass: ok",
+     "basic": "pass: ok",
+     "stream": "pass: ok",
+     "extra": "pass: ok",
+     "canvas": "pass: ok"
+    }
+   },
+   "serving-guard-on": {
+    "svg_precision": null,
+    "svg_canvas": null,
+    "svg_loop_guard": "on",
+    "context": 8192,
+    "sessions": 1,
+    "passed": true,
+    "checks": {
+     "ready": "pass: ok",
+     "basic": "pass: ok",
+     "extra": "pass: ok",
+     "canvas": "pass: ok"
+    }
+   },
+   "serving-nonsense-precision": {
+    "svg_precision": "nonsense",
+    "svg_canvas": null,
+    "svg_loop_guard": null,
+    "context": 8192,
+    "sessions": 2,
+    "passed": true,
+    "checks": {
+     "start_failure": "pass: ok"
+    }
+   },
+   "serving-nonsense-guard": {
+    "svg_precision": null,
+    "svg_canvas": null,
+    "svg_loop_guard": "nonsense",
+    "context": 8192,
+    "sessions": 2,
+    "passed": true,
+    "checks": {
+     "start_failure": "pass: ok"
+    }
+   },
+   "serving-context": {
+    "svg_precision": null,
+    "svg_canvas": null,
+    "svg_loop_guard": null,
+    "context": 2048,
+    "sessions": 1,
+    "passed": true,
+    "checks": {
+     "ready": "pass: ok",
+     "context_limit": "pass: ok"
+    }
+   },
+   "request_parameters": {
+    "greedy": {
+     "fields": {},
+     "status": 200,
+     "completion_tokens": 481,
+     "same_as_greedy": true,
+     "traced_temperature": 0,
+     "traced_seed": -1
+    },
+    "temperature_only": {
+     "fields": {
+      "temperature": 0.5,
+      "seed": 11
+     },
+     "status": 200,
+     "completion_tokens": 498,
+     "same_as_greedy": false,
+     "traced_temperature": 0.5,
+     "traced_seed": 11
+    },
+    "temperature_explicit_defaults": {
+     "fields": {
+      "temperature": 0.5,
+      "seed": 11,
+      "top_k": 0,
+      "top_p": 1.0,
+      "min_p": 0.0
+     },
+     "status": 200,
+     "completion_tokens": 498,
+     "same_as_greedy": false,
+     "traced_temperature": 0.5,
+     "traced_seed": 11
+    },
+    "temperature_other_seed": {
+     "fields": {
+      "temperature": 0.5,
+      "seed": 12
+     },
+     "status": 200,
+     "completion_tokens": 560,
+     "same_as_greedy": false,
+     "traced_temperature": 0.5,
+     "traced_seed": 12
+    },
+    "temperature_top_k_top_p_min_p": {
+     "fields": {
+      "temperature": 0.5,
+      "seed": 11,
+      "top_k": 5,
+      "top_p": 0.9,
+      "min_p": 0.1
+     },
+     "status": 200,
+     "completion_tokens": 481,
+     "same_as_greedy": false,
+     "traced_temperature": 0.5,
+     "traced_seed": 11
+    },
+    "repeat_penalty": {
+     "fields": {
+      "repeat_penalty": 1.3
+     },
+     "status": 200,
+     "completion_tokens": 532,
+     "same_as_greedy": false,
+     "traced_temperature": 0,
+     "traced_seed": -1
+    },
+    "repetition_penalty_vllm": {
+     "fields": {
+      "repetition_penalty": 1.3
+     },
+     "status": 200,
+     "completion_tokens": 481,
+     "same_as_greedy": true,
+     "traced_temperature": 0,
+     "traced_seed": -1
+    },
+    "frequency_presence_penalty": {
+     "fields": {
+      "frequency_penalty": 0.5,
+      "presence_penalty": 0.5
+     },
+     "status": 200,
+     "completion_tokens": 499,
+     "same_as_greedy": false,
+     "traced_temperature": 0,
+     "traced_seed": -1
+    },
+    "vllm_only_fields": {
+     "fields": {
+      "no_repeat_ngram_size": 20,
+      "min_tokens": 10,
+      "length_penalty": 1.0,
+      "best_of": 1,
+      "use_beam_search": false,
+      "stop_token_ids": [
+       5
+      ],
+      "skip_special_tokens": true,
+      "include_stop_str_in_output": false,
+      "top_a": 0.0
+     },
+     "status": 200,
+     "completion_tokens": 481,
+     "same_as_greedy": true,
+     "traced_temperature": 0,
+     "traced_seed": -1
+    },
+    "max_completion_tokens": {
+     "fields": {
+      "max_completion_tokens": 16
+     },
+     "status": 200,
+     "completion_tokens": 16,
+     "same_as_greedy": false,
+     "traced_temperature": 0,
+     "traced_seed": -1
+    },
+    "n_2": {
+     "fields": {
+      "n": 2
+     },
+     "status": 400,
+     "completion_tokens": null,
+     "same_as_greedy": null,
+     "traced_temperature": null,
+     "traced_seed": null
+    },
+    "mirostat_2": {
+     "fields": {
+      "mirostat": 2
+     },
+     "status": 400,
+     "completion_tokens": null,
+     "same_as_greedy": null,
+     "traced_temperature": null,
+     "traced_seed": null
+    },
+    "temperature_2_5": {
+     "fields": {
+      "temperature": 2.5
+     },
+     "status": 400,
+     "completion_tokens": null,
+     "same_as_greedy": null,
+     "traced_temperature": null,
+     "traced_seed": null
+    },
+    "logit_bias": {
+     "fields": {
+      "logit_bias": {
+       "5": 1.0
+      }
+     },
+     "status": 400,
+     "completion_tokens": null,
+     "same_as_greedy": null,
+     "traced_temperature": null,
+     "traced_seed": null
+    },
+    "no_max_tokens": {
+     "fields": {},
+     "status": 200,
+     "completion_tokens": 481,
+     "same_as_greedy": true,
+     "traced_temperature": 0,
+     "traced_seed": -1
+    }
+   },
+   "request_parameters_default_generation_settings": {
+    "n_ctx": 8192,
+    "params": {
+     "temperature": 0,
+     "top_k": 0,
+     "top_p": 1,
+     "min_p": 0,
+     "seed": -1,
+     "repeat_penalty": 1,
+     "repeat_last_n": 64,
+     "frequency_penalty": 0,
+     "presence_penalty": 0,
+     "max_tokens": -1,
+     "n_predict": -1
+    }
+   }
+  },
+  "t10_log": "wt2/integrate/logs/chain-t10-1.out; runs/t10/*.out",
+  "t1": {
+   "log_dir": "wt2/integrate/logs/t1 (h/t1.sh)",
+   "positive": [
+    "-- Configuring done (2.8s)",
+    "-- Generating done (0.0s)"
+   ],
+   "N1": "extension metadata: api_version must be >= MAJOR.MINOR.REVISION",
+   "N2": "extension metadata: incompatible API version/revision >= 0.3.77; runtime 0.3.76",
+   "N3": "extension metadata: registration target must be an unconditional library",
+   "N4": "extension metadata: unknown capability image_to_text"
+  },
+  "t3_g1": {
+   "log": "wt2/integrate/logs/1/t3-g1.log (h/t3g1.sh; i1/compare_prepared.py)",
+   "prep": {
+    "architecture-6e8bdc68": {
+     "differing_bytes": 0,
+     "max_difference": 0,
+     "box_equals_svg_canvas_twin": true
+    },
+    "architecture-bc5b09f1": {
+     "differing_bytes": 0,
+     "max_difference": 0,
+     "box_equals_svg_canvas_twin": true
+    },
+    "cad-212c653c": {
+     "differing_bytes": 0,
+     "max_difference": 0,
+     "box_equals_svg_canvas_twin": true
+    },
+    "cad-9814b04d": {
+     "differing_bytes": 0,
+     "max_difference": 0,
+     "box_equals_svg_canvas_twin": true
+    },
+    "calligraphy-b2036e4c": {
+     "differing_bytes": 18329,
+     "max_difference": 2,
+     "box_equals_svg_canvas_twin": true
+    },
+    "charts-010e8a68": {
+     "differing_bytes": 0,
+     "max_difference": 0,
+     "box_equals_svg_canvas_twin": true
+    },
+    "charts-19b91e6d": {
+     "differing_bytes": 0,
+     "max_difference": 0,
+     "box_equals_svg_canvas_twin": true
+    },
+    "charts-19e595f4": {
+     "differing_bytes": 10233,
+     "max_difference": 2,
+     "box_equals_svg_canvas_twin": true
+    },
+    "nature-1056d11e": {
+     "differing_bytes": 1591577,
+     "max_difference": 4,
+     "box_equals_svg_canvas_twin": true
+    },
+    "people-e9843df0": {
+     "differing_bytes": 379778,
+     "max_difference": 4,
+     "box_equals_svg_canvas_twin": true
+    },
+    "scenes-b889a604": {
+     "differing_bytes": 120911,
+     "max_difference": 4,
+     "box_equals_svg_canvas_twin": true
+    },
+    "science-364cf011": {
+     "differing_bytes": 0,
+     "max_difference": 0,
+     "box_equals_svg_canvas_twin": true
+    }
+   },
+   "identity": {
+    "architecture-6e8bdc68": {
+     "differing_bytes": 0,
+     "max_difference": 0,
+     "box_equals_svg_canvas_twin": true
+    },
+    "architecture-bc5b09f1": {
+     "differing_bytes": 0,
+     "max_difference": 0,
+     "box_equals_svg_canvas_twin": true
+    },
+    "cad-212c653c": {
+     "differing_bytes": 0,
+     "max_difference": 0,
+     "box_equals_svg_canvas_twin": true
+    },
+    "cad-9814b04d": {
+     "differing_bytes": 0,
+     "max_difference": 0,
+     "box_equals_svg_canvas_twin": true
+    },
+    "calligraphy-b2036e4c": {
+     "differing_bytes": 0,
+     "max_difference": 0,
+     "box_equals_svg_canvas_twin": true
+    },
+    "charts-010e8a68": {
+     "differing_bytes": 0,
+     "max_difference": 0,
+     "box_equals_svg_canvas_twin": true
+    },
+    "charts-19b91e6d": {
+     "differing_bytes": 0,
+     "max_difference": 0,
+     "box_equals_svg_canvas_twin": true
+    },
+    "charts-19e595f4": {
+     "differing_bytes": 0,
+     "max_difference": 0,
+     "box_equals_svg_canvas_twin": true
+    },
+    "nature-1056d11e": {
+     "differing_bytes": 0,
+     "max_difference": 0,
+     "box_equals_svg_canvas_twin": true
+    },
+    "people-e9843df0": {
+     "differing_bytes": 0,
+     "max_difference": 0,
+     "box_equals_svg_canvas_twin": true
+    },
+    "scenes-b889a604": {
+     "differing_bytes": 0,
+     "max_difference": 0,
+     "box_equals_svg_canvas_twin": true
+    },
+    "science-364cf011": {
+     "differing_bytes": 0,
+     "max_difference": 0,
+     "box_equals_svg_canvas_twin": true
+    }
+   }
+  },
+  "format": {
+   "tool": "clang-format 21.1.8 --dry-run --Werror over the C++/HIP files of src tests tools (48 files)",
+   "before": "wt2/integrate/logs/clang-format-1.log: 97 findings in 7 files (float_ops.hip/.hpp, native_ops.hip, text.hip, text_internal.hpp, tests/native_ops_test.cpp, tests/text_ops_test.cpp)",
+   "after": "clang-format -i on those 7; wt2/integrate/logs/clang-format-2.log: rc 0. The change is whitespace only in 6 files and one include moved in tests/native_ops_test.cpp"
+  }
+ },
+ "build_2": {
+  "what": "build 2: the N6 defaults (kDefaultTemperature 0.5, kLoopGuardDefault true) and clang-format 21.1.8 over 7 files (whitespace and include order only); h/chain-b2.sh",
+  "log": "wt2/integrate/logs/chain-b2-2.out",
+  "lines": [
+   "2026-12-10T03:01:30Z chain-b2 2 start; /nix avail:   55G; SKIP_BUILD=1",
+   "2026-12-10T03:01:40Z chain-x ended; GPU part",
+   "2026-12-10T03:07:58Z t4 rc=0 100% tests passed out of 4",
+   "2026-12-10T03:25:29Z t7-free rc=0",
+   "2026-12-10T03:25:29Z t7-free ids_vs_0.1.0=same raw_vs_0.1.0=same",
+   "2026-12-10T03:26:14Z bf16-free rc=0",
+   "2026-12-10T03:26:14Z bf16-free vs 0.1.0 t9: ids identical raw same; loop_guard True stop False",
+   "2026-12-10T03:26:59Z e2e-free rc=0",
+   "2026-12-10T03:26:59Z e2e-free fp32 vs build 1 e2e-free-1: ids identical raw same; loop_guard True stop False",
+   "2026-12-10T03:28:26Z t10 default rc=0 {\"passed\": true, \"failed\": [], \"report\": \"/var/tmp/gufo-unlimited-svg/wt2/integrate/runs/t10-2/serving/serving-check.json\"}",
+   "2026-12-10T03:30:30Z t10 request parameters rc=0 {\"cases\": [[\"greedy\", 200], [\"defaults\", 200], [\"defaults_seeded\", 200], [\"temperature_only\", 200], [\"temperature_explicit_defaults\", 200], [\"temperature_other_seed\", 200], [\"temperature_top_k_top_p_min_p\", 200], [\"repeat_penalty\", 200], [\"repetition_penalty_vllm\", 200], [\"frequency_presence_penalty\", 200], [\"vllm_only_fields\", 200], [\"max_completion_tokens\", 200], [\"n_2\", 400], [\"mirostat_2\", 400",
+   "2026-12-10T03:30:30Z load before t12-http: 10.35 11.34 10.28",
+   "2026-12-10T03:31:17Z t12 http rc=0 {\"passed\": true, \"failed\": [], \"report\": \"/var/tmp/gufo-unlimited-svg/wt2/integrate/runs/t10-2/http/serving-check.json\"}",
+   "2026-12-10T03:34:09Z guard-default rc=0 stop {'prompt_tokens': 1060, 'completion_tokens': 11568, 'total_tokens': 12628, 'prompt_tokens_details': {'cached_tokens': 0}, 'completion_tokens_details': {'reasoning_tokens': 0}, 'cached_tokens': 0, 'prompt_tokens_per_second': 280.535811129786, 'completion_tokens_per_second': 88.5191538527687, 'draft_tokens': 0, 'draft_tokens_accepted': 0, 'gufo': {'component_cache': {'schema': 'component-cache-v1', 'reuse': 'none', 'selection_reason': 6, 'deepest_live_tokens': 0, 'deepest_ram_tokens': 0, 'deepest_disk_tokens': 0, 'selected_tokens': 0, 'restored_bytes': 0, 'remapped_bytes': 0, 'prefilled_tokens': 1060, 'captures': 1, 'captured_capacity_bytes': 131137536, 'borrowed_capacity_bytes': 0, 'copied_payload_bytes': 130775168, 'shared_payload_bytes': 0, 'captured_checkpoint_ids': [2], 'global_spill': {'idle_bytes': 0, 'foreground_bytes': 0, 'idle_copy_ms': 0, 'foreground_copy_ms': 0, 'stream_wait_ms': 0, 'residual_wait_ms': 0.010049, 'reassignments': 1, 'idle_failures': 0}, 'global_ledger_bytes': 962683181, 'global_ram_bytes': 962683181, 'global_peak_ledger_bytes': 962683181, 'global_peak_ram_bytes': 962683181, 'global_persistence_pinned_bytes': 0, 'global_peak_persistence_pinned_bytes': 0, 'global_categories': {'backing_free': {'bytes': 947716096, 'reserved_bytes': 0, 'peak_bytes': 947716096}, 'backing_assigned': {'bytes': 0, 'reserved_bytes': 0, 'peak_bytes': 125829120}, 'backing_materialized': {'bytes': 0, 'reserved_bytes': 0, 'peak_bytes': 125829120}, 'private_state': {'bytes': 0, 'reserved_bytes': 0, 'peak_bytes': 589824}, 'private_tail': {'bytes': 0, 'reserved_bytes': 0, 'peak_bytes': 4718592}, 'metadata': {'bytes': 14967085, 'reserved_bytes': 0, 'peak_bytes': 14967085}, 'transfer_staging': {'bytes': 0, 'reserved_bytes': 0, 'peak_bytes': 0}}}, 'cache_hit': False, 'cache_miss_reason': 'no_checkpoint', 'cache_common_prefix_tokens': 0, 'cache_checkpoint_tokens': 0, 'cache_restore_bytes': 0, 'cache_snapshot_bytes': 0, 'cache_disk_queued_bytes': 0, 'cache_shared_bytes': 0, 'cache_restore_ms': 0, 'cache_snapshot_ms': 9.560423, 'cache_disk_enqueue_ms': 0, 'cache_disk_hit': False, 'draft_rounds': 0, 'prefill_tokens': 1060, 'prefill_chunks': 1, 'active_decode_prefill_chunks': 0, 'max_prefill_chunk_tokens': 1060, 'max_prefill_layer_groups': 1, 'prefill_yield_rounds': 0, 'queue_depth_at_submit': 1, 'client_queue_depth_at_submit': 1, 'resident_requests_at_admission': 1, 'requested_logical_concurrency': 1, 'physical_execution_width': 1, 'queue_ms': 71.300119, 'shared_prefix_wait_ms': 0, 'prefill_ms': 3778.483737, 'decode_ms': 130683.58085799955, 'ttft_ms': 3849.959516, 'mean_inter_token_ms': 11.298164286850525, 'max_inter_token_ms': 18.674032, 'execution_plan': 'serial-c1'}} log: [unlimited-svg] loop guard: generation ended after 11568 tokens; the last 256 repeat with a period of 4",
+   "2026-12-10T03:34:09Z chain-b2 2 end"
+  ],
+  "t10": {
+   "serving": {
+    "svg_precision": null,
+    "svg_canvas": null,
+    "svg_loop_guard": null,
+    "context": 8192,
+    "sessions": 2,
+    "passed": true,
+    "checks": {
+     "ready": "pass: ok",
+     "basic": "pass: ok",
+     "prompt_text": "pass: ok",
+     "repeat": "pass: ok",
+     "stream": "pass: ok",
+     "max_tokens": "pass: ok",
+     "alpha": "pass: ok",
+     "reject_no_image": "pass: ok",
+     "reject_two_images": "pass: ok",
+     "reject_system": "pass: ok",
+     "reject_text": "pass: ok",
+     "reject_tools": "pass: ok",
+     "reject_bad_image": "pass: ok",
+     "reject_completion": "pass: ok",
+     "isolation": "pass: ok",
+     "cancel": "pass: ok",
+     "seeded": "pass: ok",
+     "extra": "pass: ok",
+     "canvas": "pass: ok",
+     "canvas_cut": "pass: ok"
+    }
+   },
+   "http": {
+    "svg_precision": null,
+    "svg_canvas": null,
+    "svg_loop_guard": null,
+    "context": 8192,
+    "sessions": 1,
+    "passed": true,
+    "checks": {
+     "ready": "pass: ok",
+     "basic": "pass: ok",
+     "stream": "pass: ok"
+    }
+   },
+   "request_parameters": {
+    "greedy": {
+     "fields": {
+      "temperature": 0
+     },
+     "status": 200,
+     "completion_tokens": 481,
+     "same_as_greedy": true,
+     "traced_temperature": 0,
+     "traced_seed": -1
+    },
+    "defaults": {
+     "fields": {},
+     "status": 200,
+     "completion_tokens": 600,
+     "same_as_greedy": false,
+     "traced_temperature": 0.5,
+     "traced_seed": -1
+    },
+    "defaults_seeded": {
+     "fields": {
+      "seed": 11
+     },
+     "status": 200,
+     "completion_tokens": 498,
+     "same_as_greedy": false,
+     "traced_temperature": 0.5,
+     "traced_seed": 11
+    },
+    "temperature_only": {
+     "fields": {
+      "temperature": 0.5,
+      "seed": 11
+     },
+     "status": 200,
+     "completion_tokens": 498,
+     "same_as_greedy": false,
+     "traced_temperature": 0.5,
+     "traced_seed": 11
+    },
+    "temperature_explicit_defaults": {
+     "fields": {
+      "temperature": 0.5,
+      "seed": 11,
+      "top_k": 0,
+      "top_p": 1.0,
+      "min_p": 0.0
+     },
+     "status": 200,
+     "completion_tokens": 498,
+     "same_as_greedy": false,
+     "traced_temperature": 0.5,
+     "traced_seed": 11
+    },
+    "temperature_other_seed": {
+     "fields": {
+      "temperature": 0.5,
+      "seed": 12
+     },
+     "status": 200,
+     "completion_tokens": 560,
+     "same_as_greedy": false,
+     "traced_temperature": 0.5,
+     "traced_seed": 12
+    },
+    "temperature_top_k_top_p_min_p": {
+     "fields": {
+      "temperature": 0.5,
+      "seed": 11,
+      "top_k": 5,
+      "top_p": 0.9,
+      "min_p": 0.1
+     },
+     "status": 200,
+     "completion_tokens": 481,
+     "same_as_greedy": false,
+     "traced_temperature": 0.5,
+     "traced_seed": 11
+    },
+    "repeat_penalty": {
+     "fields": {
+      "temperature": 0,
+      "repeat_penalty": 1.3
+     },
+     "status": 200,
+     "completion_tokens": 532,
+     "same_as_greedy": false,
+     "traced_temperature": 0,
+     "traced_seed": -1
+    },
+    "repetition_penalty_vllm": {
+     "fields": {
+      "temperature": 0,
+      "repetition_penalty": 1.3
+     },
+     "status": 200,
+     "completion_tokens": 481,
+     "same_as_greedy": true,
+     "traced_temperature": 0,
+     "traced_seed": -1
+    },
+    "frequency_presence_penalty": {
+     "fields": {
+      "temperature": 0,
+      "frequency_penalty": 0.5,
+      "presence_penalty": 0.5
+     },
+     "status": 200,
+     "completion_tokens": 499,
+     "same_as_greedy": false,
+     "traced_temperature": 0,
+     "traced_seed": -1
+    },
+    "vllm_only_fields": {
+     "fields": {
+      "temperature": 0,
+      "no_repeat_ngram_size": 20,
+      "min_tokens": 10,
+      "length_penalty": 1.0,
+      "best_of": 1,
+      "use_beam_search": false,
+      "stop_token_ids": [
+       5
+      ],
+      "skip_special_tokens": true,
+      "include_stop_str_in_output": false,
+      "top_a": 0.0
+     },
+     "status": 200,
+     "completion_tokens": 481,
+     "same_as_greedy": true,
+     "traced_temperature": 0,
+     "traced_seed": -1
+    },
+    "max_completion_tokens": {
+     "fields": {
+      "temperature": 0,
+      "max_completion_tokens": 16
+     },
+     "status": 200,
+     "completion_tokens": 16,
+     "same_as_greedy": false,
+     "traced_temperature": 0,
+     "traced_seed": -1
+    },
+    "n_2": {
+     "fields": {
+      "n": 2
+     },
+     "status": 400,
+     "completion_tokens": null,
+     "same_as_greedy": null,
+     "traced_temperature": null,
+     "traced_seed": null
+    },
+    "mirostat_2": {
+     "fields": {
+      "mirostat": 2
+     },
+     "status": 400,
+     "completion_tokens": null,
+     "same_as_greedy": null,
+     "traced_temperature": null,
+     "traced_seed": null
+    },
+    "temperature_2_5": {
+     "fields": {
+      "temperature": 2.5
+     },
+     "status": 400,
+     "completion_tokens": null,
+     "same_as_greedy": null,
+     "traced_temperature": null,
+     "traced_seed": null
+    },
+    "logit_bias": {
+     "fields": {
+      "logit_bias": {
+       "5": 1.0
+      }
+     },
+     "status": 400,
+     "completion_tokens": null,
+     "same_as_greedy": null,
+     "traced_temperature": null,
+     "traced_seed": null
+    },
+    "no_max_tokens": {
+     "fields": {
+      "temperature": 0
+     },
+     "status": 200,
+     "completion_tokens": 481,
+     "same_as_greedy": true,
+     "traced_temperature": 0,
+     "traced_seed": -1
+    }
+   },
+   "request_parameters_default_generation_settings": {
+    "n_ctx": 8192,
+    "params": {
+     "temperature": 0.5,
+     "top_k": 0,
+     "top_p": 1,
+     "min_p": 0,
+     "seed": -1,
+     "repeat_penalty": 1,
+     "repeat_last_n": 64,
+     "frequency_penalty": 0,
+     "presence_penalty": 0,
+     "max_tokens": -1,
+     "n_predict": -1
+    }
+   }
+  }
+ },
+ "decisions": {
+  "N3": {
+   "decision": "FP32 vision tower kept (no fallback)",
+   "numbers": "the tower alone 3.07 s steady state in fp32 (repeats 3.12/3.08/3.08 s, load1 3.9), 1.82 s in bf16; gate V passed; plan 10 section 5 applies N3 only above 4 s or on a V miss"
+  },
+  "N4": {
+   "decision": "FP32 key/value cache kept (no BF16 KV)",
+   "numbers": "fp32 decode at 16k 52.4 tok/s >= 0.9 x 0.1.0's 41.5 (gate S passes everywhere); m32 (BF16 KV) vs d32 (FP32 KV) on the short eight +0.53 +- 0.48 / +0.43 +- 0.49 dB, within the noise"
+  },
+  "N6_temperature": {
+   "decision": "kDefaultTemperature = 0.5 (top_k 0, top_p 1, min_p 0)",
+   "numbers": "long four completed (EOS + valid XML) 12/12 at temperature 0.5 (seeds 1-3) vs 2/4 greedy; short-eight mean over the three seeds minus greedy +0.28 +- 0.30 / +0.15 +- 0.29 dB (the rule allowed a drop up to the noise, 0.56 / 0.60)"
+  },
+  "N6_loop_guard": {
+   "decision": "kLoopGuardDefault = true",
+   "numbers": "the guard fires on 0 of 237 replayed outputs that ended with EOS (36 sampled), on 13 of 36 that did not; live with the default flags it ended nature-1056d11e (prepared PNG, greedy) at 11568 tokens"
+  },
+  "N7": {
+   "decision": "JPEG stays Gufo's decoder; libjpeg-turbo not vendored (as planned)",
+   "numbers": "prepared PNG minus original JPEG on the three inputs valid both ways -0.004 +- 0.021 / +0.075 +- 0.116 dB; the small JPEG chart gives the same text"
+  }
+ },
+ "anomalies": {
+  "load_hang": {
+   "what": "two consecutive runner_probe loads (T12 fp32 calligraphy-b2036e4c runs 2 and 3, build 1, 02:22Z and 02:50Z) never finished loading: the main thread spun at 100 % user CPU for 5 to 16 minutes, GPU busy 0 %, GTT 7.6 / 8.1 GB resident, nothing printed",
+   "stack": "eu-stack of run 3: rocr::core::BusyWaitSignal::WaitRelaxed <- hsa_signal_wait_scacquire <- amd::roc::WaitForSignal <- VirtualGPU::HwQueueTracker::CpuWaitForSignal <- DmaBlitManager::hsaCopyStagedOrPinned <- DmaBlitManager::writeBuffer <- KernelBlitManager::writeBuffer <- VirtualGPU::submitWriteMemory <- hip::ihipMemcpy <- hipMemcpy <- unlimited_svg::detail::CopyInto <- detail::LoadLayer <- TextDecoder::Impl::Impl <- unlimited_svg::CreateRunner <- main",
+   "conditions": "the weights file sits on an NFS mount; another session's jobs kept the host's IO pressure at 25-50 % and evicted the file from the page cache (fincore: 1.3 of 6.2 GB resident during run 3); no amdgpu or kfd kernel message",
+   "code": "CopyInto (src/unlimited_svg/text_internal.hpp) copies each tensor with a synchronous hipMemcpy straight from the safetensors mapping; unchanged since 0.1.0",
+   "handling": "run 2: SIGABRT for a core dump (systemd-coredump timed out, no core); run 3: eu-stack, then SIGTERM. Every later GPU step read the weights file first (h/warm.sh), and every later load finished (the build 2 checks and the T12 bf16 runs)",
+   "logs": [
+    "wt2/integrate/logs/1/t12-fp32-calligraphy-b2036e4c-2-hung.out",
+    "wt2/integrate/logs/1/t12-fp32-calligraphy-b2036e4c-3-hung.out",
+    "11-integration-next-log.md"
+   ]
+  }
+ },
+ "gpu_closed": "the GPU was closed for this work on the user's order at 2026-12-10T03:43Z; nothing on the GPU ran after that"
+}
