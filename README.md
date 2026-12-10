@@ -16,10 +16,17 @@ model's SVG text back.
 model in FP32 activations over the original BF16 weights
 (`--svg-precision fp32`, the default), which is PyTorch's `model.float()`. On
 the makers' own showcase this draws better than the BF16 arithmetic of the
-model card (+1.8 dB PSNR against the input on eight inputs), and the served
-outputs are token for token those of PyTorch in FP32 on all eight. The card's
-BF16 arithmetic, and so 0.1.0's output byte for byte, is
-`--svg-precision bf16`. {{N6_STATUS}}
+model card (+1.8 dB PSNR against the input on eight inputs), and greedy, the
+served outputs are token for token those of PyTorch in FP32 on all eight.
+`--svg-precision bf16` is the card's BF16 arithmetic; with `"temperature": 0`
+it gives 0.1.0's output byte for byte.
+
+A request that sends no `temperature` now samples at 0.5, the makers' demo
+setting: on the showcase's four long inputs (photos and dense images) that
+finished every drawing with each of three seeds, where greedy decoding
+finished two of four, at no cost on the eight short ones. Send
+`"temperature": 0` for the card's greedy run. A loop guard, now on by
+default, stops a generation stuck in a tight repeat.
 
 ## Results
 
@@ -110,7 +117,35 @@ base64 -w0 drawing.png | jq -Rs '. as $png | {
   orientation); send such an image as PNG.
 - **Send `max_tokens`.** Without it Gufo generates until the end-of-sequence
   token or the context (32768) is full. The model card uses 30000.
-{{N6_USE}}
+- **Temperature 0.5 by default**, the setting of the makers' demo, with
+  top_k 0, top_p 1 and min_p 0. Send `"temperature": 0` for greedy decoding,
+  the model card's run (every table in Results is greedy). Without a `seed`,
+  each request draws its own, so the same image can come back as a different
+  drawing; with a `seed` the reply repeats. The model card advises 0.5 to 0.8
+  for photos and 0 to 0.3 for CAD drawings and diagrams; the makers' demo
+  uses 0.5 with an optional seed. If a photo comes back unfinished, send it
+  again with another seed. Measured in `fp32` on the showcase, temperature
+  0.5 finished the four long inputs in 12 of 12 runs (three seeds), greedy in
+  2 of 4, and scored +0.28 ± 0.30 dB against greedy on the short eight
+  ([docs/QUALITY.md](docs/QUALITY.md#3-long-inputs-and-generation-settings)).
+- **Request fields.** A request may set `temperature`, `top_p`, `top_k`,
+  `min_p`, `seed`, and penalties under Gufo's names (`repeat_penalty`,
+  `repeat_last_n`, `frequency_penalty`, `presence_penalty`); a request that
+  sets only `temperature` keeps top_k 0, top_p 1 and min_p 0. Gufo's server
+  ignores fields it does not know before the extension sees the request, so
+  vLLM's `repetition_penalty` (and `no_repeat_ngram_size`, `min_tokens`, ...)
+  has no effect: use `repeat_penalty`. `n` other than 1, `logit_bias` and
+  llama.cpp samplers such as `mirostat` are refused with HTTP 400. Checked
+  through the server:
+  [docs/artifacts/request-parameters.json](docs/artifacts/request-parameters.json).
+- **A loop guard, on by default**, ends a generation whose last 256 tokens
+  repeat with a period of at most 8 tokens (Limn's detector, checked every 16
+  tokens), instead of letting it run to `max_tokens`. It only stops: no token
+  is changed, and the reply ends with `finish_reason` `stop` like any other,
+  so a client cannot tell it from the end-of-sequence token except by the
+  unclosed SVG; the server log says `[unlimited-svg] loop guard: ...`. It
+  fired on none of the 237 retained outputs that ended by themselves, greedy
+  and sampled. `--svg-loop-guard off` turns it off.
 - **Output is in the input image's own size.** The model always draws on a
   1024x1024 canvas, the padded 2048 square at half scale. By default the
   extension rewrites only the root `<svg>` tag: `viewBox` becomes the image's
@@ -130,16 +165,17 @@ base64 -w0 drawing.png | jq -Rs '. as $png | {
   activation in FP32 over the BF16 weights, the vision tower, the decoder and
   its key/value cache included: the reference model widened to FP32
   (`model.float()`). The weights stay BF16 in memory. `--svg-precision bf16`
-  is the model card's BF16 arithmetic and 0.1.0's output byte for byte. FP32
-  draws better (Results), doubles the key/value cache (122,880 bytes per token
-  instead of 61,440) and takes longer to the first token (Limits).
+  is the model card's BF16 arithmetic and, greedy, 0.1.0's output byte for
+  byte. FP32 draws better (Results), doubles the key/value cache (122,880
+  bytes per token instead of 61,440) and takes longer to the first token
+  (Limits).
 
 `--context N` accepts 1061 to 32768; `--sessions N` gives each session its own
 KV state, and execution is serialized.
 
 [docs/example/sample-diagram.svg](docs/example/sample-diagram.svg) is the
-reply, byte for byte, for the synthetic
-[tests/fixtures/sample-diagram.png](tests/fixtures/sample-diagram.png).
+greedy reply (`"temperature": 0`, default options), byte for byte, for the
+synthetic [tests/fixtures/sample-diagram.png](tests/fixtures/sample-diagram.png).
 
 ## How it works
 
@@ -175,7 +211,13 @@ the image, runs the vision tower once per image, and runs the decoder.
   image box are clipped by the new viewport, not removed. A root `viewBox`
   scales uniformly, so a non-square box can be off by up to half a source
   pixel.
-{{N6_LIMITS}}
+- No SVG validation or repair: dense images and photos can still run to the
+  token limit or end with an SVG that does not parse, as in every runtime of
+  this model, greedy most of all (greedy `fp32` finished two of the four long
+  showcase inputs). The loop guard stops tight repeats early, but the SVG it
+  returns is not closed, and a slow drift (a zigzag path whose coordinates
+  keep changing) is not a repeat to it. Sampling, the default, or another
+  seed is the makers' remedy.
 - Linux and gfx1151 only; no other GPU, no NPU, no quantized weights.
 - WebP with an alpha channel or an EXIF orientation other than 1 is refused
   (Gufo's decoder drops WebP alpha and ignores its orientation), as is a

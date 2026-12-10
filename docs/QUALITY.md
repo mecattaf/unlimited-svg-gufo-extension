@@ -152,21 +152,76 @@ user's jobs on the machine, so their first-token times are high; {{FIRST_TOKEN}}
 ## 3. Long inputs and generation settings
 
 The four long inputs (`calligraphy-b2036e4c`, `people-e9843df0`,
-`scenes-b889a604`, `nature-1056d11e`) are reported with completion, greedy
-and in the sampling setting chosen from the measurement below (plan N6). The
-makers' demo samples at temperature 0.5; their model card advises 0.5 to 0.8
-for photos.
+`scenes-b889a604`, `nature-1056d11e`) are photos and dense images. The makers'
+demo samples at temperature 0.5; their model card advises 0.5 to 0.8 for
+photos and 0 to 0.3 for CAD drawings and diagrams. Cells: PSNR against the
+input / against the published SVG (tokens).
 
-| Input | `fp32` greedy | `fp32` sampled (setting, seeds) | PyTorch FP32 greedy | PyTorch BF16 greedy |
+| Input | `fp32` greedy | `fp32`, temperature 0.5, seed 1 | seed 2 | seed 3 | PyTorch FP32 greedy | PyTorch BF16 greedy |
+| --- | --- | --- | --- | --- | --- | --- |
+| calligraphy-b2036e4c | 21.20 / 20.32 (7537) | 20.92 / 19.95 (8284) | 20.89 / 20.15 (6139) | 21.71 / 20.67 (6979) | 21.15 / 20.19 (8077) | 20.37 / 19.60 (8484) |
+| people-e9843df0 | 19.90 / 23.22 (12375) | 20.14 / 22.87 (11011) | 20.02 / 23.26 (11925) | 19.38 / 21.50 (13138) | 19.78 / 23.64 (11048) | 20.15 / 22.88 (10969) |
+| scenes-b889a604 | no SVG: ends, but invalid XML (8290) | 17.71 / 19.36 (9382) | 18.01 / 20.38 (10739) | 17.91 / 19.42 (10999) | 17.57 / 19.04 (9040) | 17.00 / 18.54 (9883) |
+| nature-1056d11e | no SVG (30000) | 16.68 / 17.34 (11943) | 16.57 / 17.69 (18071) | 15.99 / 16.99 (15541) | no SVG (20000, the cap of that run) | no SVG (30000) |
+| valid SVG | 2 of 4 | 4 of 4 | 4 of 4 | 4 of 4 | 3 of 4 | 3 of 4 |
+
+The greedy column is the server run of section 1. The sampled columns ran
+the extension's runner through `unlimited_svg_runner_probe` (the server's
+code path without HTTP, Gufo's sampler, top_k 0, top_p 1, min_p 0) from the
+same original files, `fp32`, 30000 tokens at most.
+
+Sampling at 0.5 finished every long input with every seed (12 of 12 valid
+SVGs, 6,139 to 18,071 tokens), where greedy decoding finished two of four: on
+`scenes-b889a604` it wrote a malformed attribute, and on `nature-1056d11e` it
+draws a zigzag path whose coordinates keep drifting until the limit. No greedy
+run in any runtime here has finished `nature-1056d11e` (PyTorch BF16 and
+FP32, 0.1.0, both modes of 0.2.0). Where greedy did finish, the sampled
+drawings score at its level: on `calligraphy-b2036e4c` 21.17 / 20.26 dB over
+the three seeds against 21.20 / 20.32, on `people-e9843df0` 19.85 / 22.54
+against 19.90 / 23.22.
+
+On the short eight, sampling cost nothing measurable:
+
+| Short eight, `fp32` | PSNR vs input | PSNR vs published | Valid | Paired against greedy |
 | --- | --- | --- | --- | --- |
-| calligraphy-b2036e4c | | | 21.15 / 20.19 (8077) | 20.37 / 19.60 (8484) |
-| people-e9843df0 | | | 19.78 / 23.64 (11048) | 20.15 / 22.88 (10969) |
-| scenes-b889a604 | | | 17.57 / 19.04 (9040) | 17.00 / 18.54 (9883) |
-| nature-1056d11e | | | no SVG (20000, the cap of that run) | no SVG (30000) |
+| greedy (gate R) | 17.85 | 18.01 | 8/8 | |
+| temperature 0.5, seed 1 | 18.08 | 17.91 | 8/8 | +0.23 ± 0.36 / -0.10 ± 0.37 |
+| temperature 0.5, seed 2 | 18.28 | 18.40 | 8/8 | +0.43 ± 0.40 / +0.39 ± 0.35 |
+| temperature 0.5, seed 3 | 18.02 | 18.16 | 8/8 | +0.17 ± 0.21 / +0.15 ± 0.31 |
+| the three seeds | 18.13 | 18.16 | 24/24 | +0.28 ± 0.30 / +0.15 ± 0.29 |
 
-Sampling measurement (twelve inputs, greedy against temperature 0.5 with three
-seeds, `fp32`): _(integration)_. Loop guard (`--svg-loop-guard`): fires on
-_(integration)_ of the retained outputs that finish by themselves.
+(The last row pairs each input's mean over the three seeds with its greedy
+score.)
+
+**Default temperature.** Plan 10 kept greedy decoding the default unless
+sampling raised the completion rate on the four long inputs without lowering
+the short-eight mean by more than the noise (0.56 / 0.60 dB, section 1). It
+raised the completion from 2 of 4 to 12 of 12, and the short-eight mean went
+up, not down. So from 0.2.0 a request that sends no `temperature` samples at
+0.5 (`kDefaultTemperature` in `src/unlimited_svg/generation.hpp`), with top_k
+0, top_p 1 and min_p 0: the makers' demo setting. A request with
+`"temperature": 0` gets greedy decoding, the model card's run; every other
+table in this document is greedy. Without a `seed`, Gufo draws one per
+request, so the same request can come back different; with a `seed` it
+repeats (the `seeded` serving check).
+
+**Loop guard default.** Plan 10 lets the guard be on by default only if it
+fires on no output that finished by itself, greedy or sampled. The guard
+(`unlimited_svg_generation_test --replay`) was run over 273 token sequences:
+every retained `token_ids.json` of the bench, 0.1.0, the package branches,
+the scouts, the PyTorch FP32 runs and this release's runs, the 36 sampled ones
+included, plus the served outputs of section 1, which keep no ids, re-encoded
+with the model's `tokenizer.json` (the counts reproduce the served counts).
+237 of them end with the end-of-sequence token, the longest after 18,070
+tokens; the guard fires on none. It fires on 13 of the 36 that do not end:
+the bench's and 0.1.0's `nature-1056d11e` (at tokens 21,472 and 28,016),
+every long-generation run that ignores the end-of-sequence token, a scout's
+`cad-212c653c` variant at 2,448, and greedy `fp32` on the prepared PNG of
+`nature-1056d11e` at 11,568. It does not fire on the greedy `nature-1056d11e`
+runs from the original JPEG in either mode, whose drifting zigzag is not a
+repeat to it. So the guard is on by default (`kLoopGuardDefault`);
+`--svg-loop-guard off` turns it off. {{GUARD_LIVE}} Source:
+[loop-guard-replay.json](artifacts/loop-guard-replay.json).
 
 ## 4. JPEG inputs
 
@@ -524,9 +579,10 @@ prefix 188, 17.327 dB).
 - `--context 2048`: a long input stops at the context with
   `finish_reason: length` (988 tokens) and the server stays ready.
 
-[docs/example/sample-diagram.svg](example/sample-diagram.svg) is the reply,
-byte for byte, for [tests/fixtures/sample-diagram.png](../tests/fixtures/sample-diagram.png)
-(800x500, drawn by `tools/reference/make_sample.py`).
+In 0.1.0, [docs/example/sample-diagram.svg](example/sample-diagram.svg) was
+this reply, byte for byte, for [tests/fixtures/sample-diagram.png](../tests/fixtures/sample-diagram.png)
+(800x500, drawn by `tools/reference/make_sample.py`); from 0.2.0 it holds the
+`fp32` greedy reply (section 5).
 
 ### Installation
 
