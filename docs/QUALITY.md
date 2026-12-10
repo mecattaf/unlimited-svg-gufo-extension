@@ -9,7 +9,7 @@ artifacts name them by path relative to its scratch directory.
 0.2.0 adds `--svg-precision fp32|bf16`. `fp32`, the default, computes the
 activations in FP32 from the BF16 weights; `bf16` is 0.1.0's path unchanged,
 the model card's BF16 arithmetic (its decoder bit-identical to PyTorch's, its
-vision tower within tolerance). Sections 1 to 4 below are 0.2.0's; the sections
+vision tower within tolerance). Sections 1 to 6 below are 0.2.0's; the sections
 after [0.1.0 measurements](#010-measurements-the-bf16-path) are 0.1.0's and
 still describe the `bf16` path.
 
@@ -447,8 +447,9 @@ clone the 13 targets were built in a Gufo 0.41.0 source tree and
 `ctest -L unlimited_svg -L cpu` was run. Every step ran under a runtime
 wrapper that gave it no access to the GPU's device nodes. A file cannot name
 the commit that contains it, so the file records the commit before the
-release commit (which adds only that file); the same steps on the release
-commit itself are recorded in the release notes.
+release commit, which adds that file and changes nothing outside `docs/`;
+the same steps on the release commit itself are recorded in the release
+notes.
 
 **Not run on the release commit:** any GPU step. No generation, no
 `ctest -L gpu`, and no serving smoke test (0.1.0's T13 served the installed
@@ -483,9 +484,12 @@ untested loader must not ship.
 2. T12's missing repeats: the second and third runs of
    `calligraphy-b2036e4c` in `fp32` (both hung in loading) and in `bf16`
    (not run, GPU closed). Those two cells are single runs.
-3. T5, the reference's self-check, was not rerun (the BF16 reference is
-   unchanged; the FP32 reference is new and was captured once,
-   [reference-fp32.json](artifacts/reference-fp32.json)).
+3. T5, the reference's self-check, was not rerun in its 0.1.0 form. The
+   reference runner with its new precision switches, run without them,
+   reproduced the bench's BF16 capture and ids; no repeat of the FP32
+   capture is recorded
+   ([reference-fp32.json](artifacts/reference-fp32.json),
+   `bf16_default_unchanged`).
 4. T9 in its probe form was not rerun; gates R and P through the server
    (original files and prepared PNGs, both modes) replace it.
 5. PyTorch BF16's speed and the 0.1.0 columns of T12 are 0.1.0's

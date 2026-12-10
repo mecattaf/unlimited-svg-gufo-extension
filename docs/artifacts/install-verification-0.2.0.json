@@ -1,0 +1,90 @@
+{
+ "schema": "unlimited_svg.install-verification.v2",
+ "version": "0.2.0",
+ "date": "2026-12-10",
+ "commit": "84181a96240d4d47c76d428dec5e3b61639f5455",
+ "source": "https://github.com/mecattaf/unlimited-svg-gufo-extension",
+ "gufo": {
+  "version": "0.41.0",
+  "commit": "06aea4c2a05a199eb053e10a14ec6ee4b858673f",
+  "extension_api": "0.3.76",
+  "sdk_build_id": "34d29fdce5b91f013a87c9cdbae69b1566b8c30f1cf0a780758574b5dea48ae0"
+ },
+ "paths": "run directories are relative to the release scratch directory on the qualification host; each step ran in fresh directories with HOME set to an empty directory",
+ "gpu_access": "none: every step ran under the host's runtime-test wrapper without its GPU option, so /dev/kfd and the render nodes were not present; the GPU was closed for this work on the user's order from 2026-12-10T03:43Z",
+ "run": "wt2/rel/runs/t13-a-84181a9",
+ "install_by_url": {
+  "command": "gufo extension install https://github.com/mecattaf/unlimited-svg-gufo-extension@84181a96240d4d47c76d428dec5e3b61639f5455 --yes",
+  "rc": 0,
+  "seconds": 9,
+  "compiler_warnings": 0,
+  "last_line": "Installed unlimited_svg 0.2.0 (https://github.com/mecattaf/unlimited-svg-gufo-extension@84181a96240d4d47c76d428dec5e3b61639f5455)",
+  "listed": {
+   "version": "0.2.0",
+   "status": "ready",
+   "sourceKind": "git",
+   "source": "https://github.com/mecattaf/unlimited-svg-gufo-extension",
+   "revision": "84181a96240d4d47c76d428dec5e3b61639f5455",
+   "digest": "edcee15422c18aa3e35782053873fce16db61c86fe7e1452d6ccd01561b5d9c6"
+  },
+  "diagnose_rc": 0,
+  "diagnose_provider": {
+   "id": "unlimited-svg",
+   "available": true,
+   "reason": ""
+  }
+ },
+ "install_offline": {
+  "command": "git clone <source> && git checkout --detach <commit>; unshare -rn gufo extension install <clone> --yes",
+  "clone_head": "84181a96240d4d47c76d428dec5e3b61639f5455",
+  "clone_changed_files": 0,
+  "rc": 0,
+  "seconds": 9,
+  "compiler_warnings": 0,
+  "last_line": "Installed unlimited_svg 0.2.0 (<scratch>/wt2/rel/runs/t13-a-84181a9/clone/src, sha256 edcee15422c1)"
+ },
+ "tests_build": {
+  "what": "the 13 targets of extension.json built from the same clone in a Gufo 0.41.0 source tree, inside its checked development shell (README Tests)",
+  "rc": 0,
+  "seconds": 55,
+  "build_steps": 145,
+  "warnings_naming_unlimited_svg": 0
+ },
+ "ctest_cpu": {
+  "command": "ctest -L unlimited_svg -L cpu (GUFO_UNLIMITED_SVG_MODEL set to the model directory)",
+  "rc": 0,
+  "seconds": 2,
+  "summary": "100% tests passed out of 8",
+  "tests": {
+   "unlimited_svg.model_contract": "Passed",
+   "unlimited_svg.prompt": "Passed",
+   "unlimited_svg.detokenizer": "Passed",
+   "unlimited_svg.image": "Passed",
+   "unlimited_svg.position_tables": "Passed",
+   "unlimited_svg.launch_geometry": "Passed",
+   "unlimited_svg.svg_canvas": "Passed",
+   "unlimited_svg.generation": "Passed"
+  },
+  "verbose_log": "wt2/rel/runs/t13-a-84181a9/ctest-cpu-v.log",
+  "last_output_line": {
+   "unlimited_svg.model_contract": "{\"status\":\"pass\",\"original_profiles\":1,\"unsupported_profiles_rejected\":49,\"probe_checks\":12,\"loader_checks\":19}",
+   "unlimited_svg.prompt": "{\"status\":\"pass\",\"prompt_tokens\":1060,\"request_checks\":24}",
+   "unlimited_svg.detokenizer": "{\"status\":\"pass\",\"cases\":47,\"all_pieces_sha256\":\"ab028272ccace503e7fba38902edfbcf5be53e28553881b7e3fc73613e28bdbe\",\"contract_checks\":6}",
+   "unlimited_svg.image": "image: all checks passed",
+   "unlimited_svg.position_tables": "position_tables: all checks passed",
+   "unlimited_svg.launch_geometry": "HSA axis limits and 64-bit index coverage pass; no GPU allocation",
+   "unlimited_svg.svg_canvas": "svg canvas: 9 mode values, 12 halves, 6 refused boxes, 40 root tags, 236 streaming runs pass",
+   "unlimited_svg.generation": "generation: all checks passed"
+  }
+ },
+ "not_run": {
+  "gpu": "ctest -L gpu, the serving smoke checks and any generation: GPU closed (see gpu_access); the GPU evidence of 0.2.0 is from builds 1 and 2 of the same module sources (docs/QUALITY.md section 6)",
+  "model": "gufo model install / verify: the model pin and models.lock.json are unchanged since 0.1.0 (install-verification.json)"
+ },
+ "module_sha256": {
+  "url": "07612ab6108e0b20e7472f21e915659f773661c85c81ee235a9228e19a08e151",
+  "offline": "a8d99365a98bb80907919bdd962c53222a501812d819fa0974b3908a33a3235a"
+ },
+ "module_note": "the two stores hold different bytes for the same source: the build embeds its staging path, which differs between stores",
+ "result": "pass"
+}
