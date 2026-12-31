@@ -108,7 +108,7 @@ gufo extension install https://github.com/mecattaf/unlimited-svg-gufo-extension@
 ```
 
 To build it into Gufo instead, follow Gufo's
-[build guide](https://github.com/gufo-org/gufo/blob/main/docs/install.md) and
+[build guide](https://github.com/gufo-org/gufo/blob/main/docs/install/source.md) and
 pass `-DGUFO_EXTENSION_DIRS=/absolute/path/to/unlimited-svg-gufo-extension`.
 Gufo also documents
 [pinning modules with Nix](https://github.com/gufo-org/gufo/blob/main/docs/extensions.md#pinning-modules-with-nix);
