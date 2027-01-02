@@ -1,0 +1,46 @@
+{
+  "schema": "gufo-model-bench/1",
+  "category": "llm",
+  "model": {
+    "id": "unlimited-svg",
+    "label": "Unlimited-SVG"
+  },
+  "files": {
+    "gguf": "the directory `gufo model install unlimited-svg` writes: the original BF16 safetensors snapshot of baidu/Unlimited-SVG, pinned in `models.lock.json`; `gufo serve llm --model` takes the directory"
+  },
+  "variants": {
+    "default": {
+      "label": "BF16 weights, FP32 activations",
+      "requires": ["gguf"]
+    }
+  },
+  "sampling": {
+    "temperature": 0,
+    "seed": 1
+  },
+  "tables": {
+    "loading": {
+      "title": "Loading time",
+      "layout": "generic",
+      "per_variant": false,
+      "sessions": 1,
+      "repetitions": 3,
+      "metric": "seconds",
+      "better": "lower",
+      "rows": "variants",
+      "context": 32768
+    }
+  },
+  "gufo": {
+    "serve": [],
+    "llm": [],
+    "readiness": "/ready"
+  },
+  "reference": {
+    "name": "llama.cpp",
+    "server": "llama-server",
+    "args": [],
+    "endpoint_profile": "openai",
+    "readiness": "/health"
+  }
+}

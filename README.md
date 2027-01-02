@@ -7,13 +7,18 @@ decoder), on the GPU of AMD Strix Halo. It serves the original BF16 weights
 through Gufo's OpenAI-compatible chat endpoint: send one image, get the
 model's SVG text back.
 
-> **Status.** Version 0.2.0, validated on 2026-12-10 against the upstream
-> PyTorch model on the same machine: Linux x86-64, gfx1151 (Strix Halo),
-> Gufo 0.41.0 (`06aea4c`, extension API 0.3.76). No other GPU, operating
-> system or Gufo release was tested. The GPU measurements ran on two builds
-> of the same module sources as the release; the release commit itself was
-> installed, built and unit-tested on the CPU, but no generation was run
-> from it ([docs/QUALITY.md](docs/QUALITY.md#6-the-release-commit-known-limits-and-what-was-not-verified)).
+> **Status.** Version 0.2.1, tested on 2027-01-02 with Gufo 0.46.0
+> (`bfb658d`, extension API 0.3.154) on Linux x86-64, gfx1151 (Strix Halo).
+> 0.2.1 has the code of 0.2.0; on the two images of this repository its greedy
+> output on this Gufo is 0.2.0's, byte for byte, in both precisions
+> ([docs/QUALITY.md](docs/QUALITY.md#021)). The comparison with the
+> upstream PyTorch model below is 0.2.0's, from 2026-12-10 with Gufo 0.41.0,
+> and was not rerun. No other GPU or operating system was tested.
+
+**What changed in 0.2.1**
+
+- **Benchmarks** for the extension registry: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+  The code is 0.2.0's.
 
 **What changed in 0.2.0 for you**
 
@@ -45,9 +50,6 @@ model's SVG text back.
   changed the mean score by -0.00 ± 0.02 dB. A WebP with an alpha channel
   or an EXIF orientation is refused with a clear error instead of being
   drawn wrongly.
-- **Known limit:** loading can hang when the weights file is not in the page
-  cache and the disk is under heavy IO from other work; read the weights file
-  once before starting the server (Limits). A fix is planned for 0.2.1.
 
 ## Results
 
@@ -101,10 +103,10 @@ and [docs/artifacts/](docs/artifacts/).
 
 ## Install
 
-With Gufo 0.41.0, the release it was tested on:
+With Gufo 0.46.0, the release it was tested on:
 
 ```sh
-gufo extension install https://github.com/mecattaf/unlimited-svg-gufo-extension@v0.2.0
+gufo extension install https://github.com/mecattaf/unlimited-svg-gufo-extension@v0.2.1
 ```
 
 To build it into Gufo instead, follow Gufo's
@@ -115,7 +117,8 @@ Gufo also documents
 that form was not tried with this extension.
 
 The module builds in seconds on the machine above; the build needs no
-network ([install-verification-0.2.0.json](docs/artifacts/install-verification-0.2.0.json)).
+network (checked for 0.2.0:
+[install-verification-0.2.0.json](docs/artifacts/install-verification-0.2.0.json)).
 
 ### Build requirements
 
@@ -274,19 +277,14 @@ the image, runs the vision tower once per image, and runs the decoder.
   keep changing) is not a repeat to it. Sampling, the default, or another
   seed is the makers' remedy.
 - **Known limit: loading can hang.** Loading copies each weight to the GPU
-  with a synchronous `hipMemcpy` straight from the model file's memory
-  mapping. During qualification, with the weights on an NFS mount, most of
-  the file evicted from the page cache (1.3 of 6.2 GB resident) and another
-  job holding the host's IO pressure at 25 to 50 %, two loads in a row never
-  finished: the process printed nothing after start, one thread spun at
-  100 % CPU with the GPU idle, and the copy's DMA never signalled completion
-  (stack in [docs/QUALITY.md](docs/QUALITY.md#5-tests-serving-and-speed-of-020)).
-  Workaround: read the weights file once just before starting the server,
-  for example `cat <model directory>/model-*.safetensors > /dev/null`;
-  every load after that finished. 0.1.0 loads the same way. A fix (upload
-  through a host staging buffer, so the DMA never reads the file mapping)
-  is planned for 0.2.1; it is not in 0.2.0 because it could not be tested
-  on the GPU before this release.
+  straight from the model file's memory mapping. While 0.2.0 was being tested,
+  with the weights on a busy NFS mount and mostly out of the page cache, two
+  loads in a row never finished (stack in
+  [docs/QUALITY.md](docs/QUALITY.md#5-tests-serving-and-speed-of-020)). With
+  Gufo 0.46.0 every load tried finished: in about 7 seconds from a local disk
+  and in up to 2 minutes from a busy NFS mount. If a load hangs, read the
+  weights file once just before starting the server, for example
+  `cat <model directory>/model-*.safetensors > /dev/null`.
 - Linux and gfx1151 only; no other GPU, no NPU, no quantized weights.
 - WebP with an alpha channel or an EXIF orientation other than 1 is refused
   (Gufo's decoder drops WebP alpha and ignores its orientation), as is a
@@ -332,13 +330,14 @@ record:
 | `<gufo/ext/experimental/state_memory.hpp>` | `gufo::mem::SessionState`, the session-state allocation Gufo's `docs/extension-api.md` prescribes | `src/unlimited_svg/session.hpp`, `session.cpp` |
 | `<gufo/ext/experimental/admission_query.hpp>` | `gufo::hip::QueryAdmissionMemory`, without which the host skips the state-capacity admission check | `src/unlimited_svg/runner.cpp` |
 
-No promised equivalent exists in Gufo 0.41.0. `roc::hipblas` and
+No promised equivalent exists in Gufo 0.41.0 (not rechecked for 0.46.0). `roc::hipblas` and
 `roc::hipblaslt` are SDK-found imported targets outside the API table.
 
 Known to build:
 
 | Gufo | Commit | API | Date |
 | --- | --- | --- | --- |
+| 0.46.0 | `bfb658d4fc406042e2bac270613df935a41678f9` | 0.3.154 | 2027-01-02 (0.2.1): built, tested and served ([QUALITY.md](docs/QUALITY.md#021)) |
 | 0.41.0 | `06aea4c2a05a199eb053e10a14ec6ee4b858673f` | 0.3.76 | 2026-12-09 (0.1.0) and 2026-12-10 (0.2.0): built, tested and served ([QUALITY.md](docs/QUALITY.md)) |
 
 Check these headers when updating Gufo.
@@ -348,11 +347,11 @@ Check these headers when updating Gufo.
 The tests are declared in `extension.json` and build with a Gufo checkout
 (the extension SDK builds no tests).
 
-The tests for 0.2.0 (as for 0.1.0) were built in a Gufo source tree at the tested commit,
-inside its `checked` development shell, and run like this:
+The tests for 0.2.1 were built in a Gufo 0.46.0 source tree, inside its
+`checked` development shell, and run like this:
 
 ```sh
-nix develop github:gufo-org/gufo/06aea4c2a05a199eb053e10a14ec6ee4b858673f#checked
+nix develop github:gufo-org/gufo/bfb658d4fc406042e2bac270613df935a41678f9#checked
 cmake -S <gufo checkout> -B build $cmakeFlags \
   "-DCMAKE_HIP_STANDARD_LIBRARIES=-lstdc++ -lm" \
   -DGUFO_EXTENSION_DIRS=/absolute/path/to/unlimited-svg-gufo-extension
@@ -376,7 +375,9 @@ The development tools compare with the upstream PyTorch model:
 - `tools/compare_stages.py` and `tools/token_parity.py` check gates G2 to G4,
   `tools/score_svg.py` scores drawings (G5);
 - `tools/serving_check.py` checks a running or launched `gufo serve` over HTTP
-  on the loopback interface.
+  on the loopback interface;
+- `tools/image_bench.py` times image requests for
+  [docs/benchmarks.json](docs/benchmarks.json).
 
 [docs/RELEASING.md](docs/RELEASING.md) has the reference-side commands and
 [docs/QUALITY.md](docs/QUALITY.md) the results.

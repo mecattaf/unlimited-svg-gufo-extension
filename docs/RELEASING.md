@@ -34,13 +34,23 @@ another account is not a fallback.
    commit and record the result in the release notes rather than in the tree.
    Compute the tree digest from a clean clone with the registry's
    `tools/registry.py digest`.
-4. **Tag and release.** `git tag -a vX.Y.Z -m "unlimited_svg X.Y.Z"`,
+4. **Benchmarks.** The registry requires them for every release. Commit
+   everything else first: after the measured commit only
+   `docs/benchmarks.json`, `docs/artifacts/bench.json`,
+   `docs/artifacts/charts/` and Markdown files may change. Install that
+   commit, then from a clean Gufo checkout at the tested release run
+   `tools/image_bench.py` and add its output with `model-bench.py record`,
+   and run the `loading` table, both with `--bench-dir <this repository>/docs`
+   and `--extension unlimited_svg=<version>@<full commit>`. Check with the
+   registry's `tools/registry.py benchmarks docs/benchmarks.json
+   unlimited_svg <version>`.
+5. **Tag and release.** `git tag -a vX.Y.Z -m "unlimited_svg X.Y.Z"`,
    `git push origin vX.Y.Z`,
    `gh release create vX.Y.Z --title "unlimited_svg X.Y.Z" --notes-file <notes>`.
    The notes say what it is, the tested Gufo, the model revision, the parity
    summary with the hard numbers, speed, limits, and the install command with
    the full commit hash. Verify the tag and release author.
-5. **Registry entry.** In the fork of `gufo-org/gufo-extension`, on a branch
+6. **Registry entry.** In the fork of `gufo-org/gufo-extension`, on a branch
    synced with upstream `main`, write `extensions/unlimited_svg.json`: name
    `unlimited_svg`, the public repository URL, license expression
    `MIT AND BSD-3-Clause`, maintainer `@mecattaf`, version equal to
@@ -48,11 +58,11 @@ another account is not a fallback.
    `>= 0.3.76`, platform `linux` only, and concise notes grounded in the
    retained evidence. Run `tools/registry.py index`, `check` and
    `verify unlimited_svg`; all three must pass.
-6. **Self-review, one pass**, against the registry's `REVIEW.md` and its
+7. **Self-review, one pass**, against the registry's `REVIEW.md` and its
    review skill, with file and line evidence for each item. A finding that
    needs a source change means `0.1.1` (new commit, new tag, new digest),
    never a moved tag.
-7. **Pull request.** Rebase on upstream `main`, regenerate `index.json`, push
+8. **Pull request.** Rebase on upstream `main`, regenerate `index.json`, push
    to the fork and open one pull request touching exactly
    `extensions/unlimited_svg.json` and `index.json`. Verify the author. A
    registry pull request is a submission, not a listing.

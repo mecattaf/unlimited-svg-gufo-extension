@@ -34,7 +34,7 @@ The release commit was installed from its URL and offline, built, and its
 CPU tests run, without GPU access; the GPU results above come from two
 builds of the same module sources, and no generation ran from the release
 commit itself. Loading can hang on a cold page cache under heavy IO (a
-known limit, fix planned for 0.2.1). Both are in
+known limit). Both are in
 [section 6](#6-the-release-commit-known-limits-and-what-was-not-verified).
 
 ## 1. The showcase rubric
@@ -471,11 +471,7 @@ weights file on an NFS mount, most of it not in the page cache (1.3 of
 to 50 %; seen twice in a row on one input, never with the file read first.
 Workaround: read the weights file once just before the load (for example
 `cat <model directory>/model-*.safetensors > /dev/null`); every one of the
-loads after that finished. The loader is unchanged since 0.1.0. The likely
-fix, copying each weight through a host staging buffer so that the DMA never
-reads the file mapping, is planned for 0.2.1; it is not in 0.2.0 because a
-loader change could not be tested on the GPU once it was closed, and an
-untested loader must not ship.
+loads after that finished. The loader is unchanged since 0.1.0.
 
 **Not verified for 0.2.0, in order of weight:**
 
