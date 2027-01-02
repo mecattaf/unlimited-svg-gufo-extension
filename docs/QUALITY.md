@@ -37,6 +37,31 @@ commit itself. Loading can hang on a cold page cache under heavy IO (a
 known limit). Both are in
 [section 6](#6-the-release-commit-known-limits-and-what-was-not-verified).
 
+## 0.2.1
+
+0.2.1 has the source code of 0.2.0 (`src/` and `tests/` are unchanged) and adds
+[benchmarks](BENCHMARKS.md). Checked on 2 January 2027 with Gufo 0.46.0
+(`bfb658d`, extension API 0.3.154) on a Radeon 8060S, from the installed commit
+`577900818e2362bf777ef72fd9ff62181c389d2b`:
+
+- **Unit tests:** all 12 pass, 4 of them on the GPU.
+- **Server:** all 19 checks of `tools/serving_check.py` pass in `fp32`. In
+  `bf16` 17 of 18 pass. The other one, `max_tokens`, stops inside the root tag
+  after 16 tokens and needs the model's raw text to compare with
+  (`--expect-raw`), which was given only for `fp32`.
+- **Output:** 0.2.0 and 0.2.1, both on Gufo 0.46.0, gave the same bytes for the
+  two sample images (greedy) and for one seeded request, in both precisions.
+  In `fp32` the diagram is also byte for byte the one in
+  [example/](example/sample-diagram.svg).
+- **Loading:** every load finished: about 7 seconds from a local disk, and up
+  to 2 minutes from a busy NFS mount. The hang seen with 0.2.0
+  ([section 6](#6-the-release-commit-known-limits-and-what-was-not-verified))
+  did not come back, and the loading code is the same, so it stays a known
+  limit.
+
+The showcase, the comparison with PyTorch and the long drawings were not run
+again. Everything below is 0.2.0's.
+
 ## 1. The showcase rubric
 
 The rubric is the makers' showcase: twelve inputs from their public case

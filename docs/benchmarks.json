@@ -1,0 +1,466 @@
+{
+  "schema": "gufo-benchmarks/2",
+  "model": {
+    "id": "unlimited-svg",
+    "name": "Unlimited-SVG",
+    "category": "llm",
+    "summary": "Baidu Unlimited-SVG, a 3.3B image-to-SVG model (vision tower and a 12-layer MoE decoder), served from its original BF16 safetensors. One image in, SVG text out; it takes no text prompt.",
+    "variants": {
+      "default": {
+        "label": "BF16 weights, FP32 activations"
+      }
+    },
+    "format": "BF16 safetensors",
+    "max_context": 32768,
+    "notes": [
+      "fp32 rows use the default --svg-precision fp32 (FP32 activations over the BF16 weights); bf16 rows use --svg-precision bf16, the model card's arithmetic.",
+      "The standard text suites are unsupported: the model has no text prompt."
+    ]
+  },
+  "hosts": {
+    "cd4d3ceb80b045167b1fda7019580c81867f3cd378631d5cc156f3c76f67cc73": {
+      "cppStandard": "C++20",
+      "cpuArchitecture": "x86_64",
+      "cpuLogicalCores": 32,
+      "cpuModel": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+      "cpuPhysicalCores": 16,
+      "cxxCompiler": "GCC 16.2.0",
+      "gpuArchitecture": "gfx1151",
+      "gpuComputeUnits": 40,
+      "gpuDriver": "amdgpu",
+      "gpuName": "AMD Radeon 8060S Graphics",
+      "gpuPciId": "1002:1586",
+      "kernelRelease": "7.4.0",
+      "memoryTotalBytes": 134303985664,
+      "memoryType": "LPDDR5X (Unified)",
+      "rocmVersion": "10.1.0",
+      "schemaVersion": "1.0.0",
+      "platform": "Strix Halo"
+    }
+  },
+  "engines": {
+    "gufo": {
+      "name": "Gufo",
+      "role": "subject"
+    },
+    "llama.cpp": {
+      "name": "llama.cpp",
+      "role": "reference",
+      "homepage": "https://github.com/ggml-org/llama.cpp"
+    }
+  },
+  "runs": {
+    "gufo-2027-01-02-bfb658d4-loading": {
+      "engine": "gufo",
+      "version": "bfb658d4fc406042e2bac270613df935a41678f9",
+      "dirty": false,
+      "build": "nix-release",
+      "date": "2027-01-02",
+      "host": "cd4d3ceb80b045167b1fda7019580c81867f3cd378631d5cc156f3c76f67cc73",
+      "command": [
+        "gufo",
+        "serve",
+        "--port",
+        "57385",
+        "--sessions",
+        "1",
+        "llm",
+        "--model",
+        "unlimited-svg",
+        "--context",
+        "32768",
+        "--served-model-name",
+        "bench"
+      ],
+      "extension": {
+        "name": "unlimited_svg",
+        "version": "0.2.1",
+        "revision": "577900818e2362bf777ef72fd9ff62181c389d2b"
+      },
+      "notes": [
+        "file cache reset before each launch with the supplied --drop-caches command",
+        "readiness = HTTP 200 on /ready"
+      ]
+    },
+    "gufo-2027-01-02-bfb658d4-image-requests": {
+      "engine": "gufo",
+      "version": "bfb658d4fc406042e2bac270613df935a41678f9",
+      "dirty": false,
+      "build": "nix-release",
+      "command": [
+        "gufo",
+        "serve",
+        "--port",
+        "18742",
+        "llm",
+        "--model",
+        "unlimited-svg",
+        "--served-model-name",
+        "bench",
+        "--svg-precision",
+        "fp32"
+      ],
+      "notes": [
+        "one server per precision; the bf16 rows ran with --svg-precision bf16",
+        "greedy, one request at a time, 1 discarded request then 3 timed ones per row, mean; cache_prompt false, and every request reported cache_n 0 and prompt_n 1060",
+        "time to first token includes image decoding, the vision tower and the prefill",
+        "memory: peak device-global hipMemGetInfo used bytes (total - free), sampled every 250 ms during the requests of the row"
+      ],
+      "date": "2027-01-02",
+      "host": "cd4d3ceb80b045167b1fda7019580c81867f3cd378631d5cc156f3c76f67cc73",
+      "extension": {
+        "name": "unlimited_svg",
+        "version": "0.2.1",
+        "revision": "577900818e2362bf777ef72fd9ff62181c389d2b"
+      }
+    }
+  },
+  "suites": [
+    {
+      "id": "loading",
+      "title": "Loading time",
+      "fixed": {
+        "context": 32768,
+        "concurrency": 1
+      },
+      "axes": [
+        "model_variant"
+      ],
+      "metrics": [
+        "load_ready_s"
+      ],
+      "compare": "llama.cpp",
+      "results": [
+        {
+          "engine": "gufo",
+          "params": {
+            "model_variant": "default"
+          },
+          "status": "measured",
+          "run": "gufo-2027-01-02-bfb658d4-loading",
+          "metrics": {
+            "load_ready_s": {
+              "value": 6.512,
+              "sd": 0.003,
+              "n": 3
+            }
+          }
+        },
+        {
+          "engine": "llama.cpp",
+          "params": {
+            "model_variant": "default"
+          },
+          "status": "unsupported",
+          "reason": "llama.cpp does not run this model.",
+          "declared": true
+        }
+      ]
+    },
+    {
+      "id": "image-requests",
+      "title": "Image requests",
+      "fixed": {
+        "concurrency": 1
+      },
+      "axes": [
+        "workload",
+        "output_tokens"
+      ],
+      "metrics": [
+        "ttft_s",
+        "decode_tok_s",
+        "wall_s"
+      ],
+      "description": "One image to a complete SVG, greedy, from the request to the last token. The images are the repository's synthetic fixtures.",
+      "results": [
+        {
+          "engine": "gufo",
+          "params": {
+            "workload": "diagram, 800x500, bf16",
+            "output_tokens": 469
+          },
+          "status": "measured",
+          "metrics": {
+            "ttft_s": {
+              "value": 2.162504,
+              "n": 3,
+              "digits": 2,
+              "sd": 0.001141
+            },
+            "decode_tok_s": {
+              "value": 116.904107,
+              "n": 3,
+              "digits": 2,
+              "sd": 0.008127
+            },
+            "wall_s": {
+              "value": 5.94677,
+              "n": 3,
+              "digits": 2,
+              "sd": 0.001056
+            }
+          },
+          "run": "gufo-2027-01-02-bfb658d4-image-requests"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "workload": "diagram, 800x500, fp32",
+            "output_tokens": 481
+          },
+          "status": "measured",
+          "metrics": {
+            "ttft_s": {
+              "value": 3.90545,
+              "n": 3,
+              "digits": 2,
+              "sd": 0.010247
+            },
+            "decode_tok_s": {
+              "value": 138.72044,
+              "n": 3,
+              "digits": 2,
+              "sd": 0.03464
+            },
+            "wall_s": {
+              "value": 7.182622,
+              "n": 3,
+              "digits": 2,
+              "sd": 0.010519
+            }
+          },
+          "run": "gufo-2027-01-02-bfb658d4-image-requests"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "workload": "transparent logo, 256x256, bf16",
+            "output_tokens": 225
+          },
+          "status": "measured",
+          "metrics": {
+            "ttft_s": {
+              "value": 2.167762,
+              "n": 3,
+              "digits": 2,
+              "sd": 0.002124
+            },
+            "decode_tok_s": {
+              "value": 117.59555,
+              "n": 3,
+              "digits": 2,
+              "sd": 0.039467
+            },
+            "wall_s": {
+              "value": 3.853721,
+              "n": 3,
+              "digits": 2,
+              "sd": 0.002314
+            }
+          },
+          "run": "gufo-2027-01-02-bfb658d4-image-requests"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "workload": "transparent logo, 256x256, fp32",
+            "output_tokens": 225
+          },
+          "status": "measured",
+          "metrics": {
+            "ttft_s": {
+              "value": 3.905122,
+              "n": 3,
+              "digits": 2,
+              "sd": 0.015098
+            },
+            "decode_tok_s": {
+              "value": 140.578565,
+              "n": 3,
+              "digits": 2,
+              "sd": 0.013048
+            },
+            "wall_s": {
+              "value": 5.315909,
+              "n": 3,
+              "digits": 2,
+              "sd": 0.014648
+            }
+          },
+          "run": "gufo-2027-01-02-bfb658d4-image-requests"
+        }
+      ]
+    },
+    {
+      "id": "single-ar",
+      "title": "Single user, autoregressive",
+      "axes": [
+        "depth"
+      ],
+      "fixed": {
+        "prompt_tokens": 2048,
+        "output_tokens": 128,
+        "concurrency": 1,
+        "mode": "ar"
+      },
+      "metrics": [
+        "prefill_tok_s",
+        "decode_tok_s"
+      ],
+      "results": [
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 0
+          },
+          "status": "unsupported",
+          "reason": "The model takes one image and a fixed 1,060-token prompt, never a text prompt: the server refuses this request with HTTP 400. Image requests are in the image-requests table.",
+          "run": "gufo-2027-01-02-bfb658d4-image-requests"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 4096
+          },
+          "status": "unsupported",
+          "reason": "The model takes one image and a fixed 1,060-token prompt, never a text prompt: the server refuses this request with HTTP 400. Image requests are in the image-requests table.",
+          "run": "gufo-2027-01-02-bfb658d4-image-requests"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 8192
+          },
+          "status": "unsupported",
+          "reason": "The model takes one image and a fixed 1,060-token prompt, never a text prompt: the server refuses this request with HTTP 400. Image requests are in the image-requests table.",
+          "run": "gufo-2027-01-02-bfb658d4-image-requests"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 16384
+          },
+          "status": "unsupported",
+          "reason": "The model takes one image and a fixed 1,060-token prompt, never a text prompt: the server refuses this request with HTTP 400. Image requests are in the image-requests table.",
+          "run": "gufo-2027-01-02-bfb658d4-image-requests"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 28672
+          },
+          "status": "unsupported",
+          "reason": "The model takes one image and a fixed 1,060-token prompt, never a text prompt: the server refuses this request with HTTP 400. Image requests are in the image-requests table.",
+          "run": "gufo-2027-01-02-bfb658d4-image-requests"
+        }
+      ]
+    },
+    {
+      "id": "multi-ar",
+      "title": "Multiple users, autoregressive",
+      "axes": [
+        "concurrency"
+      ],
+      "fixed": {
+        "prompt_tokens": 2048,
+        "output_tokens": 128,
+        "context": 4096,
+        "mode": "ar"
+      },
+      "metrics": [
+        "aggregate_decode_tok_s"
+      ],
+      "results": [
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 1
+          },
+          "status": "unsupported",
+          "reason": "The model takes one image and a fixed 1,060-token prompt, never a text prompt: the server refuses this request with HTTP 400. Image requests are in the image-requests table.",
+          "run": "gufo-2027-01-02-bfb658d4-image-requests"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 2
+          },
+          "status": "unsupported",
+          "reason": "The model takes one image and a fixed 1,060-token prompt, never a text prompt: the server refuses this request with HTTP 400. Image requests are in the image-requests table.",
+          "run": "gufo-2027-01-02-bfb658d4-image-requests"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 4
+          },
+          "status": "unsupported",
+          "reason": "The model takes one image and a fixed 1,060-token prompt, never a text prompt: the server refuses this request with HTTP 400. Image requests are in the image-requests table.",
+          "run": "gufo-2027-01-02-bfb658d4-image-requests"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 6
+          },
+          "status": "unsupported",
+          "reason": "The model takes one image and a fixed 1,060-token prompt, never a text prompt: the server refuses this request with HTTP 400. Image requests are in the image-requests table.",
+          "run": "gufo-2027-01-02-bfb658d4-image-requests"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 8
+          },
+          "status": "unsupported",
+          "reason": "The model takes one image and a fixed 1,060-token prompt, never a text prompt: the server refuses this request with HTTP 400. Image requests are in the image-requests table.",
+          "run": "gufo-2027-01-02-bfb658d4-image-requests"
+        }
+      ]
+    },
+    {
+      "id": "memory",
+      "title": "Memory occupation",
+      "axes": [
+        "workload"
+      ],
+      "fixed": {
+        "context": 32768,
+        "mode": "ar",
+        "concurrency": 1
+      },
+      "metrics": [
+        "peak_device_memory_bytes"
+      ],
+      "results": [
+        {
+          "engine": "gufo",
+          "params": {
+            "workload": "diagram, 800x500, bf16"
+          },
+          "status": "measured",
+          "metrics": {
+            "peak_device_memory_bytes": {
+              "value": 19242299392
+            }
+          },
+          "run": "gufo-2027-01-02-bfb658d4-image-requests"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "workload": "diagram, 800x500, fp32"
+          },
+          "status": "measured",
+          "metrics": {
+            "peak_device_memory_bytes": {
+              "value": 21194362880
+            }
+          },
+          "run": "gufo-2027-01-02-bfb658d4-image-requests"
+        }
+      ]
+    }
+  ]
+}
